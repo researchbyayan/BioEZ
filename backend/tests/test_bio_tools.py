@@ -101,5 +101,7 @@ def test_diagram_focus_matches_a_named_part():
     assert not failed and (blocks[0]['focus'], blocks[0]['focus_label']) == ('left-femur', 'Left femur')
     blocks, _ = render({'type': 'diagram', 'name': 'organ-kidney', 'focus': 'renal pyramid', 'cut': 'ls'})
     assert (blocks[0]['focus'], blocks[0]['cut']) == ('renal-pyramid', 'ls')
-    blocks, failed = render({'type': 'markdown', 'text': 'The eardrum…'}, {'type': 'diagram', 'name': 'ls-eye', 'focus': 'tympanic membrane'})
-    assert not failed and [b['type'] for b in blocks] == ['markdown']  # a diagram without the asked part is left out
+    blocks, failed = render({'type': 'diagram', 'name': 'ls-eye', 'focus': 'tympanic membrane'})
+    assert not failed and (blocks[0]['name'], blocks[0]['focus']) == ('organ-ear', 'tympanic-membrane')  # switched to a diagram that has it
+    blocks, failed = render({'type': 'markdown', 'text': 'x'}, {'type': 'diagram', 'name': 'organ-heart', 'focus': 'unicorn horn'})
+    assert not failed and [b['type'] for b in blocks] == ['markdown']  # no diagram has it: left out

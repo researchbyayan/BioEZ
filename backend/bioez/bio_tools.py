@@ -288,34 +288,47 @@ def diagram_catalog():
     return []
 
 
+def _find_part(entry, focus, fuzzy=True):
+    exact = _slug(focus)
+    parts = entry.get('parts', [])
+    names = lambda p: (_slug(p['id']), _slug(p['id']).removeprefix('part-'), _slug(p['label']))
+    part = None
+    # Exact name first, then without "left/right" (paired bones may be one part), then a partial match.
+    for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
+        part = part or next((p for p in parts if wanted in names(p)), None)
+    for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
+        part = part or next((p for p in parts if any(wanted in n for n in names(p))), None)
+    if part is None and fuzzy:  # a close misspelling ("timpanum" for tympanic membrane, "stapies")
+        import difflib
+        # Compare with each part's full name and its first word only, so "timpanum" finds the tympanic membrane
+        # rather than a part that merely mentions the tympanum (tensor tympani).
+        words = {w: p for p in parts for n in names(p) for w in (n, n.removeprefix('part-').split('-')[0]) if len(w) > 3}
+        close = [w for w in difflib.get_close_matches(exact, list(words), n=3, cutoff=0.6) if w[0] == exact[0]]
+        part = words[close[0]] if close else None
+    return part
+
+
 def diagram_result(block):
-    entry = next((d for d in diagram_catalog() if d['id'] == block['name'].strip() and not d.get('hidden')), None)
+    catalog = [d for d in diagram_catalog() if not d.get('hidden')]
+    entry = next((d for d in catalog if d['id'] == block['name'].strip()), None)
     if entry is None:
         raise ValueError(f'BioEZ has no built-in diagram "{block["name"]}". Use one of the listed diagram names, or answer without it.')
+    focus = block.get('focus') or ''
+    part = _find_part(entry, focus) if focus else None
+    if focus and part is None:
+        # The chosen diagram lacks the structure (the coccyx in the skeleton, the eardrum in the eye): use another
+        # diagram that has it, a 3D model first and a 2D drawing otherwise.
+        others = sorted((d for d in catalog if d is not entry), key=lambda d: d['kind'] != 'model')
+        for fuzzy in (False, True):  # an exact name anywhere beats a close spelling
+            found = next(((d, p) for d in others if (p := _find_part(d, focus, fuzzy=fuzzy))), None)
+            if found:
+                entry, part = found
+                break
     result = {'name': entry['id'], 'title': entry['title'], 'kind': entry['kind'], 'section': entry.get('section', ''), 'group': entry['group'], 'focus': '', 'focus_label': '', 'cut': block.get('cut') or '' if entry.get('sectionable') else ''}
-    exact = _slug(block.get('focus') or '')
-    if exact:
-        parts = entry.get('parts', [])
-        names = lambda p: (_slug(p['id']), _slug(p['id']).removeprefix('part-'), _slug(p['label']))
-        part = None
-        # Exact name first, then without "left/right" (paired bones are one part), then a partial match.
-        for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
-            part = part or next((p for p in parts if wanted in names(p)), None)
-        for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
-            part = part or next((p for p in parts if any(wanted in n for n in names(p))), None)
-        if part is None:  # a close misspelling ("timpanum" for tympanic membrane, "stapies")
-            import difflib
-            # Compare with each part's full name and its first word only, so "timpanum" finds the tympanic membrane
-            # rather than a part that merely mentions the tympanum (tensor tympani).
-            words = {w: p for p in parts for n in names(p) for w in (n, n.removeprefix('part-').split('-')[0]) if len(w) > 3}
-            close = [w for w in difflib.get_close_matches(exact, list(words), n=3, cutoff=0.6) if w[0] == exact[0]]
-            part = words[close[0]] if close else None
-        if part:
-            result.update(focus=part['id'], focus_label=part['label'])
-        else:
-            # The asked-for structure isn't in this diagram (e.g. the eardrum in the eye): leave the diagram out
-            # rather than show the wrong anatomy.
-            result['unrelated'] = True
+    if part:
+        result.update(focus=part['id'], focus_label=part['label'])
+    elif focus:
+        result['unrelated'] = True  # no diagram has it: leave it out rather than show the wrong anatomy
     return result
 
 
