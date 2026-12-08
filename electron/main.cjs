@@ -243,7 +243,7 @@ function createWindow() {
     }
   });
   window.webContents.on('will-navigate',(event,url) => {if (url !== window.webContents.getURL()) event.preventDefault();});
-  if (dev) window.loadURL('http://127.0.0.1:5173'); else window.loadFile(path.join(root,'dist','index.html'));
+  if (dev) window.loadURL('http://127.0.0.1:5174'); else window.loadFile(path.join(root,'dist','index.html'));
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
