@@ -25,6 +25,16 @@ export interface Message {id:string;role:'user'|'assistant';content:string|UserC
 export interface Conversation {id:string;title:string;updated:string;pinned?:boolean;archived?:boolean;snippet?:string}
 export interface ChatEvent {type:'start'|'status'|'draft'|'block'|'done'|'error'|'finished';text?:string;conversation_id?:string;user_id?:string;message?:string;block?:Block;message_id?:string;follow_ups?:string[]}
 export interface SavedDiagram {id:string;conversation_id:string;title:string;block:Block}
+export interface UserProfile{
+  name:string;
+  birth_year:number;
+  country:string;
+  school?:string;
+  level:'school'|'undergraduate'|'graduate';
+  consent_version:string;
+  consent_at:string;
+  updates_opt_in:boolean;
+}
 export interface Bridge {
   platform?:string;
   appInfo?():Promise<import('./About').AppInformation>;
@@ -51,6 +61,21 @@ export interface Bridge {
   request(command:'suggestQuestion',payload:{id:string;mode:'concise'|'balanced'|'mechanism';command?:string}):Promise<{question:string}>;
   request(command:'rewindConversation',payload:{id:string;before_message_id:string}):Promise<{id:string;messages:Message[]}>;
   windowAction(action:'minimize'|'toggle-maximize'|'toggle-fullscreen'|'close'|'repaint'):Promise<boolean>;
+  zoom?(action:'in'|'out'|'reset'):Promise<number>;
+  whisperStatus?():Promise<{available:boolean;model:string|null}>;
+  transcribe?(wavBase64:string):Promise<{text:string}>;
+  onShellAction?(listener:(action:'new-chat'|'quick-ask')=>void):()=>void;
+  account?():Promise<{method:'google'|'email'|'publik'|'test'|null;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
+  signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;
+  resetPassword?(email:string):Promise<{ok:boolean;message?:string}>;
+  sendVerificationEmail?(email:string):Promise<{ok:boolean;message?:string}>;
+  signOut?():Promise<{ok:boolean}>;
+  exportData?():Promise<{ok:boolean;canceled?:boolean}>;
+  deleteAllChats?():Promise<{ok:boolean}>;
+  deleteAccount?(confirmText:string):Promise<{ok:boolean;message?:string}>;
+  getProfile?():Promise<UserProfile|null>;
+  saveProfile?(profile:UserProfile):Promise<{ok:boolean;blocked?:boolean;message?:string}>;
+  publikPlan?():Promise<{choice:'publik'|'own_key'|null}>;
   pickImage():Promise<ImageAttachment|null>;
   request(command:'loadModels',payload:{credential_slot?:'chat'|'vision';api_key?:string;provider?:'gemini'|'ollama'|'compatible'|'openai'|'anthropic';endpoint?:string;auth_mode?:'api_key'|'none'}):Promise<{models:{id:string;label:string;free_tier?:boolean}[]}>;
   request(command:'getConfig'):Promise<ConfigState>;

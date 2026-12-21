@@ -1,0 +1,55 @@
+name: Deploy Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'backend/**'
+      - '.github/workflows/space.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install huggingface_hub
+        run: pip install --quiet huggingface_hub
+
+      - name: Stage Space bundle
+        run: |
+          mkdir -p "$RUNNER_TEMP/hf-space"
+          cp -R server/* "$RUNNER_TEMP/hf-space/"
+          cp -R backend "$RUNNER_TEMP/hf-space/backend"
+          rm -rf "$RUNNER_TEMP/hf-space/tests"
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+          SPACE_DIR: ${{ runner.temp }}/hf-space
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          space_id = os.environ["HF_SPACE"].strip()
+          token = os.environ["HF_TOKEN"]
+          folder = os.environ["SPACE_DIR"]
+          if not space_id or not token:
+              raise SystemExit("HF_SPACE variable and HF_TOKEN secret are required.")
+          api = HfApi(token=token)
+          api.upload_folder(
+              folder_path=folder,
+              repo_id=space_id,
+              repo_type="space",
+              commit_message="Deploy BioEZ server",
+          )
+          print("Deployed Space bundle successfully.")
+          PY

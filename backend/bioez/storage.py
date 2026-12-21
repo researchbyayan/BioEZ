@@ -9,7 +9,8 @@ class Store:
     def __init__(self, directory: Path):
         directory.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(directory / 'bioez.sqlite3')
-        self.db.execute('PRAGMA journal_mode=WAL')
+        journal_mode = self.db.execute('PRAGMA journal_mode=WAL').fetchone()
+        self.db.execute('PRAGMA synchronous=NORMAL' if journal_mode and str(journal_mode[0]).lower() == 'wal' else 'PRAGMA synchronous=FULL')
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated TEXT NOT NULL);

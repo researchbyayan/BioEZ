@@ -3,6 +3,7 @@ import {mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import os from 'node:os';import path from 'node:path';
 import {root} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const cases=[
  {question:'Draw butane',name:'butane',raw:{blocks:[{type:'reaction',reactants:[{smiles:'CCCC',label:'Butane'}],products:[{smiles:'CCCC',label:'Butane'}],reagents:'None',conditions:'None',caption:'Structure of Butane'}]}},
  {question:'Show acetate resonance',name:'acetate',raw:{blocks:[{type:'resonance',caption:'Acetate resonance',contributors:[{smiles:'CC(=O)[O-]',arrows:[{tail:[3],head:[1,3]},{tail:[1,2],head:[2]}]},{smiles:'CC([O-])=O'}]}]}},

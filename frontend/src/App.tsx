@@ -18,6 +18,12 @@ const StructureLibrary=lazy(()=>import('./StructureLibrary'));
 import {answerText} from './answer';
 import {LEVELS,saveLevel,storedLevel,type Level} from './levels';
 import {LevelChooser} from './LevelChooser';
+import {SignIn} from './SignIn';
+import {AboutYou} from './AboutYou';
+import {AccountDialog} from './AccountDialog';
+import {LegalModal} from './LegalModal';
+import {LEGAL_VERSION} from './legal';
+import {startVoiceRecording,type VoiceRecorder} from './recorder';
 import {GlassEdges,storedGlassMode,type GlassMode} from './GlassEdges';
 import {Wordmark} from './Wordmark';
 import {UpdateCard} from './UpdateCard';
@@ -25,7 +31,7 @@ import {ChatScrollbar} from './ChatScrollbar';
 import {HeroWord} from './HeroWord';
 import {errorMessage} from './errors';
 import {applyDiagramPreferences,DiagramPreferences} from './DiagramPreferences';
-import type {Block,ConfigState,Conversation,ImageAttachment,Message,UserContent} from './types';
+import type {Block,ConfigState,Conversation,ImageAttachment,Message,UserContent,UserProfile} from './types';
 
 const prompts=[{title:'Draw a molecule',text:'Draw aspirin and explain its functional groups.'},{title:'Explain a reaction',text:'Show the esterification of ethanol with acetic acid, including reagents and conditions.'},{title:'Explore a mechanism',text:'Explain the SN2 mechanism of hydroxide reacting with bromomethane, with electron-pushing arrows.'}];
 const userContent=(message:Message):UserContent=>typeof message.content==='string'?{text:message.content,images:[]}:message.content as UserContent;
@@ -177,6 +183,36 @@ export default function App(){
   const [toast,setToast]=useState<{text:string;undo?:()=>void}|null>(null);
   const drafts=useRef(new Map<string,UserContent>());
   const menuRef=useRef<HTMLElement>(null);
+  const [voiceState,setVoiceState]=useState<'idle'|'recording'|'transcribing'>('idle');
+  const recorderRef=useRef<VoiceRecorder|null>(null);
+  const toggleVoice=async()=>{
+    if(voiceState==='transcribing')return;
+    if(voiceState==='recording'){
+      const active=recorderRef.current;recorderRef.current=null;
+      if(!active){setVoiceState('idle');return;}
+      setVoiceState('transcribing');
+      try{
+        if(!window.bioez.transcribe)throw new Error('Restart BioEZ to use offline dictation.');
+        const wav=await active.stop();
+        const {text}=await window.bioez.transcribe(wav);
+        if(text){setInput(prev=>(prev?prev+' ':'')+text);requestAnimationFrame(()=>composer.current?.focus());}
+        else setToast({text:'Didn’t catch any speech. Try speaking a bit closer to the mic.'});
+      }catch(e){
+        setToast({text:errorMessage(e)});
+      }finally{
+        setVoiceState('idle');
+      }
+      return;
+    }
+    try{
+      recorderRef.current=await startVoiceRecording();
+      setVoiceState('recording');
+    }catch(e){
+      setVoiceState('idle');
+      setToast({text:errorMessage(e)});
+    }
+  };
+  useEffect(()=>()=>{recorderRef.current?.cancel();},[]);
   const visibleChats=conversations.filter(chat=>!!chat.archived===archived);
   const refresh=useCallback(async()=>setConversations(await window.bioez.request('listConversations')),[]);
   useEffect(()=>{document.documentElement.dataset.theme='dark';applyDiagramPreferences();},[]);
@@ -190,13 +226,41 @@ export default function App(){
   const [glassMode,setGlassMode]=useState<GlassMode>(storedGlassMode);
   useEffect(()=>{try{localStorage.setItem('bioez-glass-effects',glassMode);}catch{/* per session */}document.documentElement.dataset.glass=glassMode;},[glassMode]);
   const [levelOpen,setLevelOpen]=useState(()=>storedLevel()===null);
+  const [googleReady,setGoogleReady]=useState(false);
+  const [signIn,setSignIn]=useState<{googleReady:boolean;canClose?:boolean;error?:string}|null>(null);
+  const [accountMethod,setAccountMethod]=useState<'google'|'email'|'publik'|'test'|null>(null);
+  const [accountEmail,setAccountEmail]=useState<string|undefined>(undefined);
+  const [accountProfile,setAccountProfile]=useState<UserProfile|null>(null);
+  const [accountOpen,setAccountOpen]=useState(false);
+  const [legalOpen,setLegalOpen]=useState<'terms'|'privacy'|null>(null);
+  const [aboutYouOpen,setAboutYouOpen]=useState(false);
+  const [aboutYouDismissible,setAboutYouDismissible]=useState(false);
+  const [aboutYouName,setAboutYouName]=useState('');
+  const [pendingConfig,setPendingConfig]=useState<ConfigState|undefined>(undefined);
+  const syncAccountInfo=()=>{
+    void window.bioez.account?.().then(account=>{
+      setGoogleReady(account.google_ready);
+      setAccountMethod(account.method);
+      setAccountEmail(account.email);
+      if(account.name)setAboutYouName(account.name);
+    }).catch(()=>{});
+    void window.bioez.getProfile?.().then(profile=>{
+      setAccountProfile(profile);
+      if(profile){setAboutYouName(profile.name);setLevel(profile.level);saveLevel(profile.level);}
+    }).catch(()=>{});
+  };
+  useEffect(()=>{let active=true;void window.bioez.account?.().then(account=>{if(!active)return;setGoogleReady(account.google_ready);setAccountMethod(account.method);setAccountEmail(account.email);if(account.name)setAboutYouName(account.name);if(!account.method)setSignIn({googleReady:account.google_ready,error:account.expired?'Your session expired. Please sign in again.':undefined});else{void window.bioez.getProfile?.().then(p=>{if(active)setAccountProfile(p);}).catch(()=>{});if(account.profile_complete===false&&account.method!=='test'){setAboutYouDismissible(false);setAboutYouOpen(true);}}},()=>{if(active)setSignIn({googleReady:false,error:'Your sign-in could not be checked. Try signing in again.'});});return()=>{active=false;};},[]);
+  const signedIn=(state?:ConfigState)=>{newChat();setConversations([]);void refresh().catch(e=>setError(errorMessage(e)));setSignIn(null);setAccountOpen(false);syncAccountInfo();if(state)setConfig(state);if(window.bioez.getProfile){void window.bioez.getProfile().then(profile=>{setAccountProfile(profile);if(!profile){setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);}else{setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);if(!(state?.ready??state?.has_key))setSettings(true);}},()=>{setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);});return;}if(storedLevel()!==null&&!(state?.ready??state?.has_key))setSettings(true);};
+  const signedOut=()=>{newChat();setConversations([]);setAccountOpen(false);setAboutYouOpen(false);setAccountMethod(null);setAccountEmail(undefined);setAccountProfile(null);setAboutYouName('');setSignIn({googleReady});};
+  const aboutYouDone=(profile:UserProfile)=>{setAccountProfile(profile);setAboutYouName(profile.name);setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);setAboutYouOpen(false);const wasEditing=aboutYouDismissible;setAboutYouDismissible(false);if(wasEditing)return;const next=pendingConfig??config;setPendingConfig(undefined);if(!(next?.ready??next?.has_key))setSettings(true);};
   const chooseLevel=(value:Level)=>{const firstRun=level===null;setLevel(value);saveLevel(value);setLevelOpen(false);if(firstRun&&!(config.ready??config.has_key))setSettings(true);};
   // Repaint after big view changes so the transparent window drops stale pixels (ghosted
   // welcome text). Two frames later, once React and the compositor have committed the change.
   const showingWelcome=messages.length===0;
   useEffect(()=>{let second=0;const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>void window.bioez.windowAction('repaint').catch(()=>{}));});return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);};},[showingWelcome,cid,settings,levelOpen,appearance]);
   useEffect(()=>{document.documentElement.style.setProperty('--glass-opacity',String(glass/100));document.documentElement.style.setProperty('--glass-blur',`${Math.round(8+(glass-50)*0.48)}px`);localStorage.setItem('bioez-glass',String(glass));},[glass]);
-  useEffect(()=>{const key=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.shiftKey&&event.key.toLowerCase()==='o'){event.preventDefault();newChat();}if(event.key==='Escape'){setChatMenu(null);setAppearance(false);}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearchOpen(true);}if((event.metaKey||event.ctrlKey)&&event.key==='/'){event.preventDefault();setHelp(value=>!value);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[busy]);
+  useEffect(()=>{const key=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.shiftKey&&event.key.toLowerCase()==='o'){event.preventDefault();newChat();}if(event.key==='Escape'){setChatMenu(null);setAppearance(false);}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearchOpen(true);}if((event.metaKey||event.ctrlKey)&&event.key==='/'){event.preventDefault();setHelp(value=>!value);}if((event.metaKey||event.ctrlKey)&&(event.key==='='||event.key==='+')){event.preventDefault();void window.bioez.zoom?.('in');}if((event.metaKey||event.ctrlKey)&&event.key==='-'){event.preventDefault();void window.bioez.zoom?.('out');}if((event.metaKey||event.ctrlKey)&&event.key==='0'){event.preventDefault();void window.bioez.zoom?.('reset');}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[busy]);
+  useEffect(()=>window.bioez.onShellAction?.(action=>{if(action==='new-chat'){newChat();}else if(action==='quick-ask'){setComposerCompact(false);requestAnimationFrame(()=>composer.current?.focus());}}),[]);
   useEffect(()=>{if(!chatMenu)return;const close=(event:PointerEvent)=>{if(!menuRef.current?.contains(event.target as Node)&&!chatMenuRef.current?.contains(event.target as Node))setChatMenu(null);};const dismiss=()=>setChatMenu(null);document.addEventListener('pointerdown',close);window.addEventListener('resize',dismiss);document.querySelector('.sidebar nav')?.addEventListener('scroll',dismiss);return()=>{document.removeEventListener('pointerdown',close);window.removeEventListener('resize',dismiss);document.querySelector('.sidebar nav')?.removeEventListener('scroll',dismiss);};},[chatMenu]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),6000);return()=>clearTimeout(timer);},[toast]);
   useEffect(()=>{
@@ -384,6 +448,7 @@ export default function App(){
         </nav>
         <button className="navigation-action" aria-pressed={archived} onClick={()=>{setArchived(!archived);setSearch('');setChatMenu(null);}}><i className="fas fa-archive" aria-hidden="true"/><span>{archived?'Back to chats':'Archived chats'}</span></button>
         <button className="navigation-action" onClick={()=>setHelp(true)} title="Keyboard shortcuts"><i className="far fa-keyboard" aria-hidden="true"/><span>Keyboard shortcuts</span></button>
+        <button className="navigation-action account-entry" aria-label="Account" title="Account settings" onClick={()=>{if(accountMethod&&accountMethod!=='test')setAccountOpen(true);else setSignIn({googleReady,canClose:true});}}><i className="far fa-user-circle" aria-hidden="true"/><span>{accountProfile?.name||aboutYouName||'Account'}</span></button>
         <button className="appearance-trigger" aria-label="Settings" title="Settings" onClick={()=>setAppearance(true)}><i className="fas fa-cog" aria-hidden="true"/><span>Settings</span></button>
 
       {diagrams&&<Suspense fallback={null}><DiagramLibrary onClose={()=>setDiagrams(false)}/></Suspense>}</aside>
@@ -416,7 +481,7 @@ export default function App(){
                     {message.draft&&!(message.content as Block[]).length&&<TypedText text={message.draft}/>}
                     {(message.content as Block[]).length>0&&<AnswerBlocks blocks={(message.content as Block[]).map(block=>block.type==='error'?{...block,text:errorMessage(block.text)}:block)} onChoice={choose}/>}
                   </div></Suspense></RenderBoundary>
-                  {!busy&&(message.content as Block[]).length>0&&(message.content as Block[]).every(block=>block.type==='error')&&<div className="error-actions"><button onClick={()=>setSettings(true)}>Model settings</button><button onClick={()=>{const previous=messages.slice(0,messageIndex).reverse().find(m=>m.role==='user');if(previous)editQuestion(previous);}}>Edit question</button><button onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/>Retry answer</button></div>}
+                  {!busy&&(message.content as Block[]).length>0&&(message.content as Block[]).every(block=>block.type==='error')&&<div className="error-actions">{(message.content as Block[]).some(block=>block.type==='error'&&/publik use has run out/.test(block.text))&&window.bioez.publikPlan&&<button onClick={()=>{void window.bioez.publikPlan?.().then(r=>{if(r.choice==='own_key')setSettings(true);});}}>Get a plan</button>}<button onClick={()=>setSettings(true)}>Model settings</button><button onClick={()=>{const previous=messages.slice(0,messageIndex).reverse().find(m=>m.role==='user');if(previous)editQuestion(previous);}}>Edit question</button><button onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/>Retry answer</button></div>}
                   {(message.content as Block[]).some(block=>block.type!=='error')&&<div className="answer-actions"><button type="button" aria-label="Reply to this answer" title="Reply" onClick={()=>replyTo(message)}><i className="fas fa-reply" aria-hidden="true"/></button><button className="copy-answer" aria-label="Copy answer" title={copied===message.id?'Copied':'Copy answer'} onClick={()=>void copy(message)}><i className={'far '+(copied===message.id?'fas fa-check':'fa-copy')} aria-hidden="true"/></button>{!busy&&<button aria-label="Retry answer" title="Generate another answer" onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/></button>}{message.response_style&&<span className="answer-mode" title="Answer style for this reply">{{balanced:'Explain',concise:'Quick answer',tutor:'Step-by-step',mechanism:'Mechanism'}[message.response_style]}</span>}<References blocks={message.content as Block[]}/></div>}
                 </>}
                 {message.id==='pending-assistant'&&busy&&<p className="answer-status" role="status">{status||'Working…'}</p>}
@@ -452,7 +517,7 @@ export default function App(){
               if(!next.trim())setReplyTarget(null);setInput(next);setCaret(event.target.selectionStart);setMenuDismissed(false);}} onSelect={event=>{const next=event.currentTarget.selectionStart;if(next!==caret){setCaret(next);setMenuDismissed(false);}}} onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&(event.metaKey||event.ctrlKey||!event.shiftKey)){event.preventDefault();void send();}if(event.key==='ArrowUp'&&!input&&!busy){const previous=messages.slice().reverse().find(message=>message.role==='user');if(previous){event.preventDefault();editQuestion(previous);}}if(event.key==='Escape'&&slashMatches.length){event.preventDefault();setMenuDismissed(true);}if(event.key==='Backspace'&&!input&&slash){event.preventDefault();setSlash('');}if((event.key==='Tab'||event.key==='ArrowRight')&&!input&&suggestion){event.preventDefault();setInput(suggestion);}}} placeholder={busy?'Draft your next question while the answer finishes…':suggestion?suggestion+'   ⇥ Tab':slash?(COMMAND_PLACEHOLDERS[slash]||'Enter your biology question…'):'Ask anything biology…'} aria-description={suggestion?'Suggested next question: '+suggestion+'. Press Tab to use it.':undefined} rows={2}/>
             <div className="composer-footer">
               <div className="composer-tools"><button className="attach-button" type="button" disabled={busy||images.length>=4} onClick={()=>{const r=composerArea.current?.getBoundingClientRect();if(r){const above=r.top-16,below=window.innerHeight-r.bottom-16;const down=above<360&&below>above;setToolsPlacement({below:down,room:Math.max(80,Math.min(380,down?below:above))});}setComposerMenu(value=>!value);}} aria-label="Chat tools" aria-expanded={composerMenu} title="Commands and images"><i className="fas fa-plus" aria-hidden="true"/></button><select className="answer-style" aria-label="Answer style" title="Choose how the next answer is explained" disabled={busy} value={answerStyle} onChange={event=>setAnswerStyle(event.target.value as typeof answerStyle)}><option value="concise">Quick answer</option><option value="balanced">Explain</option><option value="mechanism">Mechanism</option></select></div>
-              <span className="send-stack">{busy&&!here?<button className="send-button" type="button" disabled title="Another chat is still answering. You can send when it finishes." aria-label="Send question (waiting for the other chat)"><i className="fas fa-arrow-up" aria-hidden="true"/></button>:busy?<button className="send-button stop" type="button" onClick={()=>void window.bioez.cancel()} aria-label="Stop generation"><i className="fas fa-stop" aria-hidden="true"/></button>:<button className="send-button" type="submit" disabled={!input.trim()&&!images.length} aria-label="Send question"><i className="fas fa-arrow-up" aria-hidden="true"/></button>}</span>
+              <span className="send-stack"><button className={'voice-circle-btn'+(voiceState==='recording'?' recording':'')} type="button" disabled={busy||voiceState==='transcribing'} onClick={()=>void toggleVoice()} aria-label={voiceState==='recording'?'Stop recording':voiceState==='transcribing'?'Transcribing…':'Voice dictation'} aria-pressed={voiceState==='recording'} title="Offline voice dictation (Whisper tiny.en)"><i className={voiceState==='recording'?'fas fa-stop':voiceState==='transcribing'?'fas fa-circle-notch fa-spin':'fas fa-microphone'} aria-hidden="true"/></button>{busy&&!here?<button className="send-button" type="button" disabled title="Another chat is still answering. You can send when it finishes." aria-label="Send question (waiting for the other chat)"><i className="fas fa-arrow-up" aria-hidden="true"/></button>:busy?<button className="send-button stop" type="button" onClick={()=>void window.bioez.cancel()} aria-label="Stop generation"><i className="fas fa-stop" aria-hidden="true"/></button>:<button className="send-button" type="submit" disabled={!input.trim()&&!images.length} aria-label="Send question"><i className="fas fa-arrow-up" aria-hidden="true"/></button>}</span>
             </div>
           </form>
           <div className="composer-caption"><span title={config.config?.model}>{config.config?.model||'Choose a model to begin'}</span><span>AI biology can be wrong. Check important details.</span></div>
@@ -474,7 +539,22 @@ export default function App(){
       {renaming&&<Dialog title="Rename conversation" onClose={()=>setRenaming(null)}><form className="rename-form" onSubmit={event=>{event.preventDefault();void updateChat(renaming,renameTitle.trim());}}><input autoFocus aria-label="Conversation name" maxLength={80} value={renameTitle} onChange={event=>setRenameTitle(event.target.value)}/><div><button type="button" onClick={()=>setRenaming(null)}>Cancel</button><button type="submit" disabled={!renameTitle.trim()}>Save</button></div></form></Dialog>}
       {deleting&&<Dialog title="Delete chat?" className="confirm-dialog" onClose={()=>setDeleting(null)}><p className="confirm-text">“{deleting.title}” and its saved diagrams will be removed from this Mac. This can’t be undone.</p><div className="confirm-actions"><button type="button" autoFocus onClick={()=>setDeleting(null)}>Cancel</button><button type="button" className="danger" onClick={()=>void remove(deleting.id)}>Delete</button></div></Dialog>}
       {searchOpen&&<Dialog title="Search chats" className="search-dialog" onClose={()=>{setSearchOpen(false);setSearch('');}}><label className="search-field"><i className="fas fa-search" aria-hidden="true"/><input autoFocus aria-label="Search messages and structures" maxLength={200} placeholder="Find explanations, molecules, or SMILES…" value={search} onChange={event=>setSearch(event.target.value)}/></label><p className="muted">Search includes messages, structures and archived conversations.</p><div className="search-results" aria-busy={searching}>{searchError?<p role="alert">{searchError}</p>:searching?<p role="status">Searching…</p>:search.trim()&&results.length===0?<p>No matching messages.</p>:(search.trim()?results:conversations.slice(0,12)).map(chat=><button key={chat.id} disabled={busy} onClick={()=>void open(chat.id)}><i className={'fas '+(chat.archived?'fa-archive':'fa-comment-alt')} aria-hidden="true"/><span><strong>{chat.title}</strong><small>{chat.snippet||new Date(chat.updated).toLocaleDateString()}</small></span>{chat.archived&&<em>Archived</em>}</button>)}</div></Dialog>}
-      {levelOpen&&<LevelChooser current={level} onChoose={chooseLevel} onClose={()=>{if(!level)chooseLevel('undergraduate');else setLevelOpen(false);}}/>}
+      {accountOpen&&!signIn&&!aboutYouOpen&&<AccountDialog method={accountMethod} name={aboutYouName} email={accountEmail} profile={accountProfile} level={level||'undergraduate'} onEditProfile={()=>{setAccountOpen(false);setAboutYouDismissible(true);setAboutYouOpen(true);}} onSwitchMethod={()=>{setAccountOpen(false);setSignIn({googleReady,canClose:true});}} onOpenLegal={kind=>setLegalOpen(kind)} onSignOut={()=>{void window.bioez.signOut?.().then(signedOut).catch(e=>setError(errorMessage(e)));}} onClose={()=>setAccountOpen(false)}/>}
+      {signIn&&<SignIn googleReady={signIn.googleReady} onDone={signedIn} onOpenLegal={kind=>setLegalOpen(kind)} onSignOut={signIn.canClose&&window.bioez.signOut?async()=>{await window.bioez.signOut?.();signedOut();}:undefined} initialError={signIn.error} onClose={signIn.canClose?()=>setSignIn(null):undefined}/>}
+      {aboutYouOpen&&!signIn&&<AboutYou initialName={aboutYouName} initialLevel={level||'undergraduate'} initialProfile={aboutYouDismissible?accountProfile:null} onDone={aboutYouDone} onClose={aboutYouDismissible?()=>setAboutYouOpen(false):undefined}/>}
+      {accountProfile&&accountProfile.consent_version!==LEGAL_VERSION&&!signIn&&!aboutYouOpen&&!accountOpen&&<Dialog title="We updated our Terms & Privacy Policy" onClose={()=>{}} dismissible={false} className="legal-dialog">
+        <p className="level-intro">Please review and accept version {LEGAL_VERSION} to keep using BioEZ.</p>
+        <div className="account-actions">
+          <button type="button" className="account-action-btn" onClick={()=>setLegalOpen('terms')}><i className="fas fa-file-contract account-action-icon" aria-hidden="true"/><span>Read Terms of Use</span><i className="fas fa-chevron-right account-action-chevron" aria-hidden="true"/></button>
+          <button type="button" className="account-action-btn" onClick={()=>setLegalOpen('privacy')}><i className="fas fa-shield-alt account-action-icon" aria-hidden="true"/><span>Read Privacy Policy</span><i className="fas fa-chevron-right account-action-chevron" aria-hidden="true"/></button>
+        </div>
+        <div className="account-actions account-actions-footer">
+          <button type="button" className="sign-in-pill-primary" onClick={()=>{const updated={...accountProfile,consent_version:LEGAL_VERSION,consent_at:new Date().toISOString()};setAccountProfile(updated);void window.bioez.saveProfile?.(updated);}}>Accept and continue</button>
+          <button type="button" className="account-action-btn" onClick={()=>{void window.bioez.signOut?.().then(signedOut);}}>Log out</button>
+        </div>
+      </Dialog>}
+      {legalOpen&&<LegalModal kind={legalOpen} onClose={()=>setLegalOpen(null)}/>}
+      {levelOpen&&!signIn&&!aboutYouOpen&&<LevelChooser current={level} onChoose={chooseLevel} onClose={()=>{if(!level)chooseLevel('undergraduate');else setLevelOpen(false);}}/>}
       {help&&<Dialog title="Keyboard shortcuts" onClose={()=>setHelp(false)}><dl className="shortcut-list">{[['Search all chats','⌘ / Ctrl + K'],['New conversation','⌘ / Ctrl + Shift + O'],['Keyboard shortcuts','⌘ / Ctrl + /'],['Send question','Enter'],['New line','Shift + Enter'],['Edit last question','↑ in an empty composer'],['Close a dialog or menu','Esc']].map(([action,key])=><div key={action}><dt>{action}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl><p className="muted">Paste or drop PNG, JPEG and WebP images into the composer.</p></Dialog>}
       {preview&&<Dialog title="Image preview" className="image-dialog" onClose={()=>setPreview(null)}><div className="image-viewer"><img style={{width:`${zoom}%`}} src={preview.dataUrl||`data:${preview.mime};base64,${preview.data}`} alt="Attached image"/></div><label className="zoom-control">Zoom <input type="range" aria-label="Image zoom" min="50" max="200" step="10" value={zoom} onChange={event=>setZoom(Number(event.target.value))}/><span>{zoom}%</span></label></Dialog>}
       {toast&&<div className="toast" role="status"><span>{toast.text}</span>{toast.undo&&<button onClick={()=>{toast.undo?.();setToast(null);}}>Undo</button>}<button aria-label="Dismiss notification" onClick={()=>setToast(null)}><i className="fas fa-times" aria-hidden="true"/></button></div>}

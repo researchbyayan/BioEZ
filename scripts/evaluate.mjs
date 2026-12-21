@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import {root} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 
 if(!process.argv.includes('--live'))throw new Error('Use --live to explicitly run against the selected NVIDIA API.');
 const option=name=>process.argv.find(value=>value.startsWith(name+'='))?.slice(name.length+1);

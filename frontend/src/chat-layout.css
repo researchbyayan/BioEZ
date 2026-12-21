@@ -890,3 +890,190 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 .structure-panel,.structure-panel>header,.structure-panel .library-close{-webkit-app-region:no-drag}
 :root .app-shell .structure-panel .library-close{position:relative;z-index:1;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;display:grid;place-items:center;pointer-events:auto;border-radius:50%}
 .structure-panel .library-close>i{pointer-events:none}
+
+/* Sign-in, account, About You, legal and voice dictation (ported from ChemEZ, purple theme). */
+
+.sign-in-dialog .level-note:empty{display:none}
+.sidebar-collapsed .account-entry span{display:none}
+
+/* Sign-in: centered minimal pill layout. */
+:root .app-shell .utility-dialog.sign-in-dialog,.utility-dialog.sign-in-dialog{
+  width:min(388px,calc(100vw - 32px))!important;
+  padding:36px 28px 24px!important;
+  border-radius:24px!important;
+  background:#161417!important;
+  border:1px solid #ffffff14!important;
+  box-shadow:0 28px 80px #00000080!important;
+}
+.sign-in-dialog .utility-dialog-header{justify-content:center;margin:0 0 8px}
+.sign-in-dialog .utility-dialog-header h2{font-size:26px!important;font-weight:600;letter-spacing:-.6px;color:#f5f3f7}
+.sign-in-dialog .utility-dialog-header .icon-action{position:absolute;right:15px;top:15px}
+.sign-in-dialog .level-intro{text-align:center;margin:0 0 24px;color:#a19aa8;font-size:13.5px}
+.sign-in-email-form{display:grid;gap:11px}
+.sign-in-pill-input{
+  width:100%;height:46px;padding:0 18px;border-radius:999px;
+  border:1px solid #ffffff26;background:#0e0d10;color:#f2eef5;font-size:14.5px;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.sign-in-pill-input::placeholder{color:#867f8d}
+.sign-in-pill-input:focus{border-color:#c49aefb3;box-shadow:0 0 0 3px #c49aef1a}
+.sign-in-pill-primary{
+  width:100%;height:46px;margin-top:4px;border-radius:999px;border:0;
+  background:#f3f1f5;color:#110f14;font-size:15px;font-weight:600;cursor:pointer;
+  transition:background-color .15s,transform .15s;
+}
+.sign-in-pill-primary:hover:not(:disabled){background:#ffffff}
+.sign-in-pill-primary:disabled{opacity:.55;cursor:not-allowed}
+.sign-in-switch{text-align:center;margin:14px 0 0;font-size:13px;color:#a19aa8}
+.sign-in-switch button{background:none;border:0;padding:0;color:var(--green);font:inherit;font-weight:500;cursor:pointer;text-decoration:none}
+.sign-in-switch button:hover:not(:disabled){text-decoration:underline}
+.sign-in-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:#867f8d;font-size:11.5px;letter-spacing:.08em}
+.sign-in-divider::before,.sign-in-divider::after{content:"";flex:1;height:1px;background:#ffffff1a}
+.sign-in-dialog .sign-in-options{gap:10px}
+:root .app-shell .utility-dialog.sign-in-dialog .level-option,.sign-in-dialog .level-option{
+  grid-template-columns:32px 1fr;column-gap:13px;row-gap:3px;
+  min-height:68px;padding:13px 15px!important;border-radius:15px;
+}
+.sign-in-dialog .level-option:first-child{border-color:#b085db4d!important;background:#b58be00a!important}
+.sign-in-dialog .level-name{font-size:14px;font-weight:600}
+.sign-in-dialog .level-blurb{font-size:11.5px;line-height:1.45}
+.sign-in-status{text-align:center;margin:12px 0 0;min-height:0;color:#ff9a9a;font-size:13px}
+.about-you-dialog{width:min(580px,94vw)!important}
+.about-you-form{display:grid;gap:14px;margin-top:8px}
+.about-you-row{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.about-you-field{display:grid;gap:5px;font-size:13px;color:#d6cfdc}
+.about-you-field small{color:#988fa1;font-weight:400}
+.about-you-field input,.about-you-field select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid #ffffff1f;background:#121014;color:#ede8f2;font-size:14px}
+.about-you-fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+.about-you-fieldset legend{font-size:13px;color:#d6cfdc;margin-bottom:4px}
+.about-you-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#dcd6e2;line-height:1.4;cursor:pointer}
+.about-you-check-optional{color:#b1aab8}
+.about-you-check input{margin-top:2px;accent-color:var(--green)}
+.about-you-error{margin:0;font-size:13px;color:#ff9494}
+.about-you-actions{display:flex;justify-content:flex-end;margin-top:4px}
+.about-you-actions .primary-action{padding:10px 22px;border-radius:10px;border:0;background:var(--green);color:#100b15;font-weight:600;cursor:pointer}
+.about-you-actions .primary-action:disabled{opacity:.5;cursor:not-allowed}
+.account-dialog{width:min(440px,calc(100vw - 32px))!important;max-height:86vh;overflow:auto}
+.account-section-label{margin:14px 2px 6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#988fa1}
+.account-status{margin:10px 2px 0;font-size:12.5px;color:#c99ef5}
+.account-confirm-box{padding:12px;border-radius:12px;border:1px solid #ff7b7b33;background:#ff7b7b0a;display:grid;gap:8px;font-size:12.5px;color:#e8dcd9}
+.account-confirm-box p{margin:0;line-height:1.45}
+.account-delete-input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #ffffff24;background:#100e12;color:#ffffff;font-size:13px}
+.account-confirm-btns{display:flex;justify-content:flex-end;gap:8px}
+.account-confirm-btns button{padding:6px 12px;border-radius:8px;border:1px solid #ffffff20;background:#ffffff08;color:#eae5ef;font-size:12.5px;cursor:pointer}
+.sign-in-legal{text-align:center;margin:12px 0 0;font-size:11.5px;color:#988fa1;line-height:1.4}
+.sign-in-legal button{background:none;border:0;padding:0;color:#c2b9cb;font:inherit;text-decoration:underline;cursor:pointer}
+.legal-dialog{width:min(540px,calc(100vw - 32px))!important;max-height:82vh;overflow:auto}
+.legal-meta{margin:0 0 14px;font-size:12px;color:#988fa1}
+.legal-body{display:grid;gap:14px}
+.legal-body h3{margin:0 0 4px;font-size:14px;color:#ede8f2}
+.legal-body p{margin:0;font-size:13px;line-height:1.55;color:#c3bccb}
+.account-header-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:#ffffff07;border:1px solid #ffffff14;margin-bottom:14px}
+.account-avatar{width:40px;height:40px;border-radius:50%;background:#c49aef22;color:var(--green);display:grid;place-items:center;font-weight:700;font-size:14px;flex-shrink:0}
+.account-identity{display:grid;gap:2px;min-width:0;flex:1}
+.account-identity strong{font-size:14.5px;color:#f1edf5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-identity span{font-size:12px;color:#9c93a5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-badge{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;color:var(--green);background:#c49aef16;border:1px solid #c49aef38;flex-shrink:0}
+.account-meta{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:#100e12;border:1px solid #ffffff10;margin-bottom:14px}
+.account-meta>div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.account-meta span{color:#988fa1}
+.account-meta strong{color:#e7e2ec;font-weight:500;text-align:right}
+.account-actions{display:grid;gap:6px}
+.account-actions-footer{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff12}
+:root .app-shell .utility-dialog.account-dialog .account-action-btn,.account-action-btn{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+  width:100%!important;padding:12px 14px!important;border-radius:12px!important;
+  border:1px solid #ffffff14!important;background:#ffffff06!important;
+  color:#eae5ef!important;font-size:13.5px!important;font-weight:500!important;
+  cursor:pointer;text-align:left!important;box-shadow:none!important;
+  transition:background-color .15s,border-color .15s;
+}
+:root .app-shell .utility-dialog.account-dialog .account-action-btn:hover,.account-action-btn:hover{
+  background:#ffffff0f!important;border-color:#ffffff2a!important;
+}
+.account-action-icon{width:16px;text-align:center;color:#a89eb3;flex-shrink:0}
+.account-action-chevron{margin-left:auto;font-size:11px;color:#786f82}
+:root .app-shell .utility-dialog.account-dialog .account-action-danger,.account-action-danger{
+  color:#ff9e9e!important;border-color:#ff7b7b2b!important;background:#ff7b7b08!important;
+}
+.account-action-danger .account-action-icon{color:#ff9e9e}
+:root .app-shell .utility-dialog.account-dialog .account-action-danger:hover,.account-action-danger:hover{
+  background:#ff7b7b18!important;border-color:#ff7b7b55!important;
+}
+/* Subtle collapsible Folders section matching sidebar minimalism */
+.sidebar-folders{margin:10px 0 4px;padding:0;flex-shrink:0}
+.sidebar-collapsed .sidebar-folders{display:none}
+.sidebar-folders-head{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 4px 12px}
+:root .app-shell .sidebar-folders button{
+  background:none!important;border:0!important;box-shadow:none!important;
+  padding:0!important;min-height:0!important;border-radius:6px!important;
+}
+.sidebar-folders-toggle{
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:5px;
+  font-size:12px!important;font-weight:500!important;color:#988fa1!important;cursor:pointer;
+}
+.sidebar-folders-toggle:hover{color:#d6cfdc!important}
+.sidebar-folders-toggle i{font-size:9px;opacity:.8}
+.sidebar-folders-add{
+  width:20px;height:20px;display:grid!important;place-items:center!important;
+  font-size:10px!important;color:#988fa1!important;opacity:0;cursor:pointer;
+  transition:opacity .15s,color .15s;
+}
+.sidebar-folders-head:hover .sidebar-folders-add,.sidebar-folders-add:focus-visible{opacity:1}
+.sidebar-folders-add:hover{color:#eae5ef!important}
+.sidebar-folder-row{display:flex;align-items:center;border-radius:8px;padding:0 6px 0 12px;min-height:32px}
+.sidebar-folder-row:hover{background:#ffffff08}
+.sidebar-folder-row.selected{background:#ffffff0e}
+:root .app-shell .sidebar-folders .sidebar-folder-btn{
+  flex:1;min-width:0;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px;
+  padding:6px 0!important;font-size:13px!important;color:#dcd6e2!important;
+  text-align:left!important;cursor:pointer;
+}
+.sidebar-folder-btn i{width:15px;text-align:center;font-size:13px;color:#a79eb0;flex-shrink:0}
+.sidebar-folder-row.selected .sidebar-folder-btn i{color:var(--green)}
+.sidebar-folder-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-folder-del{
+  width:20px;height:20px;display:grid!important;place-items:center!important;
+  font-size:13px!important;color:#988fa1!important;opacity:0;cursor:pointer;flex-shrink:0;
+}
+.sidebar-folder-row:hover .sidebar-folder-del,.sidebar-folder-del:focus-visible{opacity:1}
+.sidebar-folder-del:hover{color:#ff9e9e!important}
+.chat-menu-folders{border-top:1px solid #ffffff12;margin-top:4px;padding-top:4px}
+.send-stack{display:inline-flex!important;align-items:center!important;gap:8px!important;flex-shrink:0!important;width:auto!important;max-width:none!important;overflow:visible!important}
+:root .app-shell .composer{overflow:visible!important;padding-right:18px!important}
+:root .app-shell .send-button{flex-shrink:0!important}
+:root .app-shell .voice-circle-btn{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex-shrink:0!important;
+  border-radius:50%!important;padding:0!important;display:grid!important;place-items:center!important;
+  border:1px solid #ffffff1a!important;background:#ffffff0a!important;color:#d8cfe2!important;
+  box-shadow:inset 0 1px #ffffff14!important;transition:background .15s,border-color .15s,color .15s;
+}
+:root .app-shell .toast{
+  position:fixed!important;left:50%!important;bottom:22px!important;right:auto!important;
+  transform:translateX(-50%)!important;z-index:200!important;
+  display:inline-flex!important;align-items:center!important;gap:12px!important;
+  width:fit-content!important;max-width:min(460px,calc(100vw - 32px))!important;
+  padding:10px 14px 10px 16px!important;border-radius:999px!important;
+  background:rgba(16,22,19,.9)!important;border:1px solid #ffffff1f!important;
+  box-shadow:0 12px 32px #00000070,inset 0 1px #ffffff10!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+  color:#ebe6f0!important;font-size:13px!important;line-height:1.35!important;
+}
+:root .app-shell .toast button{
+  background:none!important;border:0!important;padding:2px 4px!important;
+  color:#a59bb0!important;font-size:12px!important;cursor:pointer!important;flex-shrink:0!important;
+}
+:root .app-shell .toast button:hover{color:#ffffff!important}
+:root .app-shell .voice-circle-btn i{font-size:14px!important}
+:root .app-shell .voice-circle-btn:hover:not(:disabled){
+  background:#c49aef1a!important;border-color:#c49aef66!important;color:#c99ef5!important;
+}
+:root .app-shell .voice-circle-btn.recording{
+  background:linear-gradient(145deg,#ff8e8e,#e05858)!important;border-color:#ff9e9e!important;color:#230909!important;
+  box-shadow:inset 0 1px #ffffff45!important;
+}
+:root .app-shell .voice-circle-btn:disabled{opacity:.38!important}
+.sign-in-dialog .level-blurb{font-size:11.5px;line-height:1.45}
+.sign-in-dialog .publik-mark{width:20px;height:24px;vertical-align:middle}
+.sign-in-dialog .google-mark{grid-row:1 / span 2;width:25px;height:25px;justify-self:center}
+

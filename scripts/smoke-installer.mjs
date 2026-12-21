@@ -1,5 +1,6 @@
 import {spawnSync} from 'node:child_process';import {_electron as electron} from '@playwright/test';
 import {readFile,readdir,mkdtemp,mkdir,writeFile,access,rm} from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const pkg=JSON.parse(await readFile('package.json','utf8')),root=process.cwd(),temporary=await mkdtemp(path.join(os.tmpdir(),'BioEZ install QA ü '));
 const ext=process.platform==='darwin'?'.dmg':'.exe';const file=(await readdir('release')).find(f=>f===`BioEZ-${pkg.version}-${process.platform==='darwin'?'mac':'win'}-${process.arch}${ext}`);if(!file)throw new Error('Native installer missing.');
 function run(exe,args,env=process.env){const result=spawnSync(exe,args,{env,encoding:'utf8',timeout:180000});if(result.status!==0)throw new Error('Installer check failed: '+path.basename(exe));return result.stdout;}

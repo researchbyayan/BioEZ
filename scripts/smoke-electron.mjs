@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const packaged=process.argv.includes('--packaged');
 const localOllama=process.argv.includes('--local-ollama');
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ electron profile '));

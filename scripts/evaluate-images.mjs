@@ -5,6 +5,7 @@ import {readFile,writeFile,mkdir,mkdtemp} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {root} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 
 const directory=path.join(root,'evaluation','runs','image-safety-2026-10-26');
 await mkdir(directory,{recursive:true});

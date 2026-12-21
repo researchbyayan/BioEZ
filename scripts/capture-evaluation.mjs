@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {root,python} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 
 const directory=path.join(root,'evaluation','runs','final-replay-2026-10-26');
 const report=JSON.parse(await readFile(path.join(directory,'results.json'),'utf8'));

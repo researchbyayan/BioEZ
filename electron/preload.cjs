@@ -1,6 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('bioez', {
   platform: process.platform,
+  account: () => ipcRenderer.invoke('bioez:account'),
+  signIn: (method, credentials) => ipcRenderer.invoke('bioez:sign-in', method, credentials),
+  resetPassword: email => ipcRenderer.invoke('bioez:auth-reset-password', email),
+  sendVerificationEmail: email => ipcRenderer.invoke('bioez:auth-verify-email', email),
+  signOut: () => ipcRenderer.invoke('bioez:sign-out'),
+  exportData: () => ipcRenderer.invoke('bioez:export-data'),
+  deleteAllChats: () => ipcRenderer.invoke('bioez:delete-all-chats'),
+  deleteAccount: confirmText => ipcRenderer.invoke('bioez:delete-account', confirmText),
+  getProfile: () => ipcRenderer.invoke('bioez:profile-get'),
+  saveProfile: profile => ipcRenderer.invoke('bioez:profile-save', profile),
   appInfo: () => ipcRenderer.invoke('bioez:app-info'),
   credits: () => ipcRenderer.invoke('bioez:credits'),
   license: id => ipcRenderer.invoke('bioez:license',id),
@@ -18,11 +28,20 @@ contextBridge.exposeInMainWorld('bioez', {
   cancel: () => ipcRenderer.invoke('bioez:cancel'),
   appearance: () => ipcRenderer.invoke('bioez:appearance'),
   windowAction: action => ipcRenderer.invoke('bioez:window', action),
+  publikPlan: () => ipcRenderer.invoke('bioez:publik-plan'),
   pickImage: () => ipcRenderer.invoke('bioez:pick-image'),
   saveImage: (payload) => ipcRenderer.invoke('bioez:save-image', payload),
   saveText: text => ipcRenderer.invoke('bioez:save-text', text),
   openReference: url => ipcRenderer.invoke('bioez:open-reference', url),
   openLink: url => ipcRenderer.invoke('bioez:open-link', url),
+  zoom: action => ipcRenderer.invoke('bioez:zoom', action),
+  whisperStatus: () => ipcRenderer.invoke('bioez:whisper-status'),
+  transcribe: wavBase64 => ipcRenderer.invoke('bioez:transcribe', wavBase64),
+  onShellAction: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('bioez:shell-action', listener);
+    return () => ipcRenderer.removeListener('bioez:shell-action', listener);
+  },
   signInOpenRouter: () => ipcRenderer.invoke('bioez:openrouter-signin'),
   onBackdrop: (callback) => {
     const listener = (_event, value) => callback(value);

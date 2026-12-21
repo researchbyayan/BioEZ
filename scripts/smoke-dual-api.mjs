@@ -4,6 +4,7 @@ import {mkdtemp,readFile,rm,mkdir} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const calls=[];
 const server=createServer((request,response)=>{
  let text='';request.on('data',c=>text+=c);request.on('end',()=>{

@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import {root,python} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 
 const output=path.join(root,'evaluation','runs','recovery-2026-10-26');await mkdir(output,{recursive:true});
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ recovery tests '));

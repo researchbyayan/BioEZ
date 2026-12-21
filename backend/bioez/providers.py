@@ -108,6 +108,8 @@ class Provider:
             return ProviderError('The selected provider or gateway is temporarily unavailable (HTTP '+str(status)+'). Keep the same key and try later; no model fallback was sent.')
         if status in (408,504):
             return ProviderError('The provider gateway timed out. This timeout came from the remote service. Try again later or choose another model.')
+        if status == 402 and 'publikhq.com' in (self.config.get('endpoint') or ''):
+            return ProviderError('Your publik use has run out. Get a publik plan, or use your own key in Model settings.')
         messages = {400:'The provider rejected this request. Check the model and API configuration.',401:'The provider rejected the API key. Enter a valid key for this provider.',403:'Access denied. Check key restrictions and whether your account or gateway permits this model.',402:'This provider account has insufficient balance. Add credit in the provider’s dashboard.',429:'The provider rate limit or quota was reached. Wait before retrying and check your account’s limits. No paid model fallback was sent.',404:'The model or endpoint was not found. Check the exact model ID and API base URL.'}
         return ProviderError(messages.get(status, f'Provider returned HTTP {status}. Try again later or check provider status.'))
 

@@ -215,6 +215,24 @@ def context_content(value):
 def create_app(directory: Path, token: str, credentials=None, provider_factory=Provider):
     app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     store, vault = Store(directory), credentials or Credentials(directory)
+    settings_store = store
+    cloud = None
+
+    @app.post('/history/session')
+    async def history_session(payload: dict):
+        # Signed-in accounts get their own chat folder; with BIOEZ_CLOUD_HISTORY_URL set it also syncs to the cloud.
+        nonlocal cloud, store
+        if app.state.busy:
+            raise HTTPException(409,'Finish the current answer before switching accounts.')
+        from .cloud_history import CloudHistory, ENDPOINT
+        previous = cloud
+        cloud = CloudHistory(directory,payload['subject'],payload['token']) if payload.get('subject') and ENDPOINT else None
+        store = cloud.store if cloud else settings_store
+        app.state.store = store
+        if previous:
+            await previous.close()
+        return {'ok':True}
+
     lookup = Lookup(Cache(str(Path(directory)/'compounds.sqlite3')))
     app.state.store, app.state.vault, app.state.busy = store, vault, False
     key_reads={}
@@ -234,11 +252,11 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     # Names of accounts that have a stored key (never the keys themselves), so the settings
     # dialog can mark services as "Key saved" without reading each saved key.
     def key_marked(name):
-        return name in (store.config(3) or [])
+        return name in (settings_store.config(3) or [])
     def mark_key(name,present):
-        marked=set(store.config(3) or [])
+        marked=set(settings_store.config(3) or [])
         if (name in marked)!=present:
-            store.save_config(sorted(marked|{name} if present else marked-{name}),3)
+            settings_store.save_config(sorted(marked|{name} if present else marked-{name}),3)
 
     STORE_TIMEOUT='Saved keys could not be read in time. Enter your key for this session.'
 
@@ -278,7 +296,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         return {'ok':True,'checks':{'database':True}}
 
     async def get_config_key():
-        config = store.config()
+        config = settings_store.config()
         if not config:
             raise HTTPException(400,'Choose an API provider and model in Settings first.')
         if keyless(config):
@@ -298,7 +316,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.get('/config')
     async def config_get():
-        config = store.config()
+        config = settings_store.config()
         local = bool(config and keyless(config))
         has_key = bool(config and not local and await read_key(account(config)))
         # Which services already have a stored key, so the settings dialog can show it per card.
@@ -307,7 +325,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             accounts['compatible'] = account(config)
         # Local and keyless modes never read saved keys.
         saved_keys = {} if local else {name:bool(config and value==account(config) and has_key) or key_marked(value) for name,value in accounts.items()}
-        vision=store.config(2)
+        vision=settings_store.config(2)
         vision_key=bool(vision and (keyless(vision) or await read_key('vision:'+account(vision))))
         capability=Provider(vision,'').image_support() if vision and vision_key else Provider(config,'').image_support() if config else 'unknown'
         return {'config':config,'has_key':has_key,'ready':local or has_key,'warning':'' if local else vault.warning,'saved_keys':saved_keys,'image_support':capability,'vision_config':vision,'vision_has_key':vision_key}
@@ -330,7 +348,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         if config.api_key and not keyless(data):
             vault.set(prefix+account(data),config.api_key)
             mark_key(prefix+account(data),True)
-        store.save_config(data,slot)
+        settings_store.save_config(data,slot)
         return await config_get()
 
     def forget_key(name):
@@ -350,15 +368,15 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.delete('/config/vision')
     async def vision_delete():
-        config=store.config(2)
+        config=settings_store.config(2)
         if config:
             forget_key('vision:'+account(config))
-        store.db.execute('DELETE FROM settings WHERE id=2')
-        store.db.commit()
+        settings_store.db.execute('DELETE FROM settings WHERE id=2')
+        settings_store.db.commit()
         return await config_get()
 
     async def vision_provider():
-        config=store.config(2)
+        config=settings_store.config(2)
         if not config:
             raise ProviderError('Configure the Image reader first.')
         key='' if keyless(config) else await read_key('vision:'+account(config))
@@ -384,7 +402,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.delete('/credentials')
     async def credentials_delete():
-        config = store.config()
+        config = settings_store.config()
         if config:
             forget_key(account(config))
         return await config_get()
@@ -420,7 +438,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.get('/conversations')
     async def conversations():
-        return store.conversations()
+        return await cloud.listing() if cloud else store.conversations()
 
     @app.post('/structure/3d')
     async def structure_three_d(payload: StructureRequest):
@@ -502,6 +520,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.get('/conversations/{cid}')
     async def conversation(cid: str):
+        if cloud:
+            await cloud.hydrate(cid)
         if not store.exists(cid):
             raise HTTPException(404,'Conversation not found.')
         messages=store.messages(cid)
@@ -515,6 +535,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.patch('/conversations/{cid}')
     async def conversation_update(cid: str, payload: ConversationUpdate):
+        if cloud and not store.exists(cid):
+            await cloud.hydrate(cid)
         if not store.exists(cid):
             raise HTTPException(404,'Conversation not found.')
         title = payload.title.strip()
@@ -527,6 +549,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     async def conversation_delete(cid: str):
         if app.state.busy:
             raise HTTPException(409,'Stop the current answer before deleting a conversation.')
+        if cloud and not store.exists(cid):
+            await cloud.hydrate(cid)
         store.delete(cid)
         return {'ok':True}
 
@@ -692,7 +716,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                     blocks,routed_follow_ups = routed
                 else:
                     image_turns=[m for m in messages if m['role']=='user' and isinstance(m['content'],dict) and m['content'].get('images')]
-                    if image_turns and (store.config(2) or all(m['content'].get('image_observations') for m in image_turns)):
+                    if image_turns and (settings_store.config(2) or all(m['content'].get('image_observations') for m in image_turns)):
                         yield event('status',message='Reading your images…')
                         async def read_images():
                             try:
@@ -754,8 +778,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                             if stalled:
                                 notices.append(f'{stalled.split("/")[-1]} is not responding; trying {next_model.split("/")[-1]}…')
                             else:
-                                saved=store.config(1) or config
-                                store.save_config({**saved,'model':next_model,'fallbacks':[m for m in [saved['model'],*saved.get('fallbacks',[])] if m!=next_model][:4]},1)
+                                saved=settings_store.config(1) or config
+                                settings_store.save_config({**saved,'model':next_model,'fallbacks':[m for m in [saved['model'],*saved.get('fallbacks',[])] if m!=next_model][:4]},1)
                                 notices.append(f'Answered by {next_model.split("/")[-1]}; it is now your model.')
                         async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(SYSTEM,payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else '')+verified,switched):
                             size += len(chunk)

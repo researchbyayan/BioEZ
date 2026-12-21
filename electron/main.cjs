@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain, dialog, nativeTheme, nativeImage, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, globalShortcut, Menu, nativeTheme, nativeImage, Notification, safeStorage, screen, shell, Tray } = require('electron');
+const { readWindowState, attachWindowState, createAppTray } = require('./shell-ux.cjs');
+const whisper = require('./whisper.cjs');
 const { spawn } = require('node:child_process');
 const { randomBytes, createHash } = require('node:crypto');
 const http = require('node:http');
@@ -7,6 +9,7 @@ const fs = require('node:fs/promises');
 const { resolveRoute } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
 const {windowStyle} = require('./window-style.cjs');
+const publik = require('./publik.cjs');
 let window, child, baseURL, activeRequest, backendReady, stopping = false;
 let recentRestarts = [];
 const token = randomBytes(32).toString('hex');
@@ -91,6 +94,7 @@ function trusted(event) {
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
   const [method, route] = resolveRoute(command,payload);
+  if(!googleIdentity && ['google','email'].includes(readAccount()?.method) && ['listConversations','searchConversations','listDiagrams'].includes(command))return [];
   const body = command === 'resolveCitation' ? {citation:payload.citation} : command === 'rewindConversation' ? {before_message_id:payload.before_message_id} : command === 'suggestQuestion' ? {mode:payload.mode,command:payload.command||''} : command === 'updateConversation' ? {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})} : ['structure3d','analyseStructure'].includes(command) ? {smiles:payload.smiles} : command === 'proteinStructure' ? {pdb:payload.pdb} : ['saveConfig','saveVisionConfig','loadModels'].includes(command) ? payload : undefined;
   return (await callBackend(method, route, body)).json();
 });
@@ -103,6 +107,7 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
   if (!payload || typeof payload.text !== 'string' || (!payload.text.trim() && !payload.images?.length) || payload.text.length > 12000 || !Array.isArray(payload.images) || payload.images.length > 4 || payload.images.some(image=>!image||image.mime!=='image/png'||typeof image.data!=='string'||image.data.length>8_000_000)) throw new Error('Enter a question or attach up to four supported images.');
   activeRequest = new AbortController();
   const send = value => { if (window && !window.isDestroyed()) window.webContents.send('bioez:event',value); };
+  let hadError = false;
   try {
     const response = await callBackend('POST','/chat',payload,activeRequest.signal);
     let buffer = '';
@@ -113,12 +118,31 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
       let newline;
       while ((newline = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0,newline); buffer = buffer.slice(newline+1);
-        if (line.trim()) send(JSON.parse(line));
+        if (line.trim()) {
+          const parsed = JSON.parse(line);
+          if (parsed?.type === 'error') hadError = true;
+          send(parsed);
+        }
       }
     }
   } catch (error) {
+    hadError = true;
     if (error.name !== 'AbortError') send({type:'error',message:error.message});
-  } finally {activeRequest = null; send({type:'finished'});}
+  } finally {
+    const aborted = !!activeRequest?.signal?.aborted;
+    activeRequest = null;
+    send({type:'finished'});
+    // A finished answer while BioEZ is in the background gets a system notification.
+    if (!hadError && !aborted && window && !window.isDestroyed() && (!window.isFocused() || !window.isVisible())) {
+      try {
+        if (Notification.isSupported()) {
+          const note = new Notification({ title: 'BioEZ', body: 'Your biology answer is ready.' });
+          note.on('click', () => focusApp('show'));
+          note.show();
+        }
+      } catch {}
+    }
+  }
 });
 // Links the app may open in the user's browser: email, and https on these sites only.
 const LINK_HOSTS = ['github.com','linkedin.com','www.linkedin.com','scholar.google.com','openrouter.ai','build.nvidia.com','aistudio.google.com','platform.openai.com','console.anthropic.com','pubchem.ncbi.nlm.nih.gov'];
@@ -178,6 +202,11 @@ ipcMain.handle('bioez:openrouter-signin', async event => {
 });
 ipcMain.handle('bioez:cancel', event => { trusted(event); activeRequest?.abort(); });
 ipcMain.handle('bioez:appearance', event => {trusted(event);return {reducedTransparency:nativeTheme.prefersReducedTransparency};});
+ipcMain.handle('bioez:publik-plan', async (event) => {
+  trusted(event);
+  const {choice}=await publik.offerPlan(publikUI);
+  return {choice};
+});
 ipcMain.handle('bioez:window', (event, action) => {
   trusted(event);
   if (!['minimize','toggle-maximize','toggle-fullscreen','close','repaint'].includes(action)) throw new Error('Invalid window action.');
@@ -223,10 +252,56 @@ ipcMain.handle('bioez:save-text', async (event, text) => {
   await fs.writeFile(filePath,text,'utf8');
   return true;
 });
+let windowStateController;
+let appTray;
+function focusApp(mode) {
+  if (!window || window.isDestroyed()) {
+    createWindow();
+    loadApp();
+    return;
+  }
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+  if (mode === 'new-chat') window.webContents.send('bioez:shell-action', 'new-chat');
+  else if (mode === 'quick-ask') window.webContents.send('bioez:shell-action', 'quick-ask');
+}
+ipcMain.handle('bioez:zoom', (event, action) => {
+  trusted(event);
+  if (!windowStateController) return 1;
+  const current = windowStateController.getZoom();
+  if (action === 'in') return windowStateController.setZoom(current + 0.1);
+  if (action === 'out') return windowStateController.setZoom(current - 0.1);
+  if (action === 'reset') return windowStateController.setZoom(1);
+  return current;
+});
+ipcMain.handle('bioez:whisper-status', (event) => {
+  trusted(event);
+  return whisper.whisperStatus({ userDataDir: app.getPath('userData'), resourcesPath: process.resourcesPath });
+});
+ipcMain.handle('bioez:transcribe', async (event, wavBase64) => {
+  trusted(event);
+  const text = await whisper.transcribeWav({ wavBase64, userDataDir: app.getPath('userData'), resourcesPath: process.resourcesPath });
+  return { text };
+});
 function createWindow() {
   const area=screen.getPrimaryDisplay().workAreaSize;
+  const stateFile=path.join(app.getPath('userData'),'window-state.json');
+  const saved=readWindowState(stateFile,screen.getAllDisplays(),area);
   // Select native acrylic only on supported Windows builds; older builds need alpha.
-  window = new BrowserWindow({width:Math.min(1320,Math.max(840,area.width-40)),height:Math.min(900,Math.max(620,area.height-40)),minWidth:840,minHeight:620,frame:process.platform==='darwin',...(process.platform==='darwin'?{titleBarStyle:'hidden',trafficLightPosition:{x:20,y:20}}:{}),backgroundColor:'#00000000',...windowStyle(),title:'BioEZ',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  window = new BrowserWindow({
+    ...(saved.x!==undefined&&saved.y!==undefined?{x:saved.x,y:saved.y}:{}),
+    width:saved.width,height:saved.height,minWidth:840,minHeight:620,
+    frame:process.platform==='darwin',...(process.platform==='darwin'?{titleBarStyle:'hidden',trafficLightPosition:{x:20,y:20}}:{}),
+    backgroundColor:'#00000000',...windowStyle(),title:'BioEZ',
+    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}
+  });
+  windowStateController = attachWindowState(window, stateFile, screen);
+  windowStateController.initZoom(saved.zoom);
+  window.webContents.on('did-finish-load', () => {
+    if (window && !window.isDestroyed()) window.webContents.setZoomFactor(windowStateController.getZoom());
+  });
+  if (saved.maximized) window.maximize();
   if (process.platform === 'darwin') window.setVibrancy(nativeTheme.prefersReducedTransparency ? null : 'hud');
   window.setBackgroundColor('#00000000');
   window.webContents.setWindowOpenHandler(() => ({action:'deny'}));
@@ -243,8 +318,259 @@ function createWindow() {
     }
   });
   window.webContents.on('will-navigate',(event,url) => {if (url !== window.webContents.getURL()) event.preventDefault();});
+}
+function loadApp() {
   if (dev) window.loadURL('http://127.0.0.1:5174'); else window.loadFile(path.join(root,'dist','index.html'));
 }
+// Sign in with publik: its screens are message boxes on the main window, and the sign-in is a modal child
+// window with an in-memory session. The app's own screens load only after the gate.
+function publikSignInWindow(parent, embedUrl) {
+  return new Promise((resolve) => {
+    const win = new BrowserWindow({parent,modal:true,width:480,height:720,title:'Sign in with publik',
+      webPreferences:{partition:'publik-embed',sandbox:true,contextIsolation:true,nodeIntegration:false}});
+    let result='closed';
+    const watch=(url)=>{
+      if(result==='done'||!new URL(url).pathname.startsWith('/embed/done'))return;
+      result='done';
+      if(win.webContents.isLoading())win.webContents.once('did-finish-load',()=>win.close());else win.close();
+    };
+    win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    win.webContents.on('will-navigate',(event)=>{if(!/^(https?|about|blob|data):/.test(event.url))event.preventDefault();});
+    win.webContents.on('did-navigate',(_event,url)=>watch(url));
+    win.webContents.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if(isMainFrame)watch(url);});
+    win.on('closed',()=>resolve(result));
+    void win.loadURL(embedUrl);
+  });
+}
+const publikUI={
+  show:async(s,signal)=>s.buttons[(await dialog.showMessageBox(window,{title:s.title,message:s.title,detail:[s.body,s.note].filter(Boolean).join('\n\n'),buttons:s.buttons.map(b=>b.label),noLink:true,signal})).response].action,
+  signIn:(embedUrl)=>publikSignInWindow(window,embedUrl),
+};
+// When the person has no model set up yet and publik is their choice, connect publik's OpenAI-compatible API.
+async function connectPublikIfUnset() {
+  const provider=publik.resolveProvider(null);
+  if(provider.kind!=='publik')return;
+  const state=await (await callBackend('GET','/config')).json();
+  if(state.ready??state.has_key)return;
+  await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:publik.MODELS.balanced,api_key:provider.apiKey});
+}
+// Sign-in: the first screen offers Google (then the person's own key) or publik (then no key).
+// Only the chosen method is kept on this computer; Google and email sign-in need Neon Auth (NEON_AUTH_BASE_URL).
+const accountFile=()=>path.join(app.getPath('userData'),'account.json');
+const profileFile=()=>path.join(app.getPath('userData'),'profile.json');
+function readProfile(){try{const value=JSON.parse(require('node:fs').readFileSync(profileFile(),'utf8'));return value&&typeof value.name==='string'&&Number.isInteger(value.birth_year)&&value.consent_version?value:null;}catch{return null;}}
+function readAccount(){try{const value=JSON.parse(require('node:fs').readFileSync(accountFile(),'utf8'));return ['google','email','publik'].includes(value?.method)?value:null;}catch{return null;}}
+async function writeAccount(value){await fs.writeFile(accountFile(),JSON.stringify(value));}
+// Google and email sign-in need Neon Auth (NEON_AUTH_BASE_URL); without it the sign-in screen says so.
+const GOOGLE_READY=require('./google-auth.cjs').configured();
+let googleIdentity;
+// The cloud history service (cloud/history) URL comes from the environment; without it profile and chats stay on this computer.
+const CLOUD_HISTORY_ENDPOINT=(process.env.BIOEZ_CLOUD_HISTORY_URL||'').trim().replace(/\/+$/,'');
+function activeCloudToken(){
+  if(!CLOUD_HISTORY_ENDPOINT)return null;
+  if(googleIdentity?.token&&googleIdentity.expires>Date.now())return googleIdentity.token;
+  if(readAccount()?.method==='publik'){const c=publik.readCredential();if(c?.key)return c.key;}
+  return null;
+}
+async function pushProfileToCloud(profile){
+  const tok=activeCloudToken();
+  if(!tok)return;
+  try{
+    await fetch(CLOUD_HISTORY_ENDPOINT+'/profile',{
+      method:'PUT',
+      headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json','Cache-Control':'no-store'},
+      body:JSON.stringify({...profile,...(googleIdentity?.email?{email:googleIdentity.email}:{})}),
+      signal:AbortSignal.timeout(10000),
+    });
+  }catch{/* offline or function not redeployed yet; local profile remains saved */}
+}
+async function pullProfileFromCloud(){
+  const tok=activeCloudToken();
+  if(!tok)return null;
+  try{
+    const res=await fetch(CLOUD_HISTORY_ENDPOINT+'/profile',{
+      headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},
+      signal:AbortSignal.timeout(8000),
+    });
+    if(!res.ok)return null;
+    const p=await res.json();
+    if(p&&typeof p.name==='string'&&Number.isInteger(p.birth_year)&&p.consent_version){
+      await fs.writeFile(profileFile(),JSON.stringify(p,null,2),{mode:0o600});
+      return p;
+    }
+  }catch{}
+  return null;
+}
+ipcMain.handle('bioez:profile-get', async (event) => {
+  trusted(event);
+  return readProfile() || await pullProfileFromCloud();
+});
+ipcMain.handle('bioez:profile-save', async (event, raw) => {
+  trusted(event);
+  const currentYear=new Date().getFullYear();
+  const name=typeof raw?.name==='string'?raw.name.trim():'';
+  const birthYear=Number(raw?.birth_year);
+  const country=typeof raw?.country==='string'?raw.country.trim():'';
+  const school=typeof raw?.school==='string'?raw.school.trim():'';
+  const level=['school','undergraduate','graduate'].includes(raw?.level)?raw.level:null;
+  const consentVersion=typeof raw?.consent_version==='string'?raw.consent_version.trim():'';
+  const consentAt=typeof raw?.consent_at==='string'?raw.consent_at.trim():'';
+  const updatesOptIn=!!raw?.updates_opt_in;
+  if(!Number.isInteger(birthYear)||birthYear<1900||birthYear>currentYear){
+    return {ok:false,message:`Enter a valid 4-digit birth year (1900–${currentYear}).`};
+  }
+  if(currentYear-birthYear<13){
+    return {ok:false,blocked:true,message:'BioEZ is for ages 13 and older. Nothing has been saved.'};
+  }
+  if(!name||name.length>120)return {ok:false,message:'Enter your name to continue.'};
+  if(!country||country.length>60)return {ok:false,message:'Choose your country.'};
+  if(school.length>160)return {ok:false,message:'School name must be 160 characters or fewer.'};
+  if(!level)return {ok:false,message:'Choose your study level.'};
+  if(!consentVersion||!consentAt)return {ok:false,message:'Please agree to the Terms and Privacy Policy to continue.'};
+  const profile={name,birth_year:birthYear,country,...(school?{school}:{}),level,consent_version:consentVersion,consent_at:consentAt,updates_opt_in:updatesOptIn};
+  await fs.writeFile(profileFile(),JSON.stringify(profile,null,2),{mode:0o600});
+  void pushProfileToCloud(profile);
+  return {ok:true};
+});
+const sessionFile=()=>path.join(app.getPath('userData'),'session.bin');
+let sessionExpired=false;
+async function writeSession(identity){
+  try{
+    if(!identity||!safeStorage?.isEncryptionAvailable?.())return;
+    const encrypted=safeStorage.encryptString(JSON.stringify(identity));
+    await fs.writeFile(sessionFile(),encrypted,{mode:0o600});
+  }catch{/* session stays in memory only if OS keychain is unavailable */}
+}
+function readSession(){
+  try{
+    if(!safeStorage?.isEncryptionAvailable?.())return null;
+    const raw=require('node:fs').readFileSync(sessionFile());
+    const data=JSON.parse(safeStorage.decryptString(raw));
+    return data&&typeof data.subject==='string'&&typeof data.token==='string'&&Number.isFinite(data.expires)?data:null;
+  }catch{return null;}
+}
+async function clearSession(){
+  try{await fs.unlink(sessionFile());}catch{}
+}
+ipcMain.handle('bioez:account', async (event) => {
+  trusted(event);
+  // Smoke suites use a throwaway profile and skip sign-in, as they skip the publik gate.
+  if(process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.BIOEZ_TEST_SIGN_IN)return {method:'test',google_ready:GOOGLE_READY,profile_complete:true};
+  const method=readAccount()?.method;
+  const profile=readProfile();
+  const expired=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())&&sessionExpired;
+  const activeMethod=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())?null:method??null;
+  return {
+    method:activeMethod,
+    google_ready:GOOGLE_READY,
+    publik_ready:publik.hasAppToken(),
+    profile_complete:!!profile,
+    name:profile?.name||googleIdentity?.name,
+    email:googleIdentity?.email,
+    ...(expired?{expired:true}:{}),
+  };
+});
+ipcMain.handle('bioez:sign-out', async (event) => {
+  trusted(event);
+  googleIdentity=undefined;
+  sessionExpired=false;
+  await clearSession();
+  try{await fs.unlink(accountFile());}catch{}
+  await backendReady;
+  await callBackend('POST','/history/session',{});
+  return {ok:true};
+});
+ipcMain.handle('bioez:export-data', async (event) => {
+  trusted(event);
+  // Export local profile info only; full cloud chat history requires approval via labez@duck.com.
+  const payload={exported_at:new Date().toISOString(),profile:readProfile()};
+  const {canceled,filePath}=await dialog.showSaveDialog(window,{defaultPath:'bioez-profile.json',filters:[{name:'JSON',extensions:['json']}]});
+  if(canceled||!filePath)return {ok:false,canceled:true};
+  await fs.writeFile(filePath,JSON.stringify(payload,null,2),'utf8');
+  return {ok:true};
+});
+ipcMain.handle('bioez:delete-all-chats', async (event) => {
+  trusted(event);
+  await backendReady;
+  let conversations=[];
+  try{conversations=await (await callBackend('GET','/conversations')).json();}catch{}
+  for(const c of Array.isArray(conversations)?conversations:[]){
+    try{await callBackend('DELETE',`/conversations/${c.id}`);}catch{}
+  }
+  const tok=activeCloudToken();
+  if(tok){
+    try{await fetch(CLOUD_HISTORY_ENDPOINT+'/chats',{method:'DELETE',headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},signal:AbortSignal.timeout(10000)});}catch{}
+  }
+  return {ok:true};
+});
+ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
+  trusted(event);
+  if(confirmText!=='DELETE')return {ok:false,message:'Type DELETE to confirm account deletion.'};
+  const tok=activeCloudToken();
+  if(tok){
+    try{await fetch(CLOUD_HISTORY_ENDPOINT+'/account',{method:'DELETE',headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},signal:AbortSignal.timeout(12000)});}catch{}
+  }
+  googleIdentity=undefined;
+  sessionExpired=false;
+  await clearSession();
+  try{await fs.unlink(profileFile());}catch{}
+  try{await fs.unlink(accountFile());}catch{}
+  await backendReady;
+  await callBackend('POST','/history/session',{});
+  return {ok:true};
+});
+function publikHistorySession(result){
+  const key=result?.key;
+  if(typeof key!=='string'||!key.startsWith('pk_'))return null;
+  const handle=typeof result?.wallet?.account?.handle==='string'&&result.wallet.account.handle.trim()?result.wallet.account.handle.trim().toLowerCase():null;
+  const keyHash=createHash('sha256').update(key).digest('hex');
+  const id=createHash('sha256').update(handle?'handle:'+handle:'key:'+keyHash).digest('hex').slice(0,32);
+  return {subject:'publik-'+id,token:key};
+}
+ipcMain.handle('bioez:auth-reset-password', async (event, email) => {
+  trusted(event);
+  try{return await require('./google-auth.cjs').requestPasswordReset(email);}
+  catch(e){return {ok:false,message:e?.message||'Could not send reset email.'};}
+});
+ipcMain.handle('bioez:auth-verify-email', async (event, email) => {
+  trusted(event);
+  try{return await require('./google-auth.cjs').sendVerificationEmail(email);}
+  catch(e){return {ok:false,message:e?.message||'Could not send confirmation email.'};}
+});
+ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
+  trusted(event);
+  let historyPayload={};
+  sessionExpired=false;
+  try{
+    if(method==='google'){
+      googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'google');
+      historyPayload={subject:googleIdentity.subject,token:googleIdentity.token};
+    }else if(method==='email'){
+      if(credentials&&typeof credentials==='object'){
+        googleIdentity=await require('./google-auth.cjs').emailSignIn({email:credentials.email,password:credentials.password,mode:credentials.mode==='signup'?'signup':'login'});
+      }else{
+        googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'email');
+      }
+      historyPayload={subject:googleIdentity.subject,token:googleIdentity.token};
+    }else if(method==='publik'){
+      if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
+      const publikSession=await publik.ensureSignedIn(publikUI);
+      await backendReady;await connectPublikIfUnset();
+      historyPayload=publikHistorySession(publikSession)||{};
+    }else return {ok:false,message:'Unknown sign-in method.'};
+  }catch(e){
+    return {ok:false,...(e?.code?{code:e.code}:{}),message:e?.message||'Sign-in did not finish. Try again.'};
+  }
+  await callBackend('POST','/history/session',historyPayload);
+  if(method==='google'||method==='email'){
+    await writeSession(googleIdentity);
+  }else{
+    googleIdentity=undefined;
+    await clearSession();
+  }
+  await writeAccount({method});
+  return {ok:true,config:await (await callBackend('GET','/config')).json()};
+});
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance',() => {if(window){window.restore();window.focus();}});
@@ -253,10 +579,38 @@ else {
     // Paint the lightweight shell while Python warms up; IPC waits for health.
     backendReady=startBackend();
     createWindow();
+    // Test harnesses (smoke suites with a throwaway profile) skip the gate; installed copies never set this.
+    // Returning publik users are checked at start (their sign-in can lapse) once this build has a publik app token;
+    // everyone else meets the sign-in screen or restores their safeStorage session.
+    const savedMethod=readAccount()?.method;
+    const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
+    let gate=Promise.resolve();
+    if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
+      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await connectPublikIfUnset();const session=publikHistorySession(publikSession);if(session)await callBackend('POST','/history/session',session);}).catch(()=>{});
+    }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
+      const restored=readSession();
+      if(restored&&restored.expires>Date.now()){
+        googleIdentity=restored;
+        gate=backendReady.then(()=>callBackend('POST','/history/session',{subject:restored.subject,token:restored.token})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
+      }else if(restored){
+        sessionExpired=true;
+        gate=clearSession();
+      }
+    }
+    gate.then(()=>{if(window&&!window.isDestroyed())loadApp();});
     updater.start();
+    appTray = createAppTray({
+      Tray, Menu, nativeImage, root,
+      onShow: () => focusApp('show'),
+      onNewChat: () => focusApp('new-chat'),
+      onQuickAsk: () => focusApp('quick-ask'),
+      onQuit: () => app.quit(),
+    });
+    try { globalShortcut.register('CommandOrControl+Shift+Space', () => focusApp('quick-ask')); } catch {}
     backendReady.catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
-    app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});
+    app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0){createWindow();loadApp();}});
   }).catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
+  app.on('will-quit',() => {try{globalShortcut.unregisterAll();}catch{}});
   app.on('window-all-closed',() => app.quit());
-  app.on('before-quit',() => {stopping=true;activeRequest?.abort();child?.kill();});
+  app.on('before-quit',() => {stopping=true;activeRequest?.abort();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
 }

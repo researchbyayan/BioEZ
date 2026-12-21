@@ -4,6 +4,7 @@ import {mkdtemp,rm,mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import os from 'node:os';import path from 'node:path';
 import {root,python} from './python-path.mjs';
+process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ structure preview '));
 const examples=JSON.parse(await readFile(path.join(root,'tmp/biology-fixes/examples.json'),'utf8'));
 const server=createServer((request,response)=>{let body='';request.on('data',c=>body+=c);request.on('end',()=>{const item=body.toLowerCase().includes('benzene resonance')?examples[1]:examples[0];response.writeHead(200,{'Content-Type':'text/event-stream'});response.end('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(item.raw)}}]})+'\n\ndata: [DONE]\n\n');});});
