@@ -164,6 +164,18 @@ try{
   if(await study.innerText()===before)throw new Error('Clicking the 3D model did nothing.');
   await shot('model-clicked');
   });
+  await part('expand',async()=>{
+  // The whole body swaps in every bone and muscle, lays them out flat, names them, and goes back together.
+  await page.getByRole('button',{name:'Close',exact:false}).first().click().catch(()=>{});await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Diagram library'}).click();await page.locator('.library-card.feature').click();
+  const slider=page.getByLabel('Expand the model');await slider.waitFor({timeout:30000});
+  await slider.fill('1');await expect(page.locator('.parts-count')).toHaveText('381/381 shown',{timeout:40000});await page.waitForTimeout(3500);await shot('expanded');
+  const box=await page.locator('canvas.model-canvas.shown').last().boundingBox();
+  await page.mouse.move(box.x+box.width*.2,box.y+box.height*.3);await expect(page.locator('.piece-tip')).toHaveText('Skin');
+  await page.getByRole('button',{name:'Muscles',exact:true}).click();await expect(page.locator('.parts-count')).toHaveText('212/381 shown');
+  await page.getByRole('button',{name:'Put together'}).click();await expect(slider).toHaveValue('0');await page.waitForTimeout(1500);await shot('together');
+  await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+  });
   await part('signin',async()=>{
   // The login page, then the services each kind of account sees in Model & API.
   await page.getByRole('button',{name:'Close',exact:false}).first().click().catch(()=>{});await page.keyboard.press('Escape');

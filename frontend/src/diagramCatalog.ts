@@ -1,6 +1,6 @@
 import catalog from '../../shared/diagrams.json';
 
-export interface Part {id:string;label:string;info?:string;colour?:string;detail?:string}
+export interface Part {id:string;label:string;info?:string;colour?:string;detail?:string;system?:string}
 export interface DiagramEntry {id:string;kind:'model'|'section';group:string;title:string;section?:string;keywords:string;credit:string;hidden?:boolean;sectionable?:boolean;twin?:string;organism?:string}
 
 const ORIGINAL='Original BioEZ illustration (MIT).';

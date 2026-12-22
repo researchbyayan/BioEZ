@@ -10,6 +10,11 @@ API keys are saved in `credentials.json` in BioEZ’s data folder, readable only
 Session-only mode keeps keys in memory; keys must be re-entered after closing or
 restarting that service. Keys are not included in SQLite conversation backups.
 
+Google and email accounts are handled by a sign-in service (Neon Auth) shared with
+ChemEZ. Chats, study data, profiles and folders are kept on this computer, separately
+for each BioEZ account. API keys and the chosen AI service are shared by every BioEZ
+account used on the same computer login.
+
 Your selected provider receives the question and relevant conversation context.
 Without a separate image reader, a capable chat model also receives attached
 images. With a separate reader, images go to that service and its text observations
@@ -21,7 +26,11 @@ The installed app asks GitHub for the latest BioEZ release at launch and every f
 hours. That request sends no conversation data; downloading an update happens only
 when you click **Update**.
 
-BioEZ does not include analytics, remote fonts, automatic cloud conversation sync,
+When you sign in with Publik, BioEZ tells Publik that the app was opened or is in use,
+with a random install ID, app version and operating system. Set `DO_NOT_TRACK=1` to
+turn this off. No questions, answers or chats are included.
+
+BioEZ does not include other analytics, remote fonts, automatic cloud conversation sync,
 or remote error reporting. Optional evaluation capture is a developer-only explicit
 environment setting; it writes test prompts and outputs to a local folder. It must
 stay disabled when handling private user conversations.

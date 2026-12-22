@@ -558,3 +558,12 @@ dialog.diagram-explorer .explorer-tools { left:12px; bottom:12px; }
 .library-thumbnail .library-glyph { font-size:30px; color:var(--green); opacity:.85; }
 .protein-inline .diagram-inline-bar { flex-wrap:wrap; row-gap:8px; }
 .protein-inline .cut-mode { white-space:nowrap; }
+
+/* Expand slider: pull a 3D model apart, then lay every piece out flat. */
+.expand-control { position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:10px; width:min(340px,calc(100% - 32px)); box-sizing:border-box; padding:5px 14px 5px 5px; border-radius:999px; background:#160f22e6; border:1px solid #c084fc40; }
+.expand-control input[type=range] { flex:1; min-width:0; accent-color:#c084fc; }
+:root .app-shell .utility-dialog .expand-control button,.expand-control button { flex:none; height:28px; padding:0 13px!important; border-radius:999px!important; font-size:11.5px; color:#fff; background:#7c3aed66!important; border:0; white-space:nowrap; }
+.piece-tip { position:absolute; z-index:5; max-width:220px; padding:4px 9px; border-radius:8px; font-size:12px; color:#fff; background:#160f22f2; border:1px solid #c084fc55; pointer-events:none; }
+.piece-tip[hidden] { display:none; }
+:root .app-shell .utility-dialog .parts-bulk button[aria-pressed=true] { background:#7c3aed59!important; }
+:root .app-shell .utility-dialog .parts-bulk button[aria-pressed=false] { opacity:.55; }
