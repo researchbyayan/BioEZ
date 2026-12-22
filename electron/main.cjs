@@ -476,16 +476,16 @@ async function matchServiceToSignIn(method) {
   await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:onPublik?config.model:publik.MODELS.balanced,api_key:provider.apiKey});
 }
 // Sign-in: the first screen offers Google (then the person's own key) or publik (then no key).
-// Only the chosen method is kept on this computer; Google and email sign-in need Neon Auth (NEON_AUTH_BASE_URL).
+// Only the chosen method is kept on this computer; Google and email sign-in use the service shared with ChemEZ (google-auth.cjs).
 const accountFile=()=>path.join(app.getPath('userData'),'account.json');
 const profileFile=()=>path.join(app.getPath('userData'),'profile.json');
 function readProfile(){try{const value=JSON.parse(require('node:fs').readFileSync(profileFile(),'utf8'));return value&&typeof value.name==='string'&&Number.isInteger(value.birth_year)&&value.consent_version?value:null;}catch{return null;}}
 function readAccount(){try{const value=JSON.parse(require('node:fs').readFileSync(accountFile(),'utf8'));return ['google','email','publik'].includes(value?.method)?value:null;}catch{return null;}}
 async function writeAccount(value){await fs.writeFile(accountFile(),JSON.stringify(value));}
-// Google and email sign-in need Neon Auth (NEON_AUTH_BASE_URL); without it the sign-in screen says so.
+// False only when a build is pointed at an invalid sign-in address; the sign-in screen then says so.
 const GOOGLE_READY=require('./google-auth.cjs').configured();
 let googleIdentity;
-// The cloud history service (cloud/history) URL comes from the environment; without it profile and chats stay on this computer.
+// Not shared with ChemEZ: that would mix both apps' chats. The cloud history service (cloud/history) URL comes from the environment; without it profile and chats stay on this computer.
 const CLOUD_HISTORY_ENDPOINT=(process.env.BIOEZ_CLOUD_HISTORY_URL||'').trim().replace(/\/+$/,'');
 function activeCloudToken(){
   if(!CLOUD_HISTORY_ENDPOINT)return null;

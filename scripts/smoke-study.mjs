@@ -178,7 +178,7 @@ try{
   await stop();await rm(path.join(profile,'account.json'));
   await start({BIOEZ_TEST_SIGN_IN:'1',BIOEZ_TEST_SKIP_PUBLIK:'1'});
   const login=page.getByRole('dialog',{name:'Sign in to BioEZ'});await login.waitFor({timeout:20000});
-  await expect(login.getByRole('img',{name:'LabEZ'})).toBeVisible();await page.waitForTimeout(800);await shot('signin');
+  await expect(login.getByRole('img',{name:'LabEZ'})).toBeVisible();await expect(login.getByText('Coming soon')).toHaveCount(0);await page.waitForTimeout(800);await shot('signin');
   });
   if(failed.length)throw new Error('Failed: '+failed.join(', '));
   if(errors.length)throw new Error('Page errors: '+errors.join(' | '));

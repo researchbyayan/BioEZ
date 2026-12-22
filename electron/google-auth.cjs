@@ -2,12 +2,15 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const {readFile} = require('node:fs/promises');
 const path = require('node:path');
-// Neon Auth for BioEZ comes from the environment (never committed): NEON_AUTH_BASE_URL, e.g.
-// https://ep-xxxx.neonauth.<region>.aws.neon.tech/neondb/auth. NEON_AUTH_JWKS_URL is optional.
-const issuer = (process.env.BIOEZ_NEON_AUTH_BASE_URL || process.env.NEON_AUTH_BASE_URL || '').trim().replace(/\/+$/, '');
+// BioEZ and ChemEZ share one Neon Auth service, so one account works in both apps. This address is public, not a secret.
+// NEON_AUTH_BASE_URL (and optionally NEON_AUTH_JWKS_URL) points a build at another service.
+const SHARED_AUTH_URL = 'https://ep-fancy-bar-beg72s8c.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
+const issuer = (process.env.BIOEZ_NEON_AUTH_BASE_URL || process.env.NEON_AUTH_BASE_URL || SHARED_AUTH_URL).trim().replace(/\/+$/, '');
 const jwksUrl = (process.env.BIOEZ_NEON_AUTH_JWKS_URL || process.env.NEON_AUTH_JWKS_URL || '').trim() || (issuer ? issuer + '/.well-known/jwks.json' : '');
 function configured() { try { return /^https:\/\//.test(issuer) && !!new URL(issuer).host; } catch { return false; } }
 const issuerOrigin = configured() ? new URL(issuer).origin : '';
+// The service rejects requests without an Origin, and Node does not add one by itself.
+const JSON_HEADERS = { 'Content-Type': 'application/json', Origin: issuerOrigin };
 function requireConfigured() {
   if (!configured()) { const err = Error('Google and email sign-in aren’t set up in this build of BioEZ yet. Use publik, or try again in a later version.'); err.code = 'AUTH_NOT_CONFIGURED'; throw err; }
 }
@@ -88,7 +91,7 @@ async function requestPasswordReset(email) {
   }
   const res = await fetch(issuer + '/request-password-reset', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ email: cleanEmail, redirectTo: issuer + '/reset-password' }),
     cache: 'no-store',
     redirect: 'error',
@@ -108,7 +111,7 @@ async function sendVerificationEmail(email) {
   }
   const res = await fetch(issuer + '/send-verification-email', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify({ email: cleanEmail }),
     cache: 'no-store',
     redirect: 'error',
@@ -135,7 +138,7 @@ async function emailSignIn({email, password, mode}) {
     : { email: cleanEmail, password };
   const res = await fetch(issuer + endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: JSON_HEADERS,
     body: JSON.stringify(payload),
     cache: 'no-store',
     redirect: 'error',
@@ -145,7 +148,7 @@ async function emailSignIn({email, password, mode}) {
   if (!res.ok) {
     const code = String(body?.code || body?.error?.code || '').toUpperCase();
     const rawMsg = body?.message || body?.error?.message || '';
-    if (res.status === 403 || /VERIF/.test(code) || /verify.*email|email.*not.*verified/i.test(rawMsg)) {
+    if (/VERIF/.test(code) || /verify.*email|email.*not.*verified/i.test(rawMsg)) {
       const err = Error('Please confirm your email address first. Check your inbox or click "Resend confirmation email".');
       err.code = 'EMAIL_NOT_VERIFIED';
       throw err;
