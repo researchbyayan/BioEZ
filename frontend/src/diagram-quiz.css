@@ -1,0 +1,620 @@
+/* Click-the-structure diagram quiz screen (purple/glass theme matching BioEZ tokens) */
+
+.dq-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text);
+  min-height: 0;
+  user-select: text;
+}
+
+.dq-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dq-title-block h2 {
+  margin: 2px 0 4px;
+  font-size: 20px;
+  font-weight: 550;
+  letter-spacing: -0.4px;
+  color: var(--text);
+}
+
+.dq-subtitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.dq-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgb(196 154 239 / 8%), rgb(255 255 255 / 2%));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.dq-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dq-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #ffffff1c;
+  background: #ffffff07;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.dq-search:focus {
+  border-color: #c49aef88;
+}
+
+.dq-search::placeholder {
+  color: var(--muted);
+}
+
+.dq-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #160f22cc;
+  border: 1px solid #c084fc38;
+}
+
+:root .app-shell .dq-pill,
+.dq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #cbbad9;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+:root .app-shell .dq-pill:hover:not(:disabled),
+.dq-pill:hover:not(:disabled) {
+  background: #ffffff0d;
+  border: 0;
+  color: #f4ebff;
+  box-shadow: none;
+}
+
+:root .app-shell .dq-pill[aria-pressed='true'],
+.dq-pill[aria-pressed='true'],
+:root .app-shell .dq-pill[aria-selected='true'],
+.dq-pill[aria-selected='true'] {
+  background: #7c3aed66;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+
+.dq-pill-count {
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+.dq-round-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.dq-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.dq-group h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.dq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  gap: 9px;
+}
+
+:root .app-shell .dq-card,
+.dq-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  text-align: left;
+  background: linear-gradient(150deg, rgb(255 255 255 / 5%), rgb(168 85 247 / 7%));
+  border: 1px solid #ffffff16;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  color: var(--text);
+  transition: border-color 0.16s, background 0.16s, transform 0.16s;
+}
+
+:root .app-shell .dq-card:hover:not(:disabled),
+.dq-card:hover:not(:disabled) {
+  background: linear-gradient(150deg, rgb(255 255 255 / 9%), rgb(168 85 247 / 18%));
+  border-color: #c49aef77;
+  transform: translateY(-1px);
+}
+
+:root .app-shell .dq-card.featured,
+.dq-card.featured {
+  border-color: #c49aef4d;
+  background: linear-gradient(145deg, rgb(124 58 237 / 18%), rgb(255 255 255 / 4%));
+}
+
+.dq-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.dq-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--green);
+  background: rgb(196 154 239 / 14%);
+  border: 1px solid rgb(196 154 239 / 28%);
+}
+
+.dq-part-count {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.dq-card-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #f3ecfa;
+}
+
+/* ---------- Active quiz session ---------- */
+
+.dq-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+:root .app-shell .dq-ghost-btn,
+.dq-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid #ffffff1c;
+  background: #ffffff08;
+  box-shadow: none;
+  color: #dcd2e6;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+:root .app-shell .dq-ghost-btn:hover:not(:disabled),
+.dq-ghost-btn:hover:not(:disabled) {
+  background: #c49aef1c;
+  border-color: #c49aef55;
+  color: #fff;
+  box-shadow: none;
+}
+
+.dq-diagram-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dq-diagram-meta strong {
+  font-size: 14px;
+  font-weight: 550;
+  color: #f5effb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dq-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dq-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff09;
+  border: 1px solid #ffffff18;
+  color: #e6dcf0;
+}
+
+.dq-stat-chip.streak {
+  color: #fcd34d;
+  border-color: rgb(251 191 36 / 32%);
+  background: rgb(251 191 36 / 10%);
+}
+
+.dq-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #ffffff12;
+  overflow: hidden;
+}
+
+.dq-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7, #c49aef);
+  transition: width 0.25s ease;
+}
+
+.dq-prompt-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgb(196 154 239 / 32%);
+  background: linear-gradient(135deg, rgb(124 58 237 / 22%), rgb(196 154 239 / 8%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 8px 28px rgb(0 0 0 / 22%);
+}
+
+.dq-prompt-banner.is-correct {
+  border-color: rgb(34 197 94 / 52%);
+  background: linear-gradient(135deg, rgb(22 163 74 / 24%), rgb(34 197 94 / 8%));
+}
+
+.dq-prompt-banner.is-wrong {
+  border-color: rgb(239 68 68 / 50%);
+  background: linear-gradient(135deg, rgb(220 38 38 / 22%), rgb(239 68 68 / 7%));
+}
+
+.dq-prompt-banner.is-reveal {
+  border-color: rgb(245 158 11 / 56%);
+  background: linear-gradient(135deg, rgb(217 119 6 / 24%), rgb(245 158 11 / 8%));
+}
+
+.dq-prompt-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dq-prompt-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: #fff;
+}
+
+.dq-feedback-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e4d8f2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dq-feedback-line.correct {
+  color: #86efac;
+}
+
+.dq-feedback-line.wrong {
+  color: #fca5a5;
+}
+
+.dq-feedback-line.reveal {
+  color: #fde68a;
+}
+
+.dq-tries {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+}
+
+.dq-try-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c49aef;
+  opacity: 0.9;
+}
+
+.dq-try-dot.used {
+  background: #ef4444;
+  opacity: 0.45;
+}
+
+.dq-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+:root .app-shell .dq-primary-btn,
+.dq-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgb(238 220 255 / 34%);
+  background: linear-gradient(135deg, rgb(168 85 247 / 72%), rgb(124 58 237 / 78%));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+:root .app-shell .dq-primary-btn:hover:not(:disabled),
+.dq-primary-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgb(192 132 252 / 82%), rgb(139 92 246 / 86%));
+  border-color: rgb(245 235 255 / 55%);
+}
+
+/* ---------- Diagram stage in quiz mode ---------- */
+
+.dq-stage-wrap {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 300px;
+}
+
+.explorer-layout.quiz-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+/* The whole diagram stays in view: scrolling over it zooms, so it must not need scrolling to reach. */
+.dq-root:has(.dq-stage-wrap) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Larger click areas for parts drawn as a bracket; only live during a quiz. */
+.quiz-hit { display: none; }
+.quiz-mode .quiz-hit { display: inline; }
+
+.explorer-layout.quiz-mode .explorer-stage {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.quiz-cut-bar {
+  display: flex;
+  justify-content: center;
+}
+
+/* 2D SVG quiz highlights */
+.explorer-svg g.part.is-quiz-correct {
+  filter: drop-shadow(0 0 6px #22c55e) drop-shadow(0 0 14px #22c55e88) brightness(1.3);
+}
+
+.explorer-svg g.part.is-quiz-wrong {
+  filter: drop-shadow(0 0 6px #ef4444) drop-shadow(0 0 12px #ef444488) brightness(1.2);
+}
+
+.explorer-svg g.part.is-quiz-reveal {
+  filter: drop-shadow(0 0 6px #fbbf24) drop-shadow(0 0 16px #f59e0b) brightness(1.38);
+}
+
+.explorer-svg svg.has-quiz-reveal g.part:not(.is-quiz-reveal) {
+  opacity: 0.24;
+}
+
+/* ---------- End-of-round summary ---------- */
+
+.dq-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgb(196 154 239 / 28%);
+  background: linear-gradient(145deg, rgb(124 58 237 / 14%), rgb(255 255 255 / 3%));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dq-summary-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dq-score-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid rgb(196 154 239 / 60%);
+  background: radial-gradient(circle, rgb(168 85 247 / 24%), rgb(19 12 28 / 70%));
+  flex-shrink: 0;
+}
+
+.dq-score-ring strong {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1;
+  color: #fff;
+}
+
+.dq-score-ring span {
+  font-size: 10.5px;
+  color: var(--green);
+  margin-top: 3px;
+}
+
+.dq-summary-copy {
+  flex: 1;
+  min-width: 180px;
+}
+
+.dq-summary-copy h3 {
+  margin: 2px 0 6px;
+  font-size: 18px;
+  font-weight: 550;
+  color: #fff;
+}
+
+.dq-summary-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dq-save-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgb(34 197 94 / 15%);
+  border: 1px solid rgb(34 197 94 / 35%);
+  color: #86efac;
+}
+
+.dq-save-badge.error {
+  background: rgb(239 68 68 / 15%);
+  border-color: rgb(239 68 68 / 35%);
+  color: #fca5a5;
+}
+
+.dq-outcome-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.dq-outcome-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #ffffff12;
+  background: #ffffff05;
+  font-size: 12px;
+}
+
+.dq-outcome-item.correct {
+  border-color: rgb(34 197 94 / 26%);
+}
+
+.dq-outcome-item.wrong {
+  border-color: rgb(245 158 11 / 28%);
+}
+
+.dq-outcome-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dq-outcome-label i.fa-check-circle {
+  color: #4ade80;
+}
+
+.dq-outcome-label i.fa-times-circle {
+  color: #fbbf24;
+}
+
+.dq-outcome-meta {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dq-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}

@@ -1077,3 +1077,23 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 .sign-in-dialog .publik-mark{width:20px;height:24px;vertical-align:middle}
 .sign-in-dialog .google-mark{grid-row:1 / span 2;width:25px;height:25px;justify-self:center}
 
+/* "Part of LabEZ" under the sign-in page, as in ChemEZ. */
+.sign-in-family{margin-top:24px;padding-top:18px;border-top:1px solid #ffffff10;display:flex;justify-content:center}
+.sign-in-family>a{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;text-decoration:none;opacity:.78}
+.sign-in-family>a:hover{opacity:1}
+.labez-wordmark{display:inline-flex;align-items:center;gap:1px;height:20px}
+.labez-wordmark img{display:block;width:auto;height:20px;object-fit:contain}
+dialog.sign-in-dialog{max-height:calc(100vh - 32px)}
+.sign-in-dialog .sign-in-family{margin-top:32px;padding-top:20px}
+.sign-in-dialog .sign-in-family>a{gap:7px;font-size:11px;line-height:1}
+.sign-in-dialog .labez-wordmark{height:16px;gap:0}
+.sign-in-dialog .labez-wordmark img{height:16px;width:auto}
+
+/* Unified Study window (Practice, Guide me, Diagrams, Progress) */
+.study-window{width:min(1080px,95vw)!important;max-width:95vw!important;height:min(840px,90vh);max-height:90vh!important;display:flex;flex-direction:column;overflow:hidden}
+.study-window .utility-dialog-header{margin-bottom:12px;flex-shrink:0}
+.study-window-tabs{flex-shrink:0;margin-bottom:14px!important}
+.study-window-tabs span{font-size:13px!important;opacity:1!important;margin-left:0!important}
+.study-window-body{flex:1;min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#c49aef33 transparent}
+.study-from-chat{order:3}
+

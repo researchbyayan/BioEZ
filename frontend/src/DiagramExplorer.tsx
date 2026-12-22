@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {Dialog} from './Dialog';
 import {DIAGRAMS,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
 
-const webgl=()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch{return false;}};
+export const webgl=()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch{return false;}};
 
 /** Starts work only once the element is on screen, so a long chat doesn't open many WebGL contexts. */
 function useVisible(ref:React.RefObject<HTMLElement|null>,always:boolean){
@@ -45,12 +45,13 @@ function Info({part,onDetail}:{part:Part|undefined;onDetail?:(id:string)=>void})
 }
 
 export type Cut={mode:'off'|'ts'|'ls';t:number};
-interface ViewerProps {cut?:Cut;toolsTarget?:HTMLElement|null;entry:DiagramEntry;focus?:string;compact?:boolean;hologram:boolean;onParts?:(parts:Part[])=>void;active:string|null;setActive:(id:string|null)=>void;zoomTo:{id:string;n:number}|null;hidden?:Set<string>}
+export interface QuizFeedback{partId:string;status:'correct'|'wrong'|'reveal';partIds?:string[]}
+interface ViewerProps {cut?:Cut;toolsTarget?:HTMLElement|null;entry:DiagramEntry;focus?:string;compact?:boolean;hologram:boolean;onParts?:(parts:Part[])=>void;active:string|null;setActive:(id:string|null)=>void;zoomTo:{id:string;n:number}|null;hidden?:Set<string>;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null}
 
 /* ---------- 2D sections (T.S. / L.S. / V.S.) ---------- */
-function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zoomTo,toolsTarget}:ViewerProps){
+function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zoomTo,toolsTarget,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
   const host=useRef<HTMLDivElement>(null),stage=useRef<HTMLDivElement>(null);
-  const [labels,setLabels]=useState(true),[error,setError]=useState(''),[ready,setReady]=useState(false);
+  const [labels,setLabels]=useState(!quizMode),[error,setError]=useState(''),[ready,setReady]=useState(false);
   const [view,setView]=useState({x:0,y:0,k:1,animate:false});
   const drag=useRef<{x:number;y:number;vx:number;vy:number;moved:boolean}|null>(null);
   useEffect(()=>{let live=true;loadSection(entry.id).then(svg=>{
@@ -62,10 +63,26 @@ function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zo
     setReady(true);
   }).catch(()=>live&&setError('This diagram could not be loaded.'));return()=>{live=false;};},[entry.id]);
   useEffect(()=>{const root=host.current;if(!root)return;
+    if(quizMode){
+      root.querySelectorAll('g.part').forEach(g=>g.classList.remove('is-active'));
+      root.querySelector('svg')?.classList.remove('has-active');
+      return;
+    }
     root.querySelectorAll('g.part').forEach(g=>g.classList.toggle('is-active',g.id===active));
     root.querySelector('svg')?.classList.toggle('has-active',!!active);
-  },[active,ready]);
-  useEffect(()=>{host.current?.querySelector('svg')?.classList.toggle('labels-hidden',!labels);},[labels,ready]);
+  },[active,ready,quizMode]);
+  useEffect(()=>{const root=host.current;if(!root)return;
+    const ids=new Set(quizMode?(quizFeedback?.partIds?.length?quizFeedback.partIds:quizFeedback?.partId?[quizFeedback.partId]:[]):[]);
+    const status=quizMode?quizFeedback?.status:undefined;
+    root.querySelectorAll('g.part').forEach(g=>{
+      const hit=ids.has(g.id);
+      g.classList.toggle('is-quiz-correct',hit&&status==='correct');
+      g.classList.toggle('is-quiz-wrong',hit&&status==='wrong');
+      g.classList.toggle('is-quiz-reveal',hit&&status==='reveal');
+    });
+    root.querySelector('svg')?.classList.toggle('has-quiz-reveal',status==='reveal'&&ids.size>0);
+  },[quizFeedback,quizMode,ready]);
+  useEffect(()=>{host.current?.querySelector('svg')?.classList.toggle('labels-hidden',quizMode||!labels);},[labels,ready,quizMode]);
   // Zoom so the part fills about half the stage, centred.
   const frame=(id:string)=>{
     const part=host.current?.querySelector<SVGGElement>(`g.part#${CSS.escape(id)}`),box=stage.current?.getBoundingClientRect(),svgBox=host.current?.getBoundingClientRect();
@@ -75,19 +92,35 @@ function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zo
     const k=Math.max(1,Math.min(5,Math.min(box.width*0.5/bw,box.height*0.5/bh)));
     setView({k,x:box.width/2-(bx+bw/2)*k,y:box.height/2-(by+bh/2)*k,animate:true});setActive(id);
   };
-  useEffect(()=>{if(ready&&focus)requestAnimationFrame(()=>frame(focus));},[ready,focus]);
-  useEffect(()=>{if(ready&&zoomTo)frame(zoomTo.id);},[zoomTo]);
+  useEffect(()=>{if(ready&&focus&&!quizMode)requestAnimationFrame(()=>frame(focus));},[ready,focus,quizMode]);
+  useEffect(()=>{if(ready&&zoomTo&&!quizMode)frame(zoomTo.id);},[zoomTo,quizMode]);
   const zoom=(factor:number,cx?:number,cy?:number)=>setView(v=>{const k=Math.max(.6,Math.min(8,v.k*factor));const r=stage.current?.getBoundingClientRect();const px=cx??(r?r.width/2:0),py=cy??(r?r.height/2:0);return {k,x:px-(px-v.x)*k/v.k,y:py-(py-v.y)*k/v.k,animate:false};});
-  const tools=<div className="explorer-tools"><button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>zoom(1.25)}><i className="fas fa-plus"/></button><button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>zoom(1/1.25)}><i className="fas fa-minus"/></button><button type="button" aria-label="Reset view" title="Reset view" onClick={()=>{setView({x:0,y:0,k:1,animate:true});setActive(null);}}><i className="fas fa-compress"/></button><button type="button" className="text-tool" aria-pressed={labels} onClick={()=>setLabels(!labels)}>{labels?'Hide labels':'Show labels'}</button></div>;
+  const tools=<div className="explorer-tools"><button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>zoom(1.25)}><i className="fas fa-plus"/></button><button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>zoom(1/1.25)}><i className="fas fa-minus"/></button><button type="button" aria-label="Reset view" title="Reset view" onClick={()=>{setView({x:0,y:0,k:1,animate:true});setActive(null);}}><i className="fas fa-compress"/></button>{!quizMode&&<button type="button" className="text-tool" aria-pressed={labels} onClick={()=>setLabels(!labels)}>{labels?'Hide labels':'Show labels'}</button>}</div>;
   const pointerDown=(e:ReactPointerEvent)=>{drag.current={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};};
   const pointerMove=(e:ReactPointerEvent)=>{
     if(drag.current&&(e.buttons&1)){const dx=e.clientX-drag.current.x,dy=e.clientY-drag.current.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.current.moved=true;setView(v=>({...v,x:drag.current!.vx+dx,y:drag.current!.vy+dy,animate:false}));return;}
+    if(quizMode)return;
     const part=(e.target as Element).closest?.('g.part');setActive(part?part.id:null);
   };
-  const pointerUp=(e:ReactPointerEvent)=>{const wasDrag=drag.current?.moved;drag.current=null;if(wasDrag)return;const part=(e.target as Element).closest?.('g.part');if(part)frame(part.id);};
-  return <div className={'explorer-stage section'+(hologram?' hologram':'')+(compact?' compact':'')} ref={stage}
-    onWheel={e=>{if(compact&&!e.ctrlKey&&!e.metaKey)return;const r=stage.current!.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);}}
-    onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerLeave={()=>{drag.current=null;setActive(null);}}>
+  const pointerUp=(e:ReactPointerEvent)=>{const wasDrag=drag.current?.moved;drag.current=null;if(wasDrag)return;
+    if(quizMode){
+      const hits:string[]=[];
+      const direct=(e.target as Element).closest?.('g.part');
+      if(direct&&host.current?.contains(direct)&&direct.id)hits.push(direct.id);
+      if(typeof document.elementsFromPoint==='function'){
+        // Many parts are thin lines or dots, so a click just beside one counts too.
+        for(const [dx,dy] of [[0,0],[8,0],[-8,0],[0,8],[0,-8],[5,5],[-5,5],[5,-5],[-5,-5]])for(const el of document.elementsFromPoint(e.clientX+dx,e.clientY+dy)){
+          const g=el.closest?.('g.part');
+          if(g&&host.current?.contains(g)&&g.id&&!hits.includes(g.id))hits.push(g.id);
+        }
+      }
+      if(hits.length)onPartClick?.(hits[0],hits);
+      return;
+    }
+    const part=(e.target as Element).closest?.('g.part');if(part)frame(part.id);};
+  return <div className={'explorer-stage section'+(hologram?' hologram':'')+(compact?' compact':'')+(quizMode?' quiz-mode':'')} ref={stage}
+    onWheel={e=>{if(compact&&!quizMode&&!e.ctrlKey&&!e.metaKey)return;const r=stage.current!.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);}}
+    onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerLeave={()=>{drag.current=null;if(!quizMode)setActive(null);}}>
     {error?<p className="notice error" role="alert">{error}</p>:<div className={'explorer-svg'+(view.animate?' animate':'')} ref={host} style={{transform:`translate(${view.x}px,${view.y}px) scale(${view.k})`}}/>}
     {!compact&&tools}
     {compact&&toolsTarget&&createPortal(tools,toolsTarget)}
@@ -102,13 +135,15 @@ const HOLO_FRAGMENT='uniform vec3 tint;uniform float strength;varying vec3 vN;va
 /** X-ray look: shells (skin, membranes) become see-through, solid parts stay nearly solid, colours unchanged. */
 const xray=(base:number,on:boolean)=>on?(base<1?base*0.6:0.88):base;
 
-type ModelApi={cut:(cut:Cut)=>void;highlight:(id:string|null)=>void;visible:(id:string,on:boolean)=>void;focus:(id:string|null)=>void;hologram:(on:boolean)=>void};
+type ModelApi={cut:(cut:Cut)=>void;highlight:(id:string|null)=>void;highlightQuiz:(feedback:QuizFeedback|null)=>void;visible:(id:string,on:boolean)=>void;focus:(id:string|null)=>void;hologram:(on:boolean)=>void};
 
-function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut}:ViewerProps){
+function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
   const host=useRef<HTMLDivElement>(null);
   const visible=useVisible(host,!compact);
   const [state,setState]=useState<'idle'|'loading'|'ready'|'nowebgl'|'error'>('idle');
   const api=useRef<ModelApi|null>(null);
+  const quizModeRef=useRef(quizMode);quizModeRef.current=quizMode;
+  const onPartClickRef=useRef(onPartClick);onPartClickRef.current=onPartClick;
   useEffect(()=>{
     if(!visible)return;
     if(!webgl()){setState('nowebgl');return;}
@@ -131,7 +166,7 @@ function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoom
       const fit=(target:import('three').Box3,margin:number)=>{const dims=target.getSize(new THREE.Vector3()),fov=camera.fov*Math.PI/180;return Math.max(dims.y/2/Math.tan(fov/2),Math.max(dims.x,dims.z)/2/Math.tan(fov/2)/camera.aspect)*margin+Math.max(dims.x,dims.z)/2;};
       const direction=new THREE.Vector3(0.55,0.25,0.8).normalize();
       camera.position.copy(direction.clone().multiplyScalar(fit(new THREE.Box3().setFromObject(root),1.25)));camera.near=size/500;camera.far=size*20;camera.updateProjectionMatrix();
-      const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotate=!focus;controls.autoRotateSpeed=0.8;controls.enableZoom=!compact;controls.addEventListener('start',()=>{controls.autoRotate=false;});
+      const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotate=!focus&&!quizModeRef.current;controls.autoRotateSpeed=0.8;controls.enableZoom=!compact||quizModeRef.current;controls.addEventListener('start',()=>{controls.autoRotate=false;});
       const byPart=new Map<string,Mesh[]>(),holo:Mesh[]=[];
       const holoMaterial=new THREE.ShaderMaterial({vertexShader:HOLO_VERTEX,fragmentShader:HOLO_FRAGMENT,uniforms:{tint:{value:new THREE.Color(0xb47cff)},strength:{value:0.42}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
       const meshes:Mesh[]=[];root.traverse(o=>{if((o as Mesh).isMesh)meshes.push(o as Mesh);});meshes.forEach(m=>{if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();const id=m.name.replace(/_\d+$/,'');const key=(model.parts.find(p=>id===p.id)||model.parts.find(p=>id.startsWith(p.id+'_')))?.id||id;(byPart.get(key)||byPart.set(key,[]).get(key)!).push(m);m.material=(m.material as Std).clone();const glow=new THREE.Mesh(m.geometry,holoMaterial);glow.raycast=()=>{};m.add(glow);holo.push(glow);
@@ -152,6 +187,15 @@ function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoom
         highlight:id=>byPart.forEach((meshes,key)=>meshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=key===id;
           mat.emissive?.setHex(on?0x9333ea:0x000000);mat.emissiveIntensity=on?1.1:0;
           const faded=!!id&&!on;mat.opacity=faded?Math.min(base,0.2):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;mat.needsUpdate=true;})),
+        highlightQuiz:feedback=>{
+          const ids=new Set(feedback?.partIds?.length?feedback.partIds:feedback?.partId?[feedback.partId]:[]);
+          const status=feedback?.status;
+          const colour=status==='correct'?0x22c55e:status==='wrong'?0xef4444:0xf59e0b;
+          const intensity=status==='reveal'?1.35:1.15;
+          byPart.forEach((meshes,key)=>meshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=ids.has(key);
+            mat.emissive?.setHex(on?colour:0x000000);mat.emissiveIntensity=on?intensity:0;
+            const faded=status==='reveal'&&ids.size>0&&!on;mat.opacity=faded?Math.min(base,0.16):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;mat.needsUpdate=true;}));
+        },
         visible:(id,on)=>byPart.get(id)?.forEach(m=>{m.visible=on;}),
         focus:focusOn,
         cut:({mode,t})=>{
@@ -180,12 +224,23 @@ function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoom
       api.current.hologram(hologram);
       hidden?.forEach(id=>api.current?.visible(id,false));
       if(cut&&cut.mode!=='off')api.current.cut(cut);
-      if(focus){api.current.highlight(focus);if(!cut||cut.mode==='off')focusOn(focus);setActive(focus);}
+      if(focus&&!quizModeRef.current){api.current.highlight(focus);if(!cut||cut.mode==='off')focusOn(focus);setActive(focus);}
       const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
       let down={x:0,y:0};
       const press=(e:PointerEvent)=>{down={x:e.clientX,y:e.clientY};};
       const pick=(event:PointerEvent)=>{if(Math.abs(event.clientX-down.x)+Math.abs(event.clientY-down.y)>4)return;const r=renderer.domElement.getBoundingClientRect();pointer.set(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);
-        const hit=ray.intersectObjects(root.children,true).find(h=>h.object.visible&&(h.object as Mesh).isMesh&&h.object.raycast!==undefined&&!holo.includes(h.object as Mesh));if(!hit){setActive(null);return;}
+        const hits=ray.intersectObjects(root.children,true).filter(h=>h.object.visible&&(h.object as Mesh).isMesh&&h.object.raycast!==undefined&&!holo.includes(h.object as Mesh));
+        if(quizModeRef.current){
+          const hitIds:string[]=[];
+          for(const h of hits){
+            for(const [key,meshes] of byPart){
+              if(meshes.includes(h.object as Mesh)){if(!hitIds.includes(key))hitIds.push(key);break;}
+            }
+          }
+          if(hitIds.length)onPartClickRef.current?.(hitIds[0],hitIds);
+          return;
+        }
+        const hit=hits[0];if(!hit){setActive(null);return;}
         for(const [key,meshes] of byPart)if(meshes.includes(hit.object as Mesh)){setActive(key);if(!compact)focusOn(key);return;}};
       renderer.domElement.addEventListener('pointerdown',press);renderer.domElement.addEventListener('pointerup',pick);
       const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
@@ -199,21 +254,23 @@ function ModelViewer({entry,focus,compact,hologram,onParts,active,setActive,zoom
     }catch(error){console.error('3D model failed',error);if(live)setState('error');}})();
     return()=>{live=false;dispose();api.current=null;};
   },[entry.id,visible]);
-  useEffect(()=>{api.current?.highlight(active);},[active]);
+  useEffect(()=>{if(!quizMode)api.current?.highlight(active);},[active,quizMode]);
+  useEffect(()=>{if(quizMode)api.current?.highlightQuiz(quizFeedback??null);},[quizFeedback,quizMode,state]);
   useEffect(()=>{api.current?.hologram(hologram);},[hologram]);
   useEffect(()=>{if(cut)api.current?.cut(cut);},[cut?.mode,cut?.t]);
-  useEffect(()=>{if(zoomTo)api.current?.focus(zoomTo.id);},[zoomTo]);
+  useEffect(()=>{if(zoomTo&&!quizMode)api.current?.focus(zoomTo.id);},[zoomTo,quizMode]);
   const shown=useRef<Set<string>>(new Set());
   useEffect(()=>{if(!api.current||!hidden)return;
     hidden.forEach(id=>{if(!shown.current.has(id))api.current?.visible(id,false);});
     shown.current.forEach(id=>{if(!hidden.has(id))api.current?.visible(id,true);});
     shown.current=new Set(hidden);},[hidden]);
-  return <div className={'explorer-stage model'+(hologram?' hologram':'')+(compact?' compact':'')} ref={host}>
+  return <div className={'explorer-stage model'+(hologram?' hologram':'')+(compact?' compact':'')+(quizMode?' quiz-mode':'')} ref={host}>
     {(state==='loading'||state==='idle')&&<p className="smiles-explorer-status explorer-overlay" role="status">Building the 3D model…</p>}
     {state==='error'&&<p className="notice error explorer-overlay" role="alert">This 3D model could not be loaded.</p>}
     {state==='nowebgl'&&<p className="notice explorer-overlay">The 3D view needs graphics acceleration (WebGL), which is turned off or unavailable on this computer.</p>}
-    {state==='ready'&&!compact&&<p className="explorer-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a part to zoom to it</p>}
-    {state==='ready'&&compact&&<p className="explorer-hint">Drag to rotate · Full view to zoom</p>}
+    {state==='ready'&&quizMode&&<p className="explorer-hint">Drag to rotate · scroll to zoom · right-drag to pan · click the requested structure</p>}
+    {state==='ready'&&!quizMode&&!compact&&<p className="explorer-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a part to zoom to it</p>}
+    {state==='ready'&&!quizMode&&compact&&<p className="explorer-hint">Drag to rotate · Full view to zoom</p>}
   </div>;
 }
 
@@ -232,21 +289,22 @@ export function preferredView(id:string){
   return base?.kind==='section'&&twin?.kind==='model'?twin.id:id;
 }
 
-export function DiagramViewer({id,focus,cut,compact=false,onExpand,view,onView,onDetail}:{id:string;focus?:string;cut?:'ts'|'ls'|'';compact?:boolean;onExpand?:()=>void;view?:string;onView?:(id:string)=>void;onDetail?:(id:string)=>void}){
+export function DiagramViewer({id,focus,cut,compact=false,onExpand,view,onView,onDetail,quizMode=false,onPartClick,quizFeedback,onParts}:{id:string;focus?:string;cut?:'ts'|'ls'|'';compact?:boolean;onExpand?:()=>void;view?:string;onView?:(id:string)=>void;onDetail?:(id:string)=>void;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null;onParts?:(parts:Part[])=>void}){
   const [own,setOwn]=useState(()=>preferredView(id));
   useEffect(()=>setOwn(preferredView(id)),[id]);
   // Shared with the full view when the answer card passes view/onView, so the choice survives closing it.
-  const current=view??own,setCurrent=(next:string)=>{setOwn(next);onView?.(next);};
+  // In quiz mode, keep the exact diagram requested so its parts always match the active quiz prompts.
+  const current=quizMode?id:(view??own),setCurrent=(next:string)=>{setOwn(next);onView?.(next);};
   const base=DIAGRAMS.find(d=>d.id===id),twin=base?.twin?DIAGRAMS.find(d=>d.id===base.twin):undefined;
-  const switcher=twin&&base?<div className="dimension-switch" role="group" aria-label="View">
+  const switcher=!quizMode&&twin&&base?<div className="dimension-switch" role="group" aria-label="View">
     {[base,twin].sort((a,b)=>a.kind==='model'?-1:b.kind==='model'?1:0).map(d=><button type="button" key={d.id} className="cut-mode" aria-pressed={current===d.id} onClick={()=>setCurrent(d.id)} title={d.title}>{d.kind==='model'?'3D':'2D'}</button>)}
   </div>:null;
   // A part named for one view usually exists in the other too (part-lens in the drawing, lens in the model).
-  const focusHere=current===id?focus:focus?.replace(/^part-/,'');
-  return <ViewerBody key={current} id={current} focus={focusHere} cut={current===id||DIAGRAMS.find(d=>d.id===current)?.sectionable?cut:''} compact={compact} onExpand={onExpand} switcher={switcher} onDetail={onDetail}/>;
+  const focusHere=quizMode?undefined:(current===id?focus:focus?.replace(/^part-/,''));
+  return <ViewerBody key={current} id={current} focus={focusHere} cut={current===id||DIAGRAMS.find(d=>d.id===current)?.sectionable?cut:''} compact={compact} onExpand={onExpand} switcher={switcher} onDetail={onDetail} quizMode={quizMode} onPartClick={onPartClick} quizFeedback={quizFeedback} onParts={onParts}/>;
 }
 
-function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onDetail}:{id:string;focus?:string;cut?:'ts'|'ls'|'';compact?:boolean;onExpand?:()=>void;switcher?:React.ReactNode;onDetail?:(id:string)=>void}){
+function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onDetail,quizMode=false,onPartClick,quizFeedback,onParts}:{id:string;focus?:string;cut?:'ts'|'ls'|'';compact?:boolean;onExpand?:()=>void;switcher?:React.ReactNode;onDetail?:(id:string)=>void;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null;onParts?:(parts:Part[])=>void}){
   const [cut,setCut]=useState<Cut>({mode:initialCut||'off',t:0.5});
   const entry=useMemo(()=>DIAGRAMS.find(d=>d.id===id),[id]);
   const [parts,setParts]=useState<Part[]>([]),[active,setActive]=useState<string|null>(focus||null),[hidden,setHidden]=useState<Set<string>>(new Set());
@@ -257,11 +315,16 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
   if(!entry)return null;
   const select=(partId:string)=>{setActive(partId);setZoomTo(z=>({id:partId,n:(z?.n||0)+1}));};
   const toggle=(partId:string)=>setHidden(previous=>{const next=new Set(previous);next.has(partId)?next.delete(partId):next.add(partId);return next;});
+  const handleParts=(loaded:Part[])=>{setParts(loaded);onParts?.(loaded);};
   // Hovering a name previews it; clicking selects it, and the selection stays after the pointer leaves.
-  const shownActive=hover??active;
-  const props={entry,focus,compact,hologram,onParts:setParts,active:shownActive,setActive,zoomTo,hidden,toolsTarget,cut};
+  const shownActive=quizMode?null:(hover??active);
+  const props={entry,focus:quizMode?undefined:focus,compact,hologram,onParts:handleParts,active:shownActive,setActive,zoomTo:quizMode?null:zoomTo,hidden,toolsTarget,cut,quizMode,onPartClick,quizFeedback};
   const cutControl=entry.sectionable?<CutControl cut={cut} setCut={setCut}/>:null;
   const viewer=entry.kind==='model'?<ModelViewer {...props}/>:<SectionViewer {...props}/>;
+  if(quizMode)return <div className="explorer-layout quiz-mode">
+    {viewer}
+    {cutControl&&<div className="quiz-cut-bar">{cutControl}</div>}
+  </div>;
   const focusLabel=focus?parts.find(p=>p.id===focus)?.label:'';
   if(compact)return <div className="diagram-inline">
     {viewer}
@@ -282,22 +345,22 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
   </div><p className="explorer-credit">{entry.credit}</p></>;
 }
 
-export function DiagramExplorer({id,focus,cut,onClose,view,onView}:{id:string;focus?:string;cut?:'ts'|'ls'|'';onClose:()=>void;view?:string;onView?:(id:string)=>void}){
+export function DiagramExplorer({id,focus,cut,onClose,view,onView,quizMode=false,onPartClick,quizFeedback,onParts}:{id:string;focus?:string;cut?:'ts'|'ls'|'';onClose:()=>void;view?:string;onView?:(id:string)=>void;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null;onParts?:(parts:Part[])=>void}){
   // A trail of diagrams: the whole body, then an organ opened from it, and so on.
   const [trail,setTrail]=useState<string[]>([]);
-  const [shown,setShown]=useState(()=>view??preferredView(id));
+  const [shown,setShown]=useState(()=>quizMode?id:(view??preferredView(id)));
   const top=trail.length?trail[trail.length-1]:null;
   const entry=useMemo(()=>DIAGRAMS.find(d=>d.id===(top??shown)),[top,shown]);
   if(!entry)return null;
   const change=(next:string)=>{setShown(next);onView?.(next);};
   const root=DIAGRAMS.find(d=>d.id===shown);
   return <Dialog title={entry.title} onClose={onClose} className="diagram-explorer">
-    {trail.length>0&&<nav className="explorer-trail" aria-label="Where you are">
+    {!quizMode&&trail.length>0&&<nav className="explorer-trail" aria-label="Where you are">
       <button type="button" onClick={()=>setTrail([])}>{root?.title}</button>
       {trail.map((t,i)=><span key={t+i}><i className="fas fa-chevron-right" aria-hidden="true"/>{i<trail.length-1?<button type="button" onClick={()=>setTrail(trail.slice(0,i+1))}>{DIAGRAMS.find(d=>d.id===t)?.title}</button>:<b>{DIAGRAMS.find(d=>d.id===t)?.title}</b>}</span>)}
     </nav>}
-    {top?<DiagramViewer key={top} id={top} onDetail={next=>setTrail([...trail,next])}/>
-      :<DiagramViewer id={id} focus={focus} cut={cut} view={shown} onView={change} onDetail={next=>setTrail([next])}/>}
+    {top&&!quizMode?<DiagramViewer key={top} id={top} onDetail={next=>setTrail([...trail,next])}/>
+      :<DiagramViewer id={id} focus={focus} cut={cut} view={shown} onView={change} onDetail={quizMode?undefined:next=>setTrail([next])} quizMode={quizMode} onPartClick={onPartClick} quizFeedback={quizFeedback} onParts={onParts}/>}
   </Dialog>;
 }
 

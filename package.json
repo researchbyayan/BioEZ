@@ -22,6 +22,7 @@
     "bundle:backend": "node scripts/bundle-backend.mjs",
     "package": "npm run setup:runtime && npm run build && npm run bundle:backend && npm run stage:app && node scripts/builder.mjs --publish never",
     "package:dir": "npm run setup:runtime && npm run build && npm run bundle:backend && npm run stage:app && node scripts/builder.mjs --dir --publish never",
+    "smoke:study": "node scripts/smoke-study.mjs",
     "smoke:backend": "node scripts/smoke-backend.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "setup:runtime": "node scripts/setup-runtime.mjs",
@@ -44,7 +45,8 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ts-fsrs": "6.0.1"
   },
   "devDependencies": {
     "@neon/auth": "0.9.0",

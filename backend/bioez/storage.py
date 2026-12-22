@@ -33,6 +33,12 @@ class Store:
         for mid,cid,content in self.db.execute('SELECT id,conversation_id,content FROM messages WHERE id NOT IN (SELECT id FROM message_search)'):
             self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(json.loads(content))))
         self.db.commit()
+        from .tutor import ensure_tutor_schema
+        from .study import ensure_study_schema
+        from .mastery import ensure_mastery_schema
+        ensure_tutor_schema(self.db)
+        ensure_study_schema(self.db)
+        ensure_mastery_schema(self.db)
     @staticmethod
     def searchable(content):
         if isinstance(content,str):

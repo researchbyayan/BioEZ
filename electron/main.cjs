@@ -147,11 +147,52 @@ async function answerForExtension({id,image,page,instruction,followUp}) {
 const captureBridge=require('./capture-bridge.cjs').createCaptureBridge({app,nativeImage,dialog,getWindow:()=>window&&!window.isDestroyed()?window:null,
   deliver:(capture)=>{void answerForExtension(capture);},
   cancel:(id)=>extensionRequests.get(id)?.abort()});
+const STUDY_WRITE_COMMANDS = new Set([
+  'tutorStart', 'tutorReply', 'tutorAction',
+  'createFlashcard', 'generateFlashcards', 'reviewFlashcard', 'deleteFlashcard',
+  'generateQuiz', 'gradeQuizQuestion', 'completeQuiz', 'deleteQuiz',
+  'recordQuizResult', 'clearMastery',
+]);
+const EMPTY_MASTERY = {
+  overall: { mastery: 0, tier: 'just_started', tier_label: 'Just started', topics_count: 0, mastered_count: 0, attempts: 0, total_questions: 0, total_correct: 0, accuracy: 0, last_practiced: null },
+  topics: [],
+  recent: [],
+};
+function requestBody(command, payload) {
+  if (command === 'resolveCitation') return {citation:payload.citation};
+  if (command === 'rewindConversation') return {before_message_id:payload.before_message_id};
+  if (command === 'suggestQuestion') return {mode:payload.mode,command:payload.command||''};
+  if (command === 'updateConversation') return {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})};
+  if (['structure3d','analyseStructure'].includes(command)) return {smiles:payload.smiles};
+  if (command === 'proteinStructure') return {pdb:payload.pdb};
+  if (['saveConfig','saveVisionConfig','loadModels','tutorStart','createFlashcard','generateFlashcards','generateQuiz','recordQuizResult'].includes(command)) return payload;
+  if (command === 'tutorReply') return {text:payload.text};
+  if (command === 'tutorAction') return {action:payload.action};
+  if (command === 'reviewFlashcard') return {rating:payload.rating,fsrs:payload.fsrs};
+  if (command === 'gradeQuizQuestion') {
+    const {id:_id, ...rest} = payload;
+    return rest;
+  }
+  if (command === 'completeQuiz') return {results:payload.results};
+  return undefined;
+}
+function isAccountSessionExpired() {
+  // Without an identity the backend is on the shared local store. A token that lapses mid-session is different:
+  // the backend is still on this account's own store, so its chats and study data stay readable.
+  return !googleIdentity && ['google','email'].includes(readAccount()?.method);
+}
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
   const [method, route] = resolveRoute(command,payload);
-  if(!googleIdentity && ['google','email'].includes(readAccount()?.method) && ['listConversations','searchConversations','listDiagrams'].includes(command))return [];
-  const body = command === 'resolveCitation' ? {citation:payload.citation} : command === 'rewindConversation' ? {before_message_id:payload.before_message_id} : command === 'suggestQuestion' ? {mode:payload.mode,command:payload.command||''} : command === 'updateConversation' ? {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})} : ['structure3d','analyseStructure'].includes(command) ? {smiles:payload.smiles} : command === 'proteinStructure' ? {pdb:payload.pdb} : ['saveConfig','saveVisionConfig','loadModels'].includes(command) ? payload : undefined;
+  const expired = isAccountSessionExpired();
+  if (expired) {
+    if (['listConversations','searchConversations','listDiagrams','tutorList'].includes(command)) return [];
+    if (command === 'listFlashcards') return {cards:[], due_count:0, total_count:0, topics:[]};
+    if (command === 'listQuizzes') return {quizzes:[]};
+    if (command === 'getMastery') return EMPTY_MASTERY;
+    if (STUDY_WRITE_COMMANDS.has(command)) throw new Error('Your session expired. Sign in again to save study progress.');
+  }
+  const body = requestBody(command, payload);
   return (await callBackend(method, route, body)).json();
 });
 ipcMain.handle('bioez:chat', async (event,payload) => {
@@ -233,12 +274,13 @@ ipcMain.handle('bioez:openrouter-signin', async event => {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const state = randomBytes(16).toString('hex');
+  const returnStyles = await fs.readFile(path.join(root,'dist/auth/return.css'),'utf8');
   const code = await new Promise((resolve, reject) => {
     const server = http.createServer((request, response) => {
       const url = new URL(request.url, 'http://localhost');
       if (url.pathname !== '/callback') { response.writeHead(404).end(); return; }
       const ok = url.searchParams.get('state') === state && url.searchParams.get('code');
-      response.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(`<!doctype html><title>BioEZ</title><body style="font-family:-apple-system,sans-serif;background:#111;color:#eee;display:grid;place-items:center;height:100vh;margin:0"><p>${ok ? 'Signed in. You can close this tab and return to BioEZ.' : 'Sign-in failed. Return to BioEZ and try again.'}</p>`);
+      response.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(`<!doctype html><title>${ok ? 'Signed In' : 'Sign-In Failed'} | BioEZ</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>${returnStyles}</style><body><main><h1>${ok ? 'Signed In' : 'Sign-In Failed'}</h1><p>${ok ? 'You can close this tab and return to BioEZ.' : 'Return to BioEZ and try again.'}</p></main>`);
       clearTimeout(timer); server.close();
       ok ? resolve(url.searchParams.get('code')) : reject(new Error('OpenRouter sign-in was cancelled or did not match this request.'));
     });
@@ -420,12 +462,18 @@ const publikUI={
   signIn:(embedUrl)=>publikSignInWindow(window,embedUrl),
 };
 // When the person has no model set up yet and publik is their choice, connect publik's OpenAI-compatible API.
-async function connectPublikIfUnset() {
+// Publik accounts answer with Publik; Google and email accounts use the person's own service. Saved keys are kept.
+async function matchServiceToSignIn(method) {
+  const {config}=await (await callBackend('GET','/config')).json();
+  let onPublik=false;try{onPublik=new URL(config.endpoint).hostname.endsWith('publikhq.com');}catch{}
+  if(method!=='publik'){
+    if(onPublik){publik.setChoice('own_key');await callBackend('DELETE','/credentials');}
+    return;
+  }
+  publik.setChoice('publik');
   const provider=publik.resolveProvider(null);
   if(provider.kind!=='publik')return;
-  const state=await (await callBackend('GET','/config')).json();
-  if(state.ready??state.has_key)return;
-  await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:publik.MODELS.balanced,api_key:provider.apiKey});
+  await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:onPublik?config.model:publik.MODELS.balanced,api_key:provider.apiKey});
 }
 // Sign-in: the first screen offers Google (then the person's own key) or publik (then no key).
 // Only the chosen method is kept on this computer; Google and email sign-in need Neon Auth (NEON_AUTH_BASE_URL).
@@ -555,8 +603,16 @@ ipcMain.handle('bioez:sign-out', async (event) => {
 });
 ipcMain.handle('bioez:export-data', async (event) => {
   trusted(event);
-  // Export local profile info only; full cloud chat history requires approval via labez@duck.com.
-  const payload={exported_at:new Date().toISOString(),profile:readProfile()};
+  // Export local profile and study data; full cloud chat history requires approval via labez@duck.com.
+  const expired = isAccountSessionExpired();
+  let studyData = null;
+  if (!expired) {
+    try {
+      await backendReady;
+      studyData = await (await callBackend('GET', '/study/export')).json();
+    } catch {}
+  }
+  const payload={exported_at:new Date().toISOString(),profile:readProfile(),study_data:studyData};
   const {canceled,filePath}=await dialog.showSaveDialog(window,{defaultPath:'bioez-profile.json',filters:[{name:'JSON',extensions:['json']}]});
   if(canceled||!filePath)return {ok:false,canceled:true};
   await fs.writeFile(filePath,JSON.stringify(payload,null,2),'utf8');
@@ -579,6 +635,9 @@ ipcMain.handle('bioez:delete-all-chats', async (event) => {
 ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
   trusted(event);
   if(confirmText!=='DELETE')return {ok:false,message:'Type DELETE to confirm account deletion.'};
+  if(isAccountSessionExpired())return {ok:false,message:'Your session expired. Sign in again, then delete the account.'};
+  try{await backendReady;await callBackend('DELETE','/study/data');}
+  catch{return {ok:false,message:'Your study data could not be deleted, so the account was kept. Try again.'};}
   const tok=activeCloudToken();
   if(tok){
     try{await fetch(CLOUD_HISTORY_ENDPOINT+'/account',{method:'DELETE',headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},signal:AbortSignal.timeout(12000)});}catch{}
@@ -628,7 +687,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
     }else if(method==='publik'){
       if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
       const publikSession=await publik.ensureSignedIn(publikUI);
-      await backendReady;await connectPublikIfUnset();
+      await backendReady;await matchServiceToSignIn('publik');
       historyPayload=publikHistorySession(publikSession)||{};
     }else return {ok:false,message:'Unknown sign-in method.'};
   }catch(e){
@@ -637,6 +696,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   await callBackend('POST','/history/session',historyPayload);
   if(method==='google'||method==='email'){
     await writeSession(googleIdentity);
+    await matchServiceToSignIn(method);
   }else{
     googleIdentity=undefined;
     await clearSession();
@@ -659,7 +719,7 @@ else {
     const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
     let gate=Promise.resolve();
     if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
-      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await connectPublikIfUnset();const session=publikHistorySession(publikSession);if(session)await callBackend('POST','/history/session',session);}).catch(()=>{});
+      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await matchServiceToSignIn('publik');const session=publikHistorySession(publikSession);if(session)await callBackend('POST','/history/session',session);}).catch(()=>{});
     }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
       const restored=readSession();
       if(restored&&restored.expires>Date.now()){

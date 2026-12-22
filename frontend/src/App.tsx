@@ -15,6 +15,10 @@ const AnswerBlocks=lazy(()=>import('./Blocks').then(module=>({default:module.Ans
 const About=lazy(()=>import('./About'));
 const Settings=lazy(()=>import('./Settings').then(module=>({default:module.Settings})));
 const StructureLibrary=lazy(()=>import('./StructureLibrary'));
+const ReviewScreen=lazy(()=>import('./ReviewScreen').then(module=>({default:module.ReviewScreen})));
+const DiagramQuiz=lazy(()=>import('./DiagramQuiz').then(module=>({default:module.DiagramQuiz})));
+const ProgressPage=lazy(()=>import('./ProgressPage'));
+const GuideMePanel=lazy(()=>import('./TutorBar').then(module=>({default:module.GuideMePanel})));
 import {answerText} from './answer';
 import {LEVELS,saveLevel,storedLevel,type Level} from './levels';
 import {LevelChooser} from './LevelChooser';
@@ -176,6 +180,22 @@ export default function App(){
   const [preview,setPreview]=useState<ImageAttachment|null>(null);
   const [library,setLibrary]=useState(false);
   const [diagrams,setDiagrams]=useState(false);
+  type StudyTab='practice'|'guide'|'diagrams'|'progress';
+  const [studyOpen,setStudyOpen]=useState(false);
+  const [studyTab,setStudyTab]=useState<StudyTab>('practice');
+  const [studyPracticeMode,setStudyPracticeMode]=useState<'review'|'quiz'|'generate'>('review');
+  const [studyTopic,setStudyTopic]=useState('');
+  const [studyLaunchKey,setStudyLaunchKey]=useState(0);
+  const [studyRevision,setStudyRevision]=useState(0);
+  const openStudy=useCallback((tab:StudyTab='practice',opts?:{topic?:string;mode?:'review'|'quiz'|'generate'})=>{
+    setStudyTab(tab);
+    setStudyTopic(opts?.topic??'');
+    setStudyPracticeMode(opts?.mode??'review');
+    setStudyLaunchKey(k=>k+1);
+    setStudyOpen(true);
+  },[]);
+  const studyRequest=useCallback(<T=unknown,>(command:string,payload?:unknown):Promise<T>=>(window.bioez.request as unknown as (cmd:string,body?:unknown)=>Promise<T>)(command,payload),[]);
+  const bumpStudyRevision=useCallback(()=>setStudyRevision(r=>r+1),[]);
   // A previously chosen "Step-by-step tutor" style (removed) falls back to Explain.
   const [answerStyle,setAnswerStyle]=useState<'balanced'|'concise'|'mechanism'>(()=>{const value=localStorage.getItem('bioez-answer-style');return value==='balanced'||value==='mechanism'?value:'concise';});
   const [zoom,setZoom]=useState(100);
@@ -261,14 +281,14 @@ export default function App(){
     }).catch(()=>{});
   };
   useEffect(()=>{let active=true;void window.bioez.account?.().then(account=>{if(!active)return;setGoogleReady(account.google_ready);setAccountMethod(account.method);setAccountEmail(account.email);if(account.name)setAboutYouName(account.name);if(!account.method)setSignIn({googleReady:account.google_ready,error:account.expired?'Your session expired. Please sign in again.':undefined});else{void window.bioez.getProfile?.().then(p=>{if(active)setAccountProfile(p);}).catch(()=>{});if(account.profile_complete===false&&account.method!=='test'){setAboutYouDismissible(false);setAboutYouOpen(true);}}},()=>{if(active)setSignIn({googleReady:false,error:'Your sign-in could not be checked. Try signing in again.'});});return()=>{active=false;};},[]);
-  const signedIn=(state?:ConfigState)=>{newChat();setConversations([]);void refresh().catch(e=>setError(errorMessage(e)));setSignIn(null);setAccountOpen(false);syncAccountInfo();if(state)setConfig(state);if(window.bioez.getProfile){void window.bioez.getProfile().then(profile=>{setAccountProfile(profile);if(!profile){setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);}else{setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);if(!(state?.ready??state?.has_key))setSettings(true);}},()=>{setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);});return;}if(storedLevel()!==null&&!(state?.ready??state?.has_key))setSettings(true);};
-  const signedOut=()=>{newChat();setConversations([]);setAccountOpen(false);setAboutYouOpen(false);setAccountMethod(null);setAccountEmail(undefined);setAccountProfile(null);setAboutYouName('');setSignIn({googleReady});};
+  const signedIn=(state?:ConfigState)=>{newChat();setStudyOpen(false);setStudyTopic('');setStudyPracticeMode('review');bumpStudyRevision();setConversations([]);void refresh().catch(e=>setError(errorMessage(e)));setSignIn(null);setAccountOpen(false);syncAccountInfo();if(state)setConfig(state);if(window.bioez.getProfile){void window.bioez.getProfile().then(profile=>{setAccountProfile(profile);if(!profile){setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);}else{setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);if(!(state?.ready??state?.has_key))setSettings(true);}},()=>{setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);});return;}if(storedLevel()!==null&&!(state?.ready??state?.has_key))setSettings(true);};
+  const signedOut=()=>{newChat();setStudyOpen(false);setStudyTopic('');setStudyPracticeMode('review');bumpStudyRevision();setConversations([]);setAccountOpen(false);setAboutYouOpen(false);setAccountMethod(null);setAccountEmail(undefined);setAccountProfile(null);setAboutYouName('');setSignIn({googleReady});};
   const aboutYouDone=(profile:UserProfile)=>{setAccountProfile(profile);setAboutYouName(profile.name);setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);setAboutYouOpen(false);const wasEditing=aboutYouDismissible;setAboutYouDismissible(false);if(wasEditing)return;const next=pendingConfig??config;setPendingConfig(undefined);if(!(next?.ready??next?.has_key))setSettings(true);};
   const chooseLevel=(value:Level)=>{const firstRun=level===null;setLevel(value);saveLevel(value);setLevelOpen(false);if(firstRun&&!(config.ready??config.has_key))setSettings(true);};
   // Repaint after big view changes so the transparent window drops stale pixels (ghosted
   // welcome text). Two frames later, once React and the compositor have committed the change.
   const showingWelcome=messages.length===0;
-  useEffect(()=>{let second=0;const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>void window.bioez.windowAction('repaint').catch(()=>{}));});return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);};},[showingWelcome,cid,settings,levelOpen,appearance]);
+  useEffect(()=>{let second=0;const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>void window.bioez.windowAction('repaint').catch(()=>{}));});return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);};},[showingWelcome,cid,settings,levelOpen,appearance,studyOpen]);
   useEffect(()=>{document.documentElement.style.setProperty('--glass-opacity',String(glass/100));document.documentElement.style.setProperty('--glass-blur',`${Math.round(8+(glass-50)*0.48)}px`);localStorage.setItem('bioez-glass',String(glass));},[glass]);
   useEffect(()=>{const key=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.shiftKey&&event.key.toLowerCase()==='o'){event.preventDefault();newChat();}if(event.key==='Escape'){setChatMenu(null);setAppearance(false);}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearchOpen(true);}if((event.metaKey||event.ctrlKey)&&event.key==='/'){event.preventDefault();setHelp(value=>!value);}if((event.metaKey||event.ctrlKey)&&(event.key==='='||event.key==='+')){event.preventDefault();void window.bioez.zoom?.('in');}if((event.metaKey||event.ctrlKey)&&event.key==='-'){event.preventDefault();void window.bioez.zoom?.('out');}if((event.metaKey||event.ctrlKey)&&event.key==='0'){event.preventDefault();void window.bioez.zoom?.('reset');}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[busy]);
   useEffect(()=>window.bioez.onShellAction?.(action=>{if(action==='new-chat'){newChat();}else if(action==='quick-ask'){setComposerCompact(false);requestAnimationFrame(()=>composer.current?.focus());}}),[]);
@@ -344,8 +364,8 @@ export default function App(){
   useEffect(()=>{const element=composer.current;if(element){element.style.height='0px';element.style.height=Math.min(180,Math.max(44,element.scrollHeight))+'px';}},[input]);
   async function send(text=input,attached=images,branchQuestion=editing,retry?:{command:string|null;style:typeof answerStyle}){
     if(busy||submission.current||(!text.trim()&&!attached.length))return;
-    // A chosen slash command travels with the question but is never typed into it.
     const fromComposer=!retry&&text===input;
+    // A chosen slash command travels with the question but is never typed into it.
     const responseStyle=retry?.style??answerStyle;
     // A command typed in full at the start ("/stepbystep benzene") counts the same as one picked from the menu.
     const typed=/^\/\w+/.exec(text.trim())?.[0].toLowerCase();
@@ -451,6 +471,7 @@ export default function App(){
         <button className="navigation-action" aria-label="Search all chats" title="Search messages and structures · ⌘/Ctrl K" onClick={()=>setSearchOpen(true)}><i className="fas fa-search" aria-hidden="true"/><span>Search chats</span><kbd>⌘ K</kbd></button>
         <button className="navigation-action" aria-pressed={library} onClick={()=>setLibrary(!library)} title="Browse saved biology diagrams"><i className="fas fa-atom" aria-hidden="true"/><span>Structure library</span></button>
         <button className="navigation-action" aria-pressed={diagrams} onClick={()=>setDiagrams(true)} title="Explore 3D cells, the human body and labelled sections"><i className="fas fa-cubes" aria-hidden="true"/><span>Diagram library</span></button>
+        <button className="navigation-action" aria-pressed={studyOpen} onClick={()=>openStudy('practice')} title="Flashcards, quizzes, Guide me tutor, diagram quizzes, and progress"><i className="fas fa-graduation-cap" aria-hidden="true"/><span>Study</span></button>
         <div className="sidebar-folders" aria-label="Folders">
           <div className="sidebar-folders-head">
             <button type="button" className="sidebar-folders-toggle" aria-expanded={foldersOpen} onClick={()=>setFoldersOpen(v=>!v)}>
@@ -489,6 +510,7 @@ export default function App(){
           <button className="sidebar-toggle" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} title={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(!collapsed)}><i className="fas fa-columns" aria-hidden="true"/></button>
           <span className="conversation-title">{conversations.find(conversation=>conversation.id===cid)?.title||'New conversation'}</span>
           <button className="mobile-search icon-action" aria-label="Find a chat" onClick={()=>setSearchOpen(true)}><i className="fas fa-search" aria-hidden="true"/></button>
+          {cid&&messages.length>0&&<button className="export-chat study-from-chat" aria-label="Generate flashcards or quiz from this chat" title="Generate flashcards or quiz from this chat" disabled={busy} onClick={()=>openStudy('practice',{mode:'generate',topic:''})}><i className="fas fa-layer-group" aria-hidden="true"/></button>}
           {messages.length>0&&<button className="export-chat" aria-label="Export conversation" title="Export conversation as Markdown" disabled={busy} onClick={()=>void exportChat()}><i className="fas fa-file-export" aria-hidden="true"/></button>}
           <button className="settings-trigger" aria-label="Model settings" title={config.config?`${config.config.model} · Manage model and API`:'Connect your API'} disabled={busy} onClick={()=>setSettings(true)}>
             <span>{config.config?.model.split('/').pop()||'Choose a model'}</span>
@@ -501,7 +523,7 @@ export default function App(){
           </div>}
         </header>
         <div ref={scroll} className="conversation-scroll" onScroll={()=>{const element=scroll.current!;follows.current=element.scrollHeight-element.scrollTop-element.clientHeight<100;setShowJump(!follows.current);}}>
-          {messages.length===0?<section className="welcome">
+          {showingWelcome?<section className="welcome">
             <div className="hero-mark"><Logo/></div>
             <h1 aria-label="Biology, clearer.">Biology, <HeroWord/></h1>
             <p>Structures, reactions, and step-by-step explanations.</p>
@@ -513,7 +535,7 @@ export default function App(){
                     {message.draft&&!(message.content as Block[]).length&&<TypedText text={message.draft}/>}
                     {(message.content as Block[]).length>0&&<AnswerBlocks blocks={(message.content as Block[]).map(block=>block.type==='error'?{...block,text:errorMessage(block.text)}:block)} onChoice={choose}/>}
                   </div></Suspense></RenderBoundary>
-                  {!busy&&(message.content as Block[]).length>0&&(message.content as Block[]).every(block=>block.type==='error')&&<div className="error-actions">{(message.content as Block[]).some(block=>block.type==='error'&&/publik use has run out/.test(block.text))&&window.bioez.publikPlan&&<button onClick={()=>{void window.bioez.publikPlan?.().then(r=>{if(r.choice==='own_key')setSettings(true);});}}>Get a plan</button>}<button onClick={()=>setSettings(true)}>Model settings</button><button onClick={()=>{const previous=messages.slice(0,messageIndex).reverse().find(m=>m.role==='user');if(previous)editQuestion(previous);}}>Edit question</button><button onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/>Retry answer</button></div>}
+                  {!busy&&(message.content as Block[]).length>0&&(message.content as Block[]).every(block=>block.type==='error')&&<div className="error-actions">{(message.content as Block[]).some(block=>block.type==='error'&&/publik use has run out/.test(block.text))&&window.bioez.publikPlan&&<button onClick={()=>{void window.bioez.publikPlan?.().then(r=>{if(r.choice==='own_key')setSignIn({googleReady,canClose:true});});}}>Get a plan</button>}<button onClick={()=>setSettings(true)}>Model settings</button><button onClick={()=>{const previous=messages.slice(0,messageIndex).reverse().find(m=>m.role==='user');if(previous)editQuestion(previous);}}>Edit question</button><button onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/>Retry answer</button></div>}
                   {(message.content as Block[]).some(block=>block.type!=='error')&&<div className="answer-actions"><button type="button" aria-label="Reply to this answer" title="Reply" onClick={()=>replyTo(message)}><i className="fas fa-reply" aria-hidden="true"/></button><button className="copy-answer" aria-label="Copy answer" title={copied===message.id?'Copied':'Copy answer'} onClick={()=>void copy(message)}><i className={'far '+(copied===message.id?'fas fa-check':'fa-copy')} aria-hidden="true"/></button>{!busy&&<button aria-label="Retry answer" title="Generate another answer" onClick={()=>retryAnswer(messageIndex)}><i className="fas fa-redo" aria-hidden="true"/></button>}{message.response_style&&<span className="answer-mode" title="Answer style for this reply">{{balanced:'Explain',concise:'Quick answer',tutor:'Step-by-step',mechanism:'Mechanism'}[message.response_style]}</span>}<References blocks={message.content as Block[]}/></div>}
                 </>}
                 {message.id==='pending-assistant'&&busy&&<p className="answer-status" role="status">{status||'Working…'}</p>}
@@ -553,10 +575,60 @@ export default function App(){
             </div>
           </form>
           <div className="composer-caption"><span title={config.config?.model}>{config.config?.model||'Choose a model to begin'}</span><span>AI biology can be wrong. Check important details.</span></div>
-          {messages.length===0&&<div className="suggestions">{prompts.map((prompt,index)=><button key={prompt.title} onClick={()=>choose(prompt.text)}><i className={'fas '+['fa-atom','fa-exchange-alt','fa-project-diagram'][index]} aria-hidden="true"/>{prompt.title}</button>)}</div>}
+          {showingWelcome&&<div className="suggestions">{prompts.map((prompt,index)=><button key={prompt.title} onClick={()=>choose(prompt.text)}><i className={'fas '+['fa-atom','fa-exchange-alt','fa-project-diagram'][index]} aria-hidden="true"/>{prompt.title}</button>)}</div>}
         </div>
       </main>
       {library&&<Suspense fallback={null}><StructureLibrary onClose={()=>setLibrary(false)} onOpen={id=>{void open(id);if(window.innerWidth<1200)setLibrary(false);}} onUse={text=>{choose(text);if(window.innerWidth<1200)setLibrary(false);}} busy={busy} revision={`${busy}-${messages.length}-${conversations.map(chat=>chat.id+chat.updated).join(',')}`}/></Suspense>}
+      {studyOpen&&<Dialog title="Study" className="study-window" onClose={()=>setStudyOpen(false)}>
+        <div className="connection-tabs study-window-tabs" role="tablist" aria-label="Study sections">
+          {([['practice','Practice','fa-layer-group'],['guide','Guide me','fa-compass'],['diagrams','Diagrams','fa-cubes'],['progress','Progress','fa-chart-line']] as const).map(([id,label,icon])=>
+            <button key={id} type="button" role="tab" aria-selected={studyTab===id} onClick={()=>{setStudyTopic('');setStudyTab(id);}}>
+              <i className={'fas '+icon} aria-hidden="true"/>
+              <span>{label}</span>
+            </button>
+          )}
+        </div>
+        <div className="study-window-body" role="tabpanel">
+          <RenderBoundary key={`${studyTab}-${studyLaunchKey}`}>
+            <Suspense fallback={<p className="muted" role="status">Loading Study…</p>}>
+              {studyTab==='practice'&&<ReviewScreen
+                key={`practice-${studyLaunchKey}`}
+                request={studyRequest}
+                activeConversationId={cid}
+                activeConversationTitle={conversations.find(c=>c.id===cid)?.title||''}
+                conversations={conversations.filter(c=>!c.archived).map(c=>({id:c.id,title:c.title}))}
+                initialTopic={studyTopic}
+                initialMode={studyPracticeMode}
+                level={level||'undergraduate'}
+                onResultsChanged={bumpStudyRevision}
+              />}
+              {studyTab==='guide'&&<GuideMePanel
+                key={`guide-${studyLaunchKey}`}
+                request={studyRequest}
+                level={level||'undergraduate'}
+                conversationId={cid}
+                initialQuestion={studyTopic}
+              />}
+              {studyTab==='diagrams'&&<DiagramQuiz
+                key={`diagrams-${studyLaunchKey}`}
+                initialTopic={studyTopic}
+                request={studyRequest}
+                onComplete={bumpStudyRevision}
+              />}
+              {studyTab==='progress'&&<ProgressPage
+                revision={studyRevision}
+                onPracticeTopic={(topic,source)=>{
+                  if(source==='diagram_quiz'){
+                    openStudy('diagrams',{topic});
+                  }else{
+                    openStudy('practice',{topic,mode:source==='flashcard'?'review':'generate'});
+                  }
+                }}
+              />}
+            </Suspense>
+          </RenderBoundary>
+        </div>
+      </Dialog>}
       {appearance&&<Dialog title="Settings" className="settings-window" onClose={()=>setAppearance(false)}><div className="settings-layout">
         <nav className="settings-tabs" aria-label="Settings sections">{([['general','General','fa-graduation-cap'],['appearance','Appearance','fa-adjust'],['diagrams','Diagrams','fa-project-diagram'],['model','Model & API','fa-key'],['about','About','fa-info-circle']] as const).map(([id,label,icon])=><button type="button" key={id} aria-current={settingsTab===id?'page':undefined} onClick={()=>setSettingsTab(id)}><i className={'fas '+icon} aria-hidden="true"/>{label}</button>)}</nav>
         <div className="settings-pane">
@@ -567,7 +639,7 @@ export default function App(){
           {settingsTab==='about'&&<Suspense fallback={<p role="status">Loading About…</p>}><About/></Suspense>}
         </div>
       </div></Dialog>}
-      {settings&&<Suspense fallback={null}><Settings level={level||'undergraduate'} onLevel={chooseLevel} initial={config} onClose={()=>setSettings(false)} onSave={setConfig}/></Suspense>}
+      {settings&&<Suspense fallback={null}><Settings publikOnly={accountMethod==='publik'} level={level||'undergraduate'} onLevel={chooseLevel} initial={config} onClose={()=>setSettings(false)} onSave={setConfig}/></Suspense>}
       {folderDialogOpen&&<Dialog title="New folder" onClose={()=>{setFolderDialogOpen(false);setNewFolderName('');}}><form className="rename-form" onSubmit={event=>{event.preventDefault();addFolder(newFolderName);}}><input autoFocus aria-label="Folder name" maxLength={32} placeholder="e.g. Cell Biology, Genetics, Exam Prep" value={newFolderName} onChange={event=>setNewFolderName(event.target.value)}/><div><button type="button" onClick={()=>{setFolderDialogOpen(false);setNewFolderName('');}}>Cancel</button><button type="submit" disabled={!newFolderName.trim()}>Create</button></div></form></Dialog>}
       {renaming&&<Dialog title="Rename conversation" onClose={()=>setRenaming(null)}><form className="rename-form" onSubmit={event=>{event.preventDefault();void updateChat(renaming,renameTitle.trim());}}><input autoFocus aria-label="Conversation name" maxLength={80} value={renameTitle} onChange={event=>setRenameTitle(event.target.value)}/><div><button type="button" onClick={()=>setRenaming(null)}>Cancel</button><button type="submit" disabled={!renameTitle.trim()}>Save</button></div></form></Dialog>}
       {deleting&&<Dialog title="Delete chat?" className="confirm-dialog" onClose={()=>setDeleting(null)}><p className="confirm-text">“{deleting.title}” and its saved diagrams will be removed from this Mac. This can’t be undone.</p><div className="confirm-actions"><button type="button" autoFocus onClick={()=>setDeleting(null)}>Cancel</button><button type="button" className="danger" onClick={()=>void remove(deleting.id)}>Delete</button></div></Dialog>}

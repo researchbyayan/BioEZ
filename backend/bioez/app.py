@@ -26,6 +26,9 @@ from .styles import answer_system, style_issue, diagram_issue, split_command, CO
 from .followups import suggest_followups, clean_next_question
 from .compounds import Lookup, Cache, computed
 from . import router
+from .tutor import create_tutor_router, export_tutor_data, clear_tutor_data
+from .study import create_study_router, export_study_data, clear_study_data
+from .mastery import create_mastery_router, export_mastery_data, clear_mastery_data
 
 block_adapter = TypeAdapter(Block)
 
@@ -1001,4 +1004,39 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                     task.cancel()
                 app.state.busy = False
         return StreamingResponse(events(),media_type='application/x-ndjson',headers={'Cache-Control':'no-store'})
+
+    async def call_study_model(messages, system):
+        config, key = await get_config_key()
+        provider = provider_factory(config, key)
+        chunks, size = [], 0
+        try:
+            async with asyncio.timeout(90):
+                async for chunk in provider.stream(messages, system=system):
+                    size += len(chunk)
+                    if size > 200000:
+                        raise ProviderError('The model response exceeded the size limit.')
+                    chunks.append(chunk)
+        except TimeoutError as exc:
+            raise ProviderError('The provider timed out while generating study content.') from exc
+        return ''.join(chunks)
+
+    @app.get('/study/export')
+    async def study_export():
+        return {
+            'tutor_sessions': export_tutor_data(store.db),
+            'study': export_study_data(store.db),
+            'mastery': export_mastery_data(store.db),
+        }
+
+    @app.delete('/study/data')
+    async def study_clear_all():
+        clear_tutor_data(store.db)
+        clear_study_data(store.db)
+        clear_mastery_data(store.db)
+        return {'ok': True}
+
+    app.include_router(create_tutor_router(lambda: store, call_study_model))
+    app.include_router(create_study_router(lambda: store, call_study_model))
+    app.include_router(create_mastery_router(lambda: store))
+
     return app

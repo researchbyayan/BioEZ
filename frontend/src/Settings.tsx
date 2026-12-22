@@ -45,20 +45,20 @@ function friendly(error:unknown){
 }
 const slotState=(result:ConfigState,vision:boolean):ConfigState=>vision?{...result,config:result.vision_config||null,has_key:!!result.vision_has_key,ready:!!result.vision_has_key,saved_keys:result.vision_saved_keys||{}}:result;
 
-function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{initial:ConfigState;onClose:()=>void;onSave:(state:ConfigState)=>void;vision?:boolean;onSwitch:(vision:boolean)=>void}){
+function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publikOnly}:{publikOnly:boolean;initial:ConfigState;onClose:()=>void;onSave:(state:ConfigState)=>void;vision?:boolean;onSwitch:(vision:boolean)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const rootState=initial;
   initial=slotState(initial,vision);
   const active=initial.config?serviceOf(initial.config):null;
-  const publikAvailable=!vision&&!!window.bioez.publikStatus;
-  const order:Service[]=[...(publikAvailable?['publik' as Service]:[]),'openrouter','gemini','github','nvidia','openai','anthropic','ollama','compatible'];
+  // Publik accounts use Publik; every other account brings its own service.
+  const order:Service[]=publikOnly?['publik']:['openrouter','gemini','github','nvidia','openai','anthropic','ollama','compatible'];
   const [state,setState]=useState(initial);
-  const [service,setService]=useState<Service>(active||(vision&&rootState.config?serviceOf(rootState.config):publikAvailable?'publik':'openrouter'));
+  const [service,setService]=useState<Service>(()=>[active,vision&&rootState.config?serviceOf(rootState.config):null].find((id):id is Service=>!!id&&order.includes(id))||order[0]);
   const [key,setKey]=useState('');
   const [showKey,setShowKey]=useState(false);
   const [endpoint,setEndpoint]=useState(active==='compatible'?initial.config!.endpoint:'');
   const [authMode,setAuthMode]=useState<'api_key'|'none'>(active==='compatible'?initial.config!.auth_mode||'api_key':'api_key');
-  const [model,setModel]=useState(active?initial.config!.model:'auto');
+  const [model,setModel]=useState(active&&order.includes(active)?initial.config!.model:publikOnly?'publik-balanced':'auto');
   const [models,setModels]=useState<Choice[]>([]);
   const [freeOnly,setFreeOnly]=useState(true);
   const [manual,setManual]=useState(false);
@@ -75,7 +75,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
   const canDiscover=service!=='publik'&&(keyless||savedKey||keyLooksComplete(service,key));
   const choices=service==='publik'?publikModels:service==='gemini'&&freeOnly?models.filter(m=>m.free_tier):models;
   useEffect(()=>{dialog.current?.showModal();return()=>dialog.current?.close();},[]);
-  useEffect(()=>{if(publikAvailable)void window.bioez.publikStatus!().then(setPublik,()=>setPublik(null));},[]);
+  useEffect(()=>{if(publikOnly)void window.bioez.publikStatus?.().then(setPublik,()=>setPublik(null));},[]);
   // Any change after a successful check needs a new Save & connect.
   useEffect(()=>{setStatus(current=>current?.kind==='ok'?null:current);},[service,endpoint,authMode,model]);
 
@@ -123,7 +123,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
   }
   function cancelConnect(){connectRun.current++;setBusy(false);setStatus({kind:'info',text:'Stopped waiting. If the settings were already saved they stay saved, but they weren’t checked.'});}
   async function connect(){
-    if(service==='publik'){await usePublik(true);return;}
+    if(service==='publik'){await usePublik();return;}
     if(!keyless&&!key.trim()&&!savedKey){setStatus({kind:'error',text:'Paste your API key first.'});return;}
     if(service==='compatible'&&!endpoint){setStatus({kind:'error',text:'Enter the API base URL.'});return;}
     if(service==='compatible'&&authMode==='none'&&!isLoopback(endpoint)){setStatus({kind:'error',text:'No-key access is only allowed for a gateway on this computer (localhost). Add a key for remote endpoints.'});return;}
@@ -148,13 +148,12 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
     try{const result=await window.bioez.signInOpenRouter!();if(run!==connectRun.current)return;setState(result);onSave(result);setModel(result.config?.model||'auto');setStatus({kind:'ok',text:`Signed in. Using ${result.config?.model.split('/').pop()}${result.config?.fallbacks?.length?`, with ${result.config.fallbacks.length} working backups`:''}.`});}
     catch(e){if(run===connectRun.current)setStatus({kind:'error',text:friendly(e)});}finally{if(run===connectRun.current)setBusy(false);}
   }
-  async function usePublik(use:boolean){
-    setBusy(true);setStatus({kind:'info',text:use?'Connecting your Publik account…':'Stopping Publik…'});
+  async function usePublik(){
+    setBusy(true);setStatus({kind:'info',text:'Connecting your Publik account…'});
     try{
-      const result=await window.bioez.publikUse!(use);setState(slotState(result,vision));onSave(result);
+      const result=await window.bioez.publikUse!(true);setState(slotState(result,vision));onSave(result);
       setPublik(await window.bioez.publikStatus!().catch(()=>null));
-      if(use){if(model!=='publik-balanced'&&publikModels.some(m=>m.id===model)){const saved=await window.bioez.request('saveConfig',{...result.config!,model});setState(saved);onSave(saved);}await window.bioez.request('testConnection');setStatus({kind:'ok',text:'Connected to Publik. You’re ready to chat.'});}
-      else setStatus({kind:'info',text:'Publik is off. Pick another service and add your own key. Your Publik sign-in is kept.'});
+      if(model!=='publik-balanced'&&publikModels.some(m=>m.id===model)){const saved=await window.bioez.request('saveConfig',{...result.config!,model});setState(saved);onSave(saved);}await window.bioez.request('testConnection');setStatus({kind:'ok',text:'Connected to Publik. You’re ready to chat.'});
     }catch(e){setStatus({kind:'error',text:friendly(e)});}finally{setBusy(false);}
   }
   async function getPlan(){
@@ -177,9 +176,9 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
   const publikActive=active==='publik';
   return <dialog ref={dialog} className="settings api-settings" aria-labelledby="connect-title" onCancel={e=>{if(busy){e.preventDefault();return;}onClose();}}>
     <div className="settings-header"><h2 id="connect-title">Model &amp; API</h2><button aria-label="Close settings" disabled={busy} onClick={onClose}><i className="fas fa-times" aria-hidden="true"/></button></div>
-    <p className={'connection-summary'+(live?' live':'')}>{live?<><span className="dot" aria-hidden="true"/>{vision?'Reading images with':'Using'} {services[serviceOf(state.config)].name} · <strong>{state.config!.model}</strong></>:vision?'Image reader not set up. It’s optional: your chat model reads images it supports.':'Not connected yet. Pick a service to start.'}</p>
-    <div className="connection-tabs" role="tablist" aria-label="Model role"><button type="button" role="tab" aria-selected={!vision} disabled={busy} onClick={()=>onSwitch(false)}>Chat model</button><button type="button" role="tab" aria-selected={vision} disabled={busy} onClick={()=>onSwitch(true)}>Image reader <span>Optional</span></button></div>
-    <p className="storage-note">{vision?'Choose an image-understanding chat model, not an image generator such as qwen-image. Images go to this service; extracted observations go to your chat model. Each service’s usage limits apply.':rootState.vision_config?'Images → image reader → chat model. Text questions use only this chat model.':'Your chat model handles text and images it supports. Add an optional Image reader to use a separate vision API.'}</p>
+    <p className={'connection-summary'+(live?' live':'')}>{live?<><span className="dot" aria-hidden="true"/>{vision?'Reading images with':'Using'} {services[serviceOf(state.config)].name} · <strong>{state.config!.model}</strong></>:vision?'Image reader not set up. It’s optional: your chat model reads images it supports.':publikOnly?'Not connected yet.':'Not connected yet. Pick a service to start.'}</p>
+    {!publikOnly&&<div className="connection-tabs" role="tablist" aria-label="Model role"><button type="button" role="tab" aria-selected={!vision} disabled={busy} onClick={()=>onSwitch(false)}>Chat model</button><button type="button" role="tab" aria-selected={vision} disabled={busy} onClick={()=>onSwitch(true)}>Image reader <span>Optional</span></button></div>}
+    {!publikOnly&&<p className="storage-note">{vision?'Choose an image-understanding chat model, not an image generator such as qwen-image. Images go to this service; extracted observations go to your chat model. Each service’s usage limits apply.':rootState.vision_config?'Images → image reader → chat model. Text questions use only this chat model.':'Your chat model handles text and images it supports. Add an optional Image reader to use a separate vision API.'}</p>}
     {vision&&rootState.vision_config&&<button type="button" className="text-action" disabled={busy} onClick={()=>void removeKey()}>Disable image reader and remove its key</button>}
     <form onSubmit={e=>{e.preventDefault();void connect();}}>
       <div className="service-grid" role="radiogroup" aria-label="Service" onKeyDown={cardKeys}>{order.map(id=><button key={id} type="button" role="radio" data-service={id} aria-checked={service===id} tabIndex={service===id?0:-1} disabled={busy} className="service-card" onClick={()=>choose(id)}>
@@ -190,7 +189,6 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
       {service==='publik'&&<div className="field-help">
         {publik?.used_percent!=null?<>You’ve used {Math.round(publik.used_percent)}% of {publik.plan?`your ${publik.plan} plan`:'your Publik use'}. </>:publik?.signed_in?'Signed in to Publik. ':'Not signed in to Publik yet. '}
         <button type="button" className="text-action" disabled={busy} onClick={()=>void getPlan()}>Get a plan</button>
-        {publikActive&&<> · <button type="button" className="text-action" disabled={busy} onClick={()=>void usePublik(false)}>Stop using Publik</button></>}
       </div>}
       {service==='compatible'&&<div className="field-row">
         <label>Preset<select aria-label="Gateway preset" value={endpoint==='http://127.0.0.1:4000/v1'?'litellm':endpoint==='http://127.0.0.1:3000/v1'?'routerly':'custom'} disabled={busy} onChange={e=>{const value=e.target.value==='litellm'?'http://127.0.0.1:4000/v1':e.target.value==='routerly'?'http://127.0.0.1:3000/v1':'';setEndpoint(value);setModels([]);setModel('auto');}}><option value="custom">Custom URL</option><option value="litellm">Local LiteLLM</option><option value="routerly">Local Routerly</option></select></label>
@@ -217,8 +215,8 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch}:{init
   </dialog>;
 }
 
-export function Settings(props:{level:Level;onLevel:(level:Level)=>void;initial:ConfigState;onClose:()=>void;onSave:(state:ConfigState)=>void}){
+export function Settings(props:{publikOnly:boolean;level:Level;onLevel:(level:Level)=>void;initial:ConfigState;onClose:()=>void;onSave:(state:ConfigState)=>void}){
   const [vision,setVision]=useState(false);
   const [state,setState]=useState(props.initial);
-  return <ConnectionSettings key={vision?'vision':'chat'} initial={state} vision={vision} onSwitch={setVision} onClose={props.onClose} onSave={value=>{setState(value);props.onSave(value);}}/>;
+  return <ConnectionSettings key={vision?'vision':'chat'} publikOnly={props.publikOnly} initial={state} vision={vision} onSwitch={setVision} onClose={props.onClose} onSave={value=>{setState(value);props.onSave(value);}}/>;
 }

@@ -137,5 +137,6 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
     <p className="level-note sign-in-status" role="status" aria-live="polite">{message||initialError}</p>
     {onOpenLegal&&<p className="sign-in-legal">By continuing you agree to the <button type="button" onClick={()=>onOpenLegal('terms')}>Terms</button> and <button type="button" onClick={()=>onOpenLegal('privacy')}>Privacy Policy</button>.</p>}
     {onSignOut&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void onSignOut()}>Sign out of current account</button></p>}
+    <footer className="sign-in-family"><a href="https://labezhq.github.io/" target="_blank" rel="noopener noreferrer" aria-label="Part of LabEZ" onClick={event=>{if(window.bioez.openReference){event.preventDefault();void window.bioez.openReference('https://labezhq.github.io/');}}}><span>Part of</span><span className="labez-wordmark" role="img" aria-label="LabEZ"><img src={import.meta.env.BASE_URL+'brand/labez-lab.png'} width="1197" height="552" alt=""/><img src={import.meta.env.BASE_URL+'brand/labez-ez.png'} width="793" height="552" alt=""/></span></a></footer>
   </Dialog>;
 }
