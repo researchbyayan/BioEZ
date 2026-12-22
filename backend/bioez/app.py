@@ -5,14 +5,15 @@ import json
 import secrets
 import re
 import os
+from contextvars import ContextVar
 from typing import Literal
 from pathlib import Path
 from uuid import uuid4
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from .models import Block, ChatRequest, ProviderConfig, GeminiModelsRequest
-from .storage import Store, Credentials
+from .storage import Store, Credentials, move_history
 from .providers import Provider, ProviderError, SYSTEM
 from .answer_format import decode_answer, readable_fallback,biology_markdown
 from .lazy import lazy, lazy_function
@@ -220,17 +221,34 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     store, vault = Store(directory), credentials or Credentials(directory)
     settings_store = store
     cloud = None
+    account_stores = {}
+    request_store = ContextVar('request_store')
+
+    async def pin_store():
+        # A quiz still being written when someone switches account is saved to the account that asked for it.
+        request_store.set(store)
 
     @app.post('/history/session')
     async def history_session(payload: dict):
-        # Signed-in accounts get their own chat folder; with BIOEZ_CLOUD_HISTORY_URL set it also syncs to the cloud.
+        # Each account has its own chats and study data; with BIOEZ_CLOUD_HISTORY_URL set they also sync to the cloud.
+        # Services and API keys stay in settings_store, shared by everyone on this computer account.
         nonlocal cloud, store
         if app.state.busy:
             raise HTTPException(409,'Finish the current answer before switching accounts.')
-        from .cloud_history import CloudHistory, ENDPOINT
+        from .cloud_history import CloudHistory, ENDPOINT, account_folder_name
         previous = cloud
         cloud = CloudHistory(directory,payload['subject'],payload['token']) if payload.get('subject') and ENDPOINT else None
-        store = cloud.store if cloud else settings_store
+        if cloud:
+            store = cloud.store
+        elif payload.get('subject'):
+            folder = account_folder_name(payload['subject'])
+            if folder not in account_stores:
+                account = Store(directory / 'accounts' / folder)
+                move_history(settings_store, account)
+                account_stores[folder] = account
+            store = account_stores[folder]
+        else:
+            store = settings_store
         app.state.store = store
         if previous:
             await previous.close()
@@ -1035,8 +1053,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         clear_mastery_data(store.db)
         return {'ok': True}
 
-    app.include_router(create_tutor_router(lambda: store, call_study_model))
-    app.include_router(create_study_router(lambda: store, call_study_model))
-    app.include_router(create_mastery_router(lambda: store))
+    app.include_router(create_tutor_router(request_store.get, call_study_model), dependencies=[Depends(pin_store)])
+    app.include_router(create_study_router(request_store.get, call_study_model), dependencies=[Depends(pin_store)])
+    app.include_router(create_mastery_router(request_store.get), dependencies=[Depends(pin_store)])
 
     return app

@@ -27,6 +27,7 @@ import {AboutYou} from './AboutYou';
 import {AccountDialog} from './AccountDialog';
 import {LegalModal} from './LegalModal';
 import {LEGAL_VERSION} from './legal';
+import {loadFolders,saveFolders,type FolderData} from './chatFolders';
 import {startVoiceRecording,type VoiceRecorder} from './recorder';
 import {GlassEdges,storedGlassMode,type GlassMode} from './GlassEdges';
 import {Wordmark} from './Wordmark';
@@ -203,14 +204,17 @@ export default function App(){
   const [toast,setToast]=useState<{text:string;undo?:()=>void}|null>(null);
   const drafts=useRef(new Map<string,UserContent>());
   const menuRef=useRef<HTMLElement>(null);
-  const [folders,setFolders]=useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem('bioez-folders')||'[]');return Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'&&!!x.trim()):[];}catch{return[];}});
-  const [chatFolders,setChatFolders]=useState<Record<string,string>>(()=>{try{const v=JSON.parse(localStorage.getItem('bioez-chat-folders')||'{}');return v&&typeof v==='object'?v:{};}catch{return{};}});
+  const [folderData,setFolderData]=useState<FolderData>(()=>loadFolders(''));
+  const {folders,chatFolders}=folderData;
+  const setFolders=(update:(value:string[])=>string[])=>setFolderData(prev=>({...prev,folders:update(prev.folders)}));
+  const setChatFolders=(update:(value:Record<string,string>)=>Record<string,string>)=>setFolderData(prev=>({...prev,chatFolders:update(prev.chatFolders)}));
   const [activeFolder,setActiveFolder]=useState('');
   const [foldersOpen,setFoldersOpen]=useState(true);
   const [folderDialogOpen,setFolderDialogOpen]=useState(false);
   const [newFolderName,setNewFolderName]=useState('');
-  useEffect(()=>{try{localStorage.setItem('bioez-folders',JSON.stringify(folders));}catch{}},[folders]);
-  useEffect(()=>{try{localStorage.setItem('bioez-chat-folders',JSON.stringify(chatFolders));}catch{}},[chatFolders]);
+  useEffect(()=>saveFolders(folderData),[folderData]);
+  const accountKeyRef=useRef('');
+  const switchFolders=(key:string)=>{if(key===accountKeyRef.current)return;if(accountKeyRef.current)setInput('');accountKeyRef.current=key;setActiveFolder('');setFolderData(loadFolders(key));};
   const addFolder=(rawName:string)=>{const clean=rawName.trim().slice(0,32);if(!clean)return;if(!folders.includes(clean))setFolders(prev=>[...prev,clean]);setFoldersOpen(true);setNewFolderName('');setFolderDialogOpen(false);};
   const removeFolder=(name:string)=>{setFolders(prev=>prev.filter(f=>f!==name));setChatFolders(prev=>{const next={...prev};for(const [k,v] of Object.entries(next))if(v===name)delete next[k];return next;});if(activeFolder===name)setActiveFolder('');};
   const assignFolder=(chatId:string,folder:string)=>{setChatFolders(prev=>{const next={...prev};if(folder)next[chatId]=folder;else delete next[chatId];return next;});setChatMenu(null);};
@@ -272,6 +276,7 @@ export default function App(){
     void window.bioez.account?.().then(account=>{
       setGoogleReady(account.google_ready);
       setAccountMethod(account.method);
+      switchFolders(account.account_key||'');
       setAccountEmail(account.email);
       if(account.name)setAboutYouName(account.name);
     }).catch(()=>{});
@@ -280,9 +285,9 @@ export default function App(){
       if(profile){setAboutYouName(profile.name);setLevel(profile.level);saveLevel(profile.level);}
     }).catch(()=>{});
   };
-  useEffect(()=>{let active=true;void window.bioez.account?.().then(account=>{if(!active)return;setGoogleReady(account.google_ready);setAccountMethod(account.method);setAccountEmail(account.email);if(account.name)setAboutYouName(account.name);if(!account.method)setSignIn({googleReady:account.google_ready,error:account.expired?'Your session expired. Please sign in again.':undefined});else{void window.bioez.getProfile?.().then(p=>{if(active)setAccountProfile(p);}).catch(()=>{});if(account.profile_complete===false&&account.method!=='test'){setAboutYouDismissible(false);setAboutYouOpen(true);}}},()=>{if(active)setSignIn({googleReady:false,error:'Your sign-in could not be checked. Try signing in again.'});});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;void window.bioez.account?.().then(account=>{if(!active)return;setGoogleReady(account.google_ready);setAccountMethod(account.method);switchFolders(account.account_key||'');setAccountEmail(account.email);if(account.name)setAboutYouName(account.name);if(!account.method)setSignIn({googleReady:account.google_ready,error:account.expired?'Your session expired. Please sign in again.':undefined});else{void window.bioez.getProfile?.().then(p=>{if(active)setAccountProfile(p);}).catch(()=>{});if(account.profile_complete===false&&account.method!=='test'){setAboutYouDismissible(false);setAboutYouOpen(true);}}},()=>{if(active)setSignIn({googleReady:false,error:'Your sign-in could not be checked. Try signing in again.'});});return()=>{active=false;};},[]);
   const signedIn=(state?:ConfigState)=>{newChat();setStudyOpen(false);setStudyTopic('');setStudyPracticeMode('review');bumpStudyRevision();setConversations([]);void refresh().catch(e=>setError(errorMessage(e)));setSignIn(null);setAccountOpen(false);syncAccountInfo();if(state)setConfig(state);if(window.bioez.getProfile){void window.bioez.getProfile().then(profile=>{setAccountProfile(profile);if(!profile){setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);}else{setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);if(!(state?.ready??state?.has_key))setSettings(true);}},()=>{setPendingConfig(state);setAboutYouDismissible(false);setAboutYouOpen(true);});return;}if(storedLevel()!==null&&!(state?.ready??state?.has_key))setSettings(true);};
-  const signedOut=()=>{newChat();setStudyOpen(false);setStudyTopic('');setStudyPracticeMode('review');bumpStudyRevision();setConversations([]);setAccountOpen(false);setAboutYouOpen(false);setAccountMethod(null);setAccountEmail(undefined);setAccountProfile(null);setAboutYouName('');setSignIn({googleReady});};
+  const signedOut=()=>{newChat();switchFolders('');setStudyOpen(false);setStudyTopic('');setStudyPracticeMode('review');bumpStudyRevision();setConversations([]);setAccountOpen(false);setAboutYouOpen(false);setAccountMethod(null);setAccountEmail(undefined);setAccountProfile(null);setAboutYouName('');setSignIn({googleReady});};
   const aboutYouDone=(profile:UserProfile)=>{setAccountProfile(profile);setAboutYouName(profile.name);setLevel(profile.level);saveLevel(profile.level);setLevelOpen(false);setAboutYouOpen(false);const wasEditing=aboutYouDismissible;setAboutYouDismissible(false);if(wasEditing)return;const next=pendingConfig??config;setPendingConfig(undefined);if(!(next?.ready??next?.has_key))setSettings(true);};
   const chooseLevel=(value:Level)=>{const firstRun=level===null;setLevel(value);saveLevel(value);setLevelOpen(false);if(firstRun&&!(config.ready??config.has_key))setSettings(true);};
   // Repaint after big view changes so the transparent window drops stale pixels (ghosted

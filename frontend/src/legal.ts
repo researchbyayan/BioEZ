@@ -25,7 +25,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     heading: 'Security',
-    body: 'Data sent over the internet uses HTTPS. Saved API keys are kept in a file that only your computer user account can read; the file is not encrypted. Chats and study data are saved unencrypted in the BioEZ data folder. Everyone who uses BioEZ under the same computer user account can see the same chats and study data, even with different BioEZ accounts. On a shared computer, use separate computer user accounts.',
+    body: 'Data sent over the internet uses HTTPS. Saved API keys are kept in a file that only your computer user account can read; the file is not encrypted. Chats and study data are saved unencrypted in the BioEZ data folder. Each BioEZ account has its own chats, study data and profile, and BioEZ shows them only while that account is signed in. This is not a lock: someone using the same computer user account could still open the files. Saved API keys and the chosen AI service are shared by every BioEZ account on that computer user account. On a shared computer, use separate computer user accounts.',
   },
   {
     heading: 'How long we keep it & deletion',

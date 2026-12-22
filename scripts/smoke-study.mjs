@@ -43,7 +43,7 @@ let app,page;const errors=[];
 // A native message box can hold up a normal quit, so end our own copy if it has not closed in time.
 async function stop(){const own=app?.process();if(!own)return;const timer=setTimeout(()=>own.kill('SIGKILL'),5000);await app.close().catch(()=>{});clearTimeout(timer);app=null;}
 async function start(extra={}){
-  app=await electron.launch({executablePath:electronBinary,args:[path.join(root,'electron','main.cjs')],env:{...process.env,BIOEZ_PROFILE:profile,BIOEZ_SESSION_ONLY:'1',...extra},timeout:60000});
+  app=await electron.launch({executablePath:electronBinary,args:['--use-mock-keychain',path.join(root,'electron','main.cjs')],env:{...process.env,BIOEZ_PROFILE:profile,BIOEZ_SESSION_ONLY:'1',...extra},timeout:60000});
   page=await app.firstWindow();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
 }
 try{
@@ -179,6 +179,30 @@ try{
   await start({BIOEZ_TEST_SIGN_IN:'1',BIOEZ_TEST_SKIP_PUBLIK:'1'});
   const login=page.getByRole('dialog',{name:'Sign in to BioEZ'});await login.waitFor({timeout:20000});
   await expect(login.getByRole('img',{name:'LabEZ'})).toBeVisible();await expect(login.getByText('Coming soon')).toHaveCount(0);await page.waitForTimeout(800);await shot('signin');
+  });
+  await part('accounts',async()=>{
+  // Two Google accounts restored from saved sessions: each sees only its own chats, folders and profile.
+  const as=async(subject,name)=>{
+    const identity={subject,token:'test',email:name+'@example.com',name,expires:Date.now()+3600000};
+    const bytes=await app.evaluate(({safeStorage},text)=>[...safeStorage.encryptString(text)],JSON.stringify(identity));
+    await stop();
+    await writeFile(path.join(profile,'session.bin'),Buffer.from(bytes));await writeFile(path.join(profile,'account.json'),'{"method":"google"}');
+    await start({BIOEZ_TEST_SKIP_PUBLIK:'',BIOEZ_CLOUD_HISTORY_URL:''});
+    await page.getByRole('button',{name:/Model settings/}).waitFor({timeout:20000});await page.waitForTimeout(800);
+    return page.evaluate(async()=>({cards:(await window.bioez.request('listFlashcards')).cards.map(c=>c.front),profile:(await window.bioez.getProfile())?.name??null,folders:Object.keys(localStorage).filter(k=>k.startsWith('bioez-folders:')).length,key:(await window.bioez.account()).account_key}));
+  };
+  const add=front=>page.evaluate(f=>window.bioez.request('createFlashcard',{topic:'Cells',front:f,back:'b'}),front);
+  const version=(await readFile(path.join(root,'frontend/src/legal.ts'),'utf8')).match(/LEGAL_VERSION *= *'([^']+)'/)[1];
+  await add('earlier card');
+  await writeFile(path.join(profile,'profile.json'),JSON.stringify({name:'Ana',birth_year:1990,country:'US',level:'undergraduate',consent_version:version,consent_at:new Date().toISOString(),updates_opt_in:false}));
+  const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+  const a=await as(A,'ana');await add('card A');
+  const b=await as(B,'ben');await shot('account-b');
+  const again=await as(A,'ana');
+  console.log('ACCOUNTS',JSON.stringify({a,b,again}));
+  if(!a.cards.includes('earlier card')||a.profile!=='Ana')throw new Error('The first account did not keep the earlier data.');
+  if(b.cards.length||b.profile!==null||b.key===a.key)throw new Error('The second account can see the first one.');
+  if(!again.cards.includes('card A')||again.profile!=='Ana')throw new Error('The first account lost its data.');
   });
   if(failed.length)throw new Error('Failed: '+failed.join(', '));
   if(errors.length)throw new Error('Page errors: '+errors.join(' | '));

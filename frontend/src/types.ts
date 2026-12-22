@@ -65,7 +65,7 @@ export interface Bridge {
   whisperStatus?():Promise<{available:boolean;model:string|null}>;
   transcribe?(wavBase64:string):Promise<{text:string}>;
   onShellAction?(listener:(action:'new-chat'|'quick-ask')=>void):()=>void;
-  account?():Promise<{method:'google'|'email'|'publik'|'test'|null;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
+  account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
   signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;
   resetPassword?(email:string):Promise<{ok:boolean;message?:string}>;
   sendVerificationEmail?(email:string):Promise<{ok:boolean;message?:string}>;

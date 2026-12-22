@@ -81,8 +81,10 @@ try{
   // A fresh profile is asked for its biology level first.
   const welcome=page.getByRole('dialog',{name:'Welcome to BioEZ'});
   if(await welcome.isVisible().catch(()=>false)||await welcome.waitFor({timeout:5000}).then(()=>true,()=>false))await welcome.getByRole('radio',{name:/University/}).click();
-  await page.getByRole('button',{name:/Model settings/}).click();
-  await expect(page.getByRole('heading',{name:'Model & API'})).toBeVisible();
+  // Choosing a level opens Model & API by itself; open it by hand only if that did not happen.
+  const connect=page.getByRole('heading',{name:'Model & API'});
+  if(!await connect.waitFor({timeout:5000}).then(()=>true,()=>false))await page.getByRole('button',{name:/Model settings/}).click();
+  await expect(connect).toBeVisible();
   await page.getByRole('radio',{name:localOllama?/Ollama/:/Custom/}).click();
   if(localOllama){await expect(page.getByLabel('API key',{exact:true})).toHaveCount(0);}
   else{await page.getByLabel('API base URL').fill(endpoint);await page.getByLabel('API key',{exact:true}).fill('smoke-test-key');}

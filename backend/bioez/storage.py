@@ -143,6 +143,34 @@ class Store:
         self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
         self.db.execute('VACUUM')
 
+CLAIMED_SLOT = 4
+
+def move_history(source, target):
+    """Hand the chats and study data saved before accounts were separate to one account, once.
+
+    The first account to open BioEZ after the update gets them. Rows are copied and counted before the
+    originals are removed, so an interruption leaves the originals in place and the next start finishes.
+    """
+    if source.config(CLAIMED_SLOT):
+        return
+    tables = [row[0] for row in source.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='settings'")]
+    known = {row[0] for row in target.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    tables = [table for table in tables if table in known]
+    with target.db:
+        for table in tables:
+            columns = ','.join(row[1] for row in source.db.execute(f'PRAGMA table_info({table})'))
+            marks = ','.join('?' for _ in columns.split(','))
+            for row in source.db.execute(f'SELECT {columns} FROM {table} ORDER BY rowid'):
+                target.db.execute(f'INSERT OR IGNORE INTO {table} ({columns}) VALUES ({marks})', row)
+    for table in tables:
+        moved = {row[0] for row in target.db.execute(f'SELECT id FROM {table}')}
+        if any(row[0] not in moved for row in source.db.execute(f'SELECT id FROM {table}')):
+            raise RuntimeError('Saved chats could not be moved to this account. They were left where they are.')
+    with source.db:
+        for table in tables:
+            source.db.execute(f'DELETE FROM {table}')
+        source.db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (CLAIMED_SLOT, json.dumps({'claimed': True})))
+
 class Credentials:
     """API keys in a private file in BioEZ's data folder, readable only by this user account.
 

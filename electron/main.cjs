@@ -478,10 +478,16 @@ async function matchServiceToSignIn(method) {
 // Sign-in: the first screen offers Google (then the person's own key) or publik (then no key).
 // Only the chosen method is kept on this computer; Google and email sign-in use the service shared with ChemEZ (google-auth.cjs).
 const accountFile=()=>path.join(app.getPath('userData'),'account.json');
-const profileFile=()=>path.join(app.getPath('userData'),'profile.json');
+// One profile per account, so the next person to sign in never inherits a name, level or age check.
+const accountKey=()=>{const subject=readAccount()?.subject;return typeof subject==='string'&&subject?createHash('sha256').update(subject).digest('hex').slice(0,16):'';};
+const profileFile=()=>{const key=accountKey();return path.join(app.getPath('userData'),key?`profile-${key}.json`:'profile.json');};
 function readProfile(){try{const value=JSON.parse(require('node:fs').readFileSync(profileFile(),'utf8'));return value&&typeof value.name==='string'&&Number.isInteger(value.birth_year)&&value.consent_version?value:null;}catch{return null;}}
 function readAccount(){try{const value=JSON.parse(require('node:fs').readFileSync(accountFile(),'utf8'));return ['google','email','publik'].includes(value?.method)?value:null;}catch{return null;}}
-async function writeAccount(value){await fs.writeFile(accountFile(),JSON.stringify(value));}
+async function writeAccount(value){
+  await fs.writeFile(accountFile(),JSON.stringify(value));
+  // The profile saved before accounts were separate goes to the first account, like its chats.
+  if(accountKey()&&!require('node:fs').existsSync(profileFile()))await fs.rename(path.join(app.getPath('userData'),'profile.json'),profileFile()).catch(()=>{});
+}
 // False only when a build is pointed at an invalid sign-in address; the sign-in screen then says so.
 const GOOGLE_READY=require('./google-auth.cjs').configured();
 let googleIdentity;
@@ -583,6 +589,7 @@ ipcMain.handle('bioez:account', async (event) => {
   const activeMethod=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())?null:method??null;
   return {
     method:activeMethod,
+    account_key:activeMethod?accountKey():'',
     google_ready:GOOGLE_READY,
     publik_ready:publik.hasAppToken(),
     profile_complete:!!profile,
@@ -593,12 +600,13 @@ ipcMain.handle('bioez:account', async (event) => {
 });
 ipcMain.handle('bioez:sign-out', async (event) => {
   trusted(event);
+  // Leave the account's chats first; if an answer is still running this refuses, and nothing is half signed out.
+  await backendReady;
+  await callBackend('POST','/history/session',{});
   googleIdentity=undefined;
   sessionExpired=false;
   await clearSession();
   try{await fs.unlink(accountFile());}catch{}
-  await backendReady;
-  await callBackend('POST','/history/session',{});
   return {ok:true};
 });
 ipcMain.handle('bioez:export-data', async (event) => {
@@ -656,8 +664,11 @@ function publikHistorySession(result){
   if(typeof key!=='string'||!key.startsWith('pk_'))return null;
   const handle=typeof result?.wallet?.account?.handle==='string'&&result.wallet.account.handle.trim()?result.wallet.account.handle.trim().toLowerCase():null;
   const keyHash=createHash('sha256').update(key).digest('hex');
+  // Keep one identity for the same key, even when Publik leaves out the handle.
+  const saved=readAccount();
+  if(saved?.method==='publik'&&saved.key_hash===keyHash&&saved.subject)return {subject:saved.subject,token:key,key_hash:keyHash};
   const id=createHash('sha256').update(handle?'handle:'+handle:'key:'+keyHash).digest('hex').slice(0,32);
-  return {subject:'publik-'+id,token:key};
+  return {subject:'publik-'+id,token:key,key_hash:keyHash};
 }
 ipcMain.handle('bioez:auth-reset-password', async (event, email) => {
   trusted(event);
@@ -672,6 +683,7 @@ ipcMain.handle('bioez:auth-verify-email', async (event, email) => {
 ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   trusted(event);
   let historyPayload={};
+  const previousIdentity=googleIdentity;
   sessionExpired=false;
   try{
     if(method==='google'){
@@ -688,12 +700,15 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
       if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
       const publikSession=await publik.ensureSignedIn(publikUI);
       await backendReady;await matchServiceToSignIn('publik');
-      historyPayload=publikHistorySession(publikSession)||{};
+      historyPayload=publikHistorySession(publikSession);
+      if(!historyPayload)return {ok:false,message:'Publik sign-in did not finish. Try again.'};
     }else return {ok:false,message:'Unknown sign-in method.'};
   }catch(e){
     return {ok:false,...(e?.code?{code:e.code}:{}),message:e?.message||'Sign-in did not finish. Try again.'};
   }
-  await callBackend('POST','/history/session',historyPayload);
+  const {subject,token,key_hash}=historyPayload;
+  try{await callBackend('POST','/history/session',{subject,token});}
+  catch(e){googleIdentity=previousIdentity;return {ok:false,message:e?.message||'Could not open this account. Try again.'};}
   if(method==='google'||method==='email'){
     await writeSession(googleIdentity);
     await matchServiceToSignIn(method);
@@ -701,7 +716,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
     googleIdentity=undefined;
     await clearSession();
   }
-  await writeAccount({method});
+  await writeAccount({method,subject,...(key_hash?{key_hash}:{})});
   return {ok:true,config:await (await callBackend('GET','/config')).json()};
 });
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -719,12 +734,15 @@ else {
     const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
     let gate=Promise.resolve();
     if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
-      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await matchServiceToSignIn('publik');const session=publikHistorySession(publikSession);if(session)await callBackend('POST','/history/session',session);}).catch(()=>{});
+      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await matchServiceToSignIn('publik');const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await callBackend('POST','/history/session',{subject,token});await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
+        // Still this person's computer account: open their own chats, never the shared ones.
+        const subject=readAccount()?.subject;if(subject)await backendReady.then(()=>callBackend('POST','/history/session',{subject,token:''})).catch(()=>{});
+      });
     }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
       const restored=readSession();
       if(restored&&restored.expires>Date.now()){
         googleIdentity=restored;
-        gate=backendReady.then(()=>callBackend('POST','/history/session',{subject:restored.subject,token:restored.token})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
+        gate=backendReady.then(()=>callBackend('POST','/history/session',{subject:restored.subject,token:restored.token})).then(()=>writeAccount({method:savedMethod,subject:restored.subject})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
       }else if(restored){
         sessionExpired=true;
         gate=clearSession();

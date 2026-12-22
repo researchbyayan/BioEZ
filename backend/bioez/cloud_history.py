@@ -22,7 +22,7 @@ MAX_BACKOFF = 60.0
 PUBLIK_SUBJECT_RE = re.compile(r'^publik-[a-f0-9]{32}$')
 
 
-def _account_folder_name(subject: str) -> str:
+def account_folder_name(subject: str) -> str:
     if PUBLIK_SUBJECT_RE.match(subject or ''):
         return subject
     return str(UUID(subject))
@@ -90,7 +90,7 @@ def _retry_delay(response, current: float) -> float:
 class CloudHistory:
     """Account-local working copy with a persistent queue, backoff, ETag caching, and WebP-only cloud uploads."""
     def __init__(self, directory, subject, token):
-        folder = directory / 'accounts' / _account_folder_name(subject)
+        folder = directory / 'accounts' / account_folder_name(subject)
         folder.mkdir(parents=True, exist_ok=True)
         self.store = Store(folder)
         self.client = httpx.AsyncClient(
