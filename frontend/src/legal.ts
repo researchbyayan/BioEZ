@@ -1,5 +1,5 @@
-export const LEGAL_VERSION = '2026-12-19';
-export const LEGAL_DATE = 'December 19, 2026';
+export const LEGAL_VERSION = '2026-12-22';
+export const LEGAL_DATE = 'December 22, 2026';
 
 export interface LegalSection {
   heading: string;
@@ -9,27 +9,31 @@ export interface LegalSection {
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: 'What we collect',
-    body: 'When you create an account, we store your name, email, birth year, country, optional school, study level, the Terms/Privacy version you accepted, and whether you opted in to update emails (off by default). When you use BioEZ, we store your chats and compressed WebP versions of images you attach. If you save your own AI API key, we store it encrypted.',
+    body: 'If you sign in with Google or email, our sign-in service stores your name, email address and sign-in details. Your BioEZ profile (name, birth year, country, optional school, study level, the Terms/Privacy version you accepted, and whether you opted in to update emails, off by default) is saved on your computer. So are your chats, attached images, flashcards, quizzes, Guide me sessions, progress and any AI API key you save.',
   },
   {
     heading: 'What we do not collect',
-    body: 'We do not store your password (Neon Auth handles sign-in). We do not collect browsing history or anything outside BioEZ. Local audio recorded for optional offline dictation stays on your computer and is deleted right after transcription.',
+    body: 'BioEZ itself does not store your password; the sign-in service (Neon Auth) handles it. We do not receive your chats, study data or API keys. We do not collect browsing history. Local audio recorded for optional offline dictation stays on your computer and is deleted right after transcription.',
+  },
+  {
+    heading: 'One account for BioEZ and ChemEZ',
+    body: 'BioEZ and ChemEZ are both part of LabEZ and share one sign-in service, so the same Google or email account works in both. Your BioEZ chats, study data and API keys are not shared with ChemEZ.',
   },
   {
     heading: 'Where your data goes',
-    body: 'Your account, profile, chats, compressed images, and encrypted keys are stored with Neon. If you sign in with Google, Google handles sign-in. If you sign in with Publik, Publik handles your Publik account and usage percentage. Your questions and up to 24 recent chat messages are sent to the AI provider you choose to generate answers.',
+    body: 'Google and email accounts are stored with Neon. If you sign in with Google, Google handles sign-in. If you sign in with Publik, Publik handles your Publik account and usage percentage. To generate answers, your question, attached images and up to 24 recent chat messages are sent to the AI provider you use. Making or grading flashcards, quizzes and Guide me lessons also sends the topic, your answers or parts of the chat you picked. To look up facts and structures, BioEZ sends names, identifiers or search terms to public science databases: PubChem, UniProt, the Protein Data Bank, NCBI and Crossref. BioEZ also contacts GitHub to check for updates. Each service handles what it receives under its own policy.',
   },
   {
     heading: 'Security',
-    body: 'BioEZ uses standard encryption. Saved API keys are encrypted with AES-256-GCM using a fresh random IV per key, and the encryption secret is stored only in server secrets, never in the database, source code, or application. Chats are encrypted in transit (HTTPS) and at rest, not end-to-end encrypted.',
+    body: 'Data sent over the internet uses HTTPS. Saved API keys are kept in a file that only your computer user account can read; the file is not encrypted. Chats and study data are saved unencrypted in the BioEZ data folder. Everyone who uses BioEZ under the same computer user account can see the same chats and study data, even with different BioEZ accounts. On a shared computer, use separate computer user accounts.',
   },
   {
     heading: 'How long we keep it & deletion',
-    body: 'We keep your data until you request deletion. You can download your local profile directly inside Account → Your data. To request a copy of your cloud chat history or request deletion of your account and data, use Request data or Request deletion of data (emails labez@duck.com). Approved deletions are removed from active tables immediately and from backups within 30 days.',
+    body: 'Data on your computer stays there until you delete it, and signing out does not delete it. You can delete chats, flashcards, quizzes and progress inside BioEZ (Guide me sessions cannot be deleted one by one yet), and download your profile and study data in Account → Your data. We cannot see, copy or delete what is on your computer. To get a copy of your sign-in account data, or to delete that account, email labez@duck.com or use the request buttons in Account. Deleting it also ends your access to ChemEZ with that account. We remove approved deletions from the sign-in service, and from backups within 30 days.',
   },
   {
     heading: 'Ages 13+ and your rights',
-    body: 'BioEZ is for users aged 13 and older. We block under-13 sign-ups and store nothing for them. You can view, download, edit, and delete your data at any time.',
+    body: 'BioEZ is for users aged 13 and older. If the birth year you enter shows you are under 13, BioEZ does not save a profile. Because sign-in comes before that question, a sign-in account may already exist; email labez@duck.com and we will delete it.',
   },
   {
     heading: 'Updates to this policy',
