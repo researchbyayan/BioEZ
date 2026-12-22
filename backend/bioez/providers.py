@@ -146,21 +146,42 @@ class Provider:
         base = self.config.get('endpoint','').rstrip('/')
         if not base:
             raise ProviderError('Set the gateway API base URL first.')
+        is_github = urlparse(base).hostname == 'models.github.ai'
         headers = {} if self.config.get('auth_mode')=='none' else {'Authorization':f'Bearer {self.key}'}
         try:
             async with httpx.AsyncClient(timeout=20,transport=self.transport) as client:
-                response=await client.get(base+'/models',headers=headers)
+                if is_github:
+                    response=await client.get('https://models.github.ai/catalog/models',headers=headers)
+                    if response.status_code==404:
+                        response=await client.get(base+'/models',headers=headers)
+                else:
+                    response=await client.get(base+'/models',headers=headers)
                 if response.status_code==404:
                     raise ProviderError('This gateway does not expose /models at this base URL. Check its version path or enter a configured model alias manually.')
                 if response.status_code>=400:
                     raise self.http_error(response.status_code)
-                data=response.json().get('data',[])
-                models=[{'id':m['id'],'label':m['id']} for m in data if isinstance(m,dict) and isinstance(m.get('id'),str) and 0<len(m['id'])<=150]
+                payload=response.json()
+                data=payload if (is_github and isinstance(payload,list)) else payload.get('data',[])
+                if not isinstance(data,list):
+                    data=[]
+                if is_github:
+                    models=[
+                        {
+                            'id':m['id'],
+                            'label':next((v.strip() for v in (m.get('name'),m.get('friendly_name'),m.get('label')) if isinstance(v,str) and v.strip()),m['id']),
+                        }
+                        for m in data if isinstance(m,dict) and isinstance(m.get('id'),str) and 0<len(m['id'])<=150
+                    ]
+                else:
+                    models=[{'id':m['id'],'label':m['id']} for m in data if isinstance(m,dict) and isinstance(m.get('id'),str) and 0<len(m['id'])<=150]
         except (httpx.HTTPError,ValueError,AttributeError,TypeError) as exc:
             raise ProviderError('Could not load gateway models. Check that the gateway is running, its base URL, and its authentication settings.') from exc
         if not models:
             raise ProviderError('The gateway returned no model aliases. Configure an upstream model in the gateway first.')
-        return sorted({m['id']:m for m in models}.values(),key=lambda m:m['id'])
+        deduped = {}
+        for m in models:
+            deduped.setdefault(m['id'], m)
+        return sorted(deduped.values(),key=lambda m:(m['label'].lower(),m['id']) if is_github else m['id'])
 
     async def models(self):
         if self.config['provider']=='compatible':
@@ -295,7 +316,11 @@ class Provider:
                         except json.JSONDecodeError as exc:
                             raise ProviderError('Provider returned malformed streaming data.') from exc
                         if 'error' in event or event.get('type') == 'error':
-                            raise ProviderError('Provider reported an error during generation. Check quota and model availability.')
+                            # Pass on the provider's own reason (quota, model, image support) when it gives one.
+                            detail = event.get('error')
+                            detail = detail.get('message') if isinstance(detail, dict) else detail if isinstance(detail, str) else ''
+                            detail = ' '.join(str(detail or '').split())[:300]
+                            raise ProviderError('Provider reported an error during generation'+(f': {detail}' if detail else '. Check quota and model availability.'))
                         if self.config['provider'] in ('openai','compatible','ollama'):
                             choices = event.get('choices',[])
                             if choices and choices[0].get('finish_reason') == 'length':

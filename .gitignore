@@ -23,3 +23,6 @@ release-benzene/
 
 # fast-anything profiling cache
 .fast/
+
+# Built browser-extension side panel (npm run build:extension)
+extension/panel/

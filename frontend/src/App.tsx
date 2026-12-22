@@ -183,6 +183,17 @@ export default function App(){
   const [toast,setToast]=useState<{text:string;undo?:()=>void}|null>(null);
   const drafts=useRef(new Map<string,UserContent>());
   const menuRef=useRef<HTMLElement>(null);
+  const [folders,setFolders]=useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem('bioez-folders')||'[]');return Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'&&!!x.trim()):[];}catch{return[];}});
+  const [chatFolders,setChatFolders]=useState<Record<string,string>>(()=>{try{const v=JSON.parse(localStorage.getItem('bioez-chat-folders')||'{}');return v&&typeof v==='object'?v:{};}catch{return{};}});
+  const [activeFolder,setActiveFolder]=useState('');
+  const [foldersOpen,setFoldersOpen]=useState(true);
+  const [folderDialogOpen,setFolderDialogOpen]=useState(false);
+  const [newFolderName,setNewFolderName]=useState('');
+  useEffect(()=>{try{localStorage.setItem('bioez-folders',JSON.stringify(folders));}catch{}},[folders]);
+  useEffect(()=>{try{localStorage.setItem('bioez-chat-folders',JSON.stringify(chatFolders));}catch{}},[chatFolders]);
+  const addFolder=(rawName:string)=>{const clean=rawName.trim().slice(0,32);if(!clean)return;if(!folders.includes(clean))setFolders(prev=>[...prev,clean]);setFoldersOpen(true);setNewFolderName('');setFolderDialogOpen(false);};
+  const removeFolder=(name:string)=>{setFolders(prev=>prev.filter(f=>f!==name));setChatFolders(prev=>{const next={...prev};for(const [k,v] of Object.entries(next))if(v===name)delete next[k];return next;});if(activeFolder===name)setActiveFolder('');};
+  const assignFolder=(chatId:string,folder:string)=>{setChatFolders(prev=>{const next={...prev};if(folder)next[chatId]=folder;else delete next[chatId];return next;});setChatMenu(null);};
   const [voiceState,setVoiceState]=useState<'idle'|'recording'|'transcribing'>('idle');
   const recorderRef=useRef<VoiceRecorder|null>(null);
   const toggleVoice=async()=>{
@@ -213,7 +224,7 @@ export default function App(){
     }
   };
   useEffect(()=>()=>{recorderRef.current?.cancel();},[]);
-  const visibleChats=conversations.filter(chat=>!!chat.archived===archived);
+  const visibleChats=conversations.filter(chat=>!!chat.archived===archived&&(!activeFolder||chatFolders[chat.id]===activeFolder));
   const refresh=useCallback(async()=>setConversations(await window.bioez.request('listConversations')),[]);
   useEffect(()=>{document.documentElement.dataset.theme='dark';applyDiagramPreferences();},[]);
   useEffect(()=>{void window.bioez?.appearance?.().then(state=>setReducedTransparency(state.reducedTransparency));},[]);
@@ -362,6 +373,9 @@ export default function App(){
   }
   async function open(id:string){const requested=++activity.current;try{const data=await window.bioez.request('getConversation',id);if(requested!==activity.current)return;const draft=drafts.current.get(id);cidRef.current=id;setCid(id);setArchived(!!conversations.find(chat=>chat.id===id)?.archived);restoreLatest.current=true;setMessages(run.current?.cid===id?run.current.messages:data.messages);setInput(draft?.text||'');setImages(draft?.images||[]);setEditing(null);setError('');setChatMenu(null);setSearchOpen(false);setSearch('');follows.current=false;}catch(e){setError(errorMessage(e));}}
   async function remove(id:string){setDeleting(null);try{await window.bioez.request('deleteConversation',id);if(cid===id)newChat();await refresh();}catch(e){setError(errorMessage(e));}}
+  // Answers asked from the browser extension are saved in the background; show them in the history list.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(()=>window.bioez.onHistoryChanged?.(()=>void refresh()),[]);
   function newChat(){setReplyTarget(null);activity.current++;setSearch('');setArchived(false);setSearchOpen(false);setEditing(null);setChatMenu(null);const draft=drafts.current.get('new');cidRef.current=null;setCid(null);setMessages([]);setError('');setInput(draft?.text||'');setImages(draft?.images||[]);composer.current?.focus();}
   async function pickImage(){
     if(images.length>=4){setError('You can attach up to four images.');return;}
@@ -437,11 +451,29 @@ export default function App(){
         <button className="navigation-action" aria-label="Search all chats" title="Search messages and structures · ⌘/Ctrl K" onClick={()=>setSearchOpen(true)}><i className="fas fa-search" aria-hidden="true"/><span>Search chats</span><kbd>⌘ K</kbd></button>
         <button className="navigation-action" aria-pressed={library} onClick={()=>setLibrary(!library)} title="Browse saved biology diagrams"><i className="fas fa-atom" aria-hidden="true"/><span>Structure library</span></button>
         <button className="navigation-action" aria-pressed={diagrams} onClick={()=>setDiagrams(true)} title="Explore 3D cells, the human body and labelled sections"><i className="fas fa-cubes" aria-hidden="true"/><span>Diagram library</span></button>
+        <div className="sidebar-folders" aria-label="Folders">
+          <div className="sidebar-folders-head">
+            <button type="button" className="sidebar-folders-toggle" aria-expanded={foldersOpen} onClick={()=>setFoldersOpen(v=>!v)}>
+              <span>Folders</span>
+              <i className={'fas '+(foldersOpen?'fa-chevron-down':'fa-chevron-right')} aria-hidden="true"/>
+            </button>
+            <button type="button" className="sidebar-folders-add" aria-label="New folder" title="New folder" onClick={()=>setFolderDialogOpen(true)}>
+              <i className="fas fa-plus" aria-hidden="true"/>
+            </button>
+          </div>
+          {foldersOpen&&folders.map(folder=><div key={folder} className={'sidebar-folder-row'+(activeFolder===folder?' selected':'')}>
+            <button type="button" className="sidebar-folder-btn" onClick={()=>setActiveFolder(activeFolder===folder?'':folder)}>
+              <i className={activeFolder===folder?'fas fa-folder-open':'far fa-folder'} aria-hidden="true"/>
+              <span>{folder}</span>
+            </button>
+            <button type="button" className="sidebar-folder-del" aria-label={`Remove folder ${folder}`} onClick={()=>removeFolder(folder)}>×</button>
+          </div>)}
+        </div>
         <nav aria-label="Conversation history" className="history">
           {visibleChats.map((conversation,index)=><Fragment key={conversation.id}>{(index===0||historyGroup(visibleChats[index-1])!==historyGroup(conversation))&&<h2>{historyGroup(conversation)}</h2>}<div className={'history-item '+(cid===conversation.id?'selected':'')}>
             <button onClick={()=>void open(conversation.id)} title={conversation.title}><span>{conversation.pinned&&<i className="fas fa-thumbtack" aria-label="Pinned"/>}{busy&&conversation.id===runCid&&<span className="running-dot" role="status" aria-label="Answer in progress"/>}{conversation.title}</span></button>
             <button className="chat-menu-trigger" aria-label={`Actions for ${conversation.title}`} aria-expanded={chatMenu===conversation.id} onClick={event=>openChatMenu(conversation.id,event.currentTarget)}><i className="fas fa-ellipsis-h" aria-hidden="true"/></button>
-            {chatMenu===conversation.id&&createPortal(<div ref={chatMenuRef} className="chat-menu floating" style={chatMenuPlace} role="menu" aria-label="Chat actions"><button role="menuitem" onClick={()=>{setRenaming(conversation);setRenameTitle(conversation.title);setChatMenu(null);}}><i className="fas fa-pen" aria-hidden="true"/>Rename</button><button role="menuitem" onClick={()=>void updateChat(conversation,conversation.title,!conversation.pinned)}><i className="fas fa-thumbtack" aria-hidden="true"/>{conversation.pinned?'Unpin':'Pin'}</button><button role="menuitem" disabled={busy} onClick={()=>void archiveChat(conversation)}><i className={'fas '+(conversation.archived?'fa-undo':'fa-archive')} aria-hidden="true"/>{conversation.archived?'Restore':'Archive'}</button><button role="menuitem" className="danger-action" aria-label={`Delete ${conversation.title}`} disabled={busy} onClick={()=>setDeleting(conversation)}><i className="fas fa-trash-alt" aria-hidden="true"/>Delete</button></div>,document.querySelector('.app-shell')||document.body)}
+            {chatMenu===conversation.id&&createPortal(<div ref={chatMenuRef} className="chat-menu floating" style={chatMenuPlace} role="menu" aria-label="Chat actions"><button role="menuitem" onClick={()=>{setRenaming(conversation);setRenameTitle(conversation.title);setChatMenu(null);}}><i className="fas fa-pen" aria-hidden="true"/>Rename</button><button role="menuitem" onClick={()=>void updateChat(conversation,conversation.title,!conversation.pinned)}><i className="fas fa-thumbtack" aria-hidden="true"/>{conversation.pinned?'Unpin':'Pin'}</button><button role="menuitem" disabled={busy} onClick={()=>void archiveChat(conversation)}><i className={'fas '+(conversation.archived?'fa-undo':'fa-archive')} aria-hidden="true"/>{conversation.archived?'Restore':'Archive'}</button>{folders.length>0&&<div className="chat-menu-folders" role="group" aria-label="Move to folder">{folders.map(f=><button key={f} role="menuitem" onClick={()=>assignFolder(conversation.id,chatFolders[conversation.id]===f?'':f)}><i className={chatFolders[conversation.id]===f?'fas fa-folder-open':'far fa-folder'} aria-hidden="true"/>{chatFolders[conversation.id]===f?`Remove from ${f}`:`Move to ${f}`}</button>)}</div>}<button role="menuitem" className="danger-action" aria-label={`Delete ${conversation.title}`} disabled={busy} onClick={()=>setDeleting(conversation)}><i className="fas fa-trash-alt" aria-hidden="true"/>Delete</button></div>,document.querySelector('.app-shell')||document.body)}
           </div></Fragment>)}
           {conversations.length===0&&<p className="history-empty">Your conversations will appear here.</p>}
           {conversations.length>0&&visibleChats.length===0&&<p className="history-empty">{search?'No matching chats.':archived?'No archived chats.':'No recent chats. Check Archived chats below.'}</p>}
@@ -536,6 +568,7 @@ export default function App(){
         </div>
       </div></Dialog>}
       {settings&&<Suspense fallback={null}><Settings level={level||'undergraduate'} onLevel={chooseLevel} initial={config} onClose={()=>setSettings(false)} onSave={setConfig}/></Suspense>}
+      {folderDialogOpen&&<Dialog title="New folder" onClose={()=>{setFolderDialogOpen(false);setNewFolderName('');}}><form className="rename-form" onSubmit={event=>{event.preventDefault();addFolder(newFolderName);}}><input autoFocus aria-label="Folder name" maxLength={32} placeholder="e.g. Cell Biology, Genetics, Exam Prep" value={newFolderName} onChange={event=>setNewFolderName(event.target.value)}/><div><button type="button" onClick={()=>{setFolderDialogOpen(false);setNewFolderName('');}}>Cancel</button><button type="submit" disabled={!newFolderName.trim()}>Create</button></div></form></Dialog>}
       {renaming&&<Dialog title="Rename conversation" onClose={()=>setRenaming(null)}><form className="rename-form" onSubmit={event=>{event.preventDefault();void updateChat(renaming,renameTitle.trim());}}><input autoFocus aria-label="Conversation name" maxLength={80} value={renameTitle} onChange={event=>setRenameTitle(event.target.value)}/><div><button type="button" onClick={()=>setRenaming(null)}>Cancel</button><button type="submit" disabled={!renameTitle.trim()}>Save</button></div></form></Dialog>}
       {deleting&&<Dialog title="Delete chat?" className="confirm-dialog" onClose={()=>setDeleting(null)}><p className="confirm-text">“{deleting.title}” and its saved diagrams will be removed from this Mac. This can’t be undone.</p><div className="confirm-actions"><button type="button" autoFocus onClick={()=>setDeleting(null)}>Cancel</button><button type="button" className="danger" onClick={()=>void remove(deleting.id)}>Delete</button></div></Dialog>}
       {searchOpen&&<Dialog title="Search chats" className="search-dialog" onClose={()=>{setSearchOpen(false);setSearch('');}}><label className="search-field"><i className="fas fa-search" aria-hidden="true"/><input autoFocus aria-label="Search messages and structures" maxLength={200} placeholder="Find explanations, molecules, or SMILES…" value={search} onChange={event=>setSearch(event.target.value)}/></label><p className="muted">Search includes messages, structures and archived conversations.</p><div className="search-results" aria-busy={searching}>{searchError?<p role="alert">{searchError}</p>:searching?<p role="status">Searching…</p>:search.trim()&&results.length===0?<p>No matching messages.</p>:(search.trim()?results:conversations.slice(0,12)).map(chat=><button key={chat.id} disabled={busy} onClick={()=>void open(chat.id)}><i className={'fas '+(chat.archived?'fa-archive':'fa-comment-alt')} aria-hidden="true"/><span><strong>{chat.title}</strong><small>{chat.snippet||new Date(chat.updated).toLocaleDateString()}</small></span>{chat.archived&&<em>Archived</em>}</button>)}</div></Dialog>}

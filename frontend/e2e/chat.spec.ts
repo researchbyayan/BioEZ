@@ -320,7 +320,7 @@ test('setup needs only a service and key, then starts chat',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.getByRole('button',{name:/Model settings/}).click();
   await expect(page.getByRole('heading',{name:'Model & API'})).toBeVisible();
-  await expect(page.getByRole('radio')).toHaveCount(7);
+  await expect(page.getByRole('radio')).toHaveCount(8);
   await page.getByRole('radio',{name:/Google Gemini/}).click();
   await expect(page.getByLabel('API base URL')).toHaveCount(0);
   await page.getByLabel('API key',{exact:true}).fill('test-key-12345');

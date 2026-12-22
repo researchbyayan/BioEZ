@@ -1,6 +1,6 @@
 export type ProviderName = 'openai' | 'anthropic' | 'gemini' | 'compatible' | 'ollama';
 export interface Config {provider:ProviderName;model:string;endpoint:string;api_key?:string;auth_mode?:'api_key'|'none';fallbacks?:string[]}
-export interface ConfigState {vision_config?:Config|null;vision_has_key?:boolean;config:Config|null;has_key:boolean;warning:string;ready?:boolean;image_support?:'supported'|'unsupported'|'unknown';saved_keys?:Partial<Record<string,boolean>>}
+export interface ConfigState {vision_config?:Config|null;vision_has_key?:boolean;config:Config|null;has_key:boolean;warning:string;ready?:boolean;image_support?:'supported'|'unsupported'|'unknown';saved_keys?:Partial<Record<string,boolean>>;vision_saved_keys?:Partial<Record<string,boolean>>}
 export interface Molecule {properties?:[string,string][];source?:{label:string;url:string};interpreted?:string;smiles:string;label:string;formula?:string;iupac_name?:string;name_source?:'local'|'model'|'unavailable';svg:string;svg_changes?:string;atom_charges?:number[];encoding?:{available:boolean;shape?:number[];warning?:string;alphabet?:Record<string,number>;one_hot_indices?:number[]}}
 export type Block = {id:string;references?:{title:string;url?:string;provenance:string}[]} & (
   | {type:'markdown';text:string}
@@ -76,6 +76,9 @@ export interface Bridge {
   getProfile?():Promise<UserProfile|null>;
   saveProfile?(profile:UserProfile):Promise<{ok:boolean;blocked?:boolean;message?:string}>;
   publikPlan?():Promise<{choice:'publik'|'own_key'|null}>;
+  publikStatus?():Promise<{base_url:string;choice:'publik'|'own_key'|null;signed_in:boolean;used_percent:number|null;plan:string|null}>;
+  publikUse?(use:boolean):Promise<ConfigState>;
+  onHistoryChanged?(listener:()=>void):()=>void;
   pickImage():Promise<ImageAttachment|null>;
   request(command:'loadModels',payload:{credential_slot?:'chat'|'vision';api_key?:string;provider?:'gemini'|'ollama'|'compatible'|'openai'|'anthropic';endpoint?:string;auth_mode?:'api_key'|'none'}):Promise<{models:{id:string;label:string;free_tier?:boolean}[]}>;
   request(command:'getConfig'):Promise<ConfigState>;

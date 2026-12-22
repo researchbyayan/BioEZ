@@ -91,6 +91,62 @@ async function callBackend(method, route, body, signal) {
 function trusted(event) {
   if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw new Error('Untrusted IPC sender.');
 }
+// Browser extension questions are answered here in the background: the BioEZ window does not move or change,
+// and the extension's side panel shows the answer as it streams. The chat is saved in BioEZ's history too.
+const captureChats=new Map(); // extension question id -> BioEZ conversation id
+const extensionRequests=new Map();
+async function answerForExtension({id,image,page,instruction,followUp}) {
+  const report=(value)=>captureBridge.report(id,value);
+  const conversation=followUp?captureChats.get(followUp.after)??null:null;
+  if(followUp&&!conversation)return report({status:'error',blocks:[],error:'That chat is no longer open in BioEZ. Solve the page again.'});
+  const where=page?.title?` The page is titled "${page.title}".`:'';
+  const text=followUp?followUp.text:(instruction?.trim()||'You are a patient biology tutor. This screenshot shows a page with biology questions. Find each question on it, answer it, and explain why that answer is right (and, for multiple choice, why the other options are wrong) in plain language. Name the key biological idea each question tests, and use a diagram only where it makes the explanation clearer.')+where;
+  const state={status:'thinking',message:'Reading the page…',draft:'',blocks:[],follow_ups:[]};
+  report(state);
+  try{
+    await backendReady;
+    // A new question replaces one still running, so a slow answer never blocks the next.
+    for(const [other,controller] of extensionRequests)if(other!==id)controller.abort();
+    const controller=new AbortController();extensionRequests.set(id,controller);
+    const body={text,images:image?[{name:image.name,mime:image.mime,data:image.data}]:[],conversation_id:conversation,response_style:'balanced',level:'undergraduate',command:null};
+    let response;
+    for(let attempt=0;;attempt++){
+      try{response=await callBackend('POST','/chat',body,controller.signal);break;}
+      catch(error){
+        // The stopped answer takes a moment to let go; wait for it rather than failing.
+        if(controller.signal.aborted||attempt>=20||!/already being generated/.test(String(error?.message)))throw error;
+        if(attempt===0){state.message='Finishing the earlier answer first…';report({...state});}
+        await new Promise(r=>setTimeout(r,500));
+      }
+    }
+    let buffer='';const decoder=new TextDecoder();
+    const handle=(event)=>{
+      if(event.type==='start'&&event.conversation_id)captureChats.set(id,event.conversation_id);
+      else if(event.type==='status')state.message=event.message||state.message;
+      else if(event.type==='draft'&&event.text)state.draft=event.text;
+      else if(event.type==='block'&&event.block){state.blocks=[...state.blocks,event.block];state.draft='';}
+      else if(event.type==='done'&&event.follow_ups)state.follow_ups=event.follow_ups.slice(0,3);
+      else if(event.type==='error')throw new Error(event.message||'BioEZ could not answer.');
+      report({...state});
+    };
+    for await (const chunk of response.body){
+      buffer+=decoder.decode(chunk,{stream:true});
+      if(buffer.length>16_000_000)throw new Error('The answer was too large to show.');
+      let newline;
+      while((newline=buffer.indexOf('\n'))!==-1){const line=buffer.slice(0,newline);buffer=buffer.slice(newline+1);if(line.trim())handle(JSON.parse(line));}
+    }
+    if(captureChats.has(id)&&conversation)captureChats.set(id,conversation);
+    const failed=state.blocks.length===0||state.blocks.every(block=>block.type==='error');
+    report({...state,status:failed?'error':'done',error:failed?(state.blocks.map(b=>b.text).filter(Boolean).join(' ')||'BioEZ could not answer.'):undefined});
+    if(window&&!window.isDestroyed())window.webContents.send('bioez:history-changed');
+  }catch(error){
+    const stopped=extensionRequests.get(id)?.signal.aborted;
+    report({...state,status:'error',error:stopped?'Stopped.':error instanceof Error?error.message:String(error)});
+  }finally{extensionRequests.delete(id);}
+}
+const captureBridge=require('./capture-bridge.cjs').createCaptureBridge({app,nativeImage,dialog,getWindow:()=>window&&!window.isDestroyed()?window:null,
+  deliver:(capture)=>{void answerForExtension(capture);},
+  cancel:(id)=>extensionRequests.get(id)?.abort()});
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
   const [method, route] = resolveRoute(command,payload);
@@ -206,6 +262,23 @@ ipcMain.handle('bioez:publik-plan', async (event) => {
   trusted(event);
   const {choice}=await publik.offerPlan(publikUI);
   return {choice};
+});
+// The publik card in Model & API: usage as a percentage only (never money), and the user's choice.
+ipcMain.handle('bioez:publik-status', async (event) => {
+  trusted(event);
+  const c=publik.readCredential();
+  const status={base_url:c?.base_url||publik.DEFAULT_BASE_URL,choice:c?.choice??null,signed_in:!!c?.key,used_percent:null,plan:null};
+  if(!c?.key)return status;
+  try{const {wallet}=await publik.readWallet(c.key);if(wallet){status.used_percent=typeof wallet.used_percent==='number'?wallet.used_percent:typeof wallet.prepaid_remaining_percent==='number'?100-wallet.prepaid_remaining_percent:null;status.plan=wallet.plan?.label??null;}}catch{}
+  return status;
+});
+// Stop using publik keeps the install key; the stored choice stops the start-up step reconnecting it.
+ipcMain.handle('bioez:publik-use', async (event, use) => {
+  trusted(event);
+  publik.setChoice(use?'publik':'own_key');
+  if(use){const provider=publik.resolveProvider(null);if(provider.kind==='publik')await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:publik.MODELS.balanced,api_key:provider.apiKey});}
+  else await callBackend('DELETE','/credentials');
+  return (await callBackend('GET','/config')).json();
 });
 ipcMain.handle('bioez:window', (event, action) => {
   trusted(event);
@@ -599,6 +672,7 @@ else {
     }
     gate.then(()=>{if(window&&!window.isDestroyed())loadApp();});
     updater.start();
+    captureBridge.start();
     appTray = createAppTray({
       Tray, Menu, nativeImage, root,
       onShow: () => focusApp('show'),
