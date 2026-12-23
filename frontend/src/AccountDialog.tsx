@@ -100,7 +100,7 @@ export function AccountDialog({
       </button>
       <button type="button" className="account-action-btn" disabled={busy} onClick={onSwitchMethod}>
         <i className="fas fa-exchange-alt account-action-icon" aria-hidden="true"/>
-        <span>Switch accounts</span>
+        <span>Switch Accounts</span>
         <i className="fas fa-chevron-right account-action-chevron" aria-hidden="true"/>
       </button>
     </div>
@@ -114,12 +114,12 @@ export function AccountDialog({
       </button>
       <button type="button" className="account-action-btn" disabled={busy} onClick={()=>openDataEmail('export')}>
         <i className="fas fa-envelope account-action-icon" aria-hidden="true"/>
-        <span>Request data</span>
+        <span>Request Data</span>
         <i className="fas fa-chevron-right account-action-chevron" aria-hidden="true"/>
       </button>
       <button type="button" className="account-action-btn account-action-danger" disabled={busy} onClick={()=>openDataEmail('delete')}>
         <i className="fas fa-trash-alt account-action-icon" aria-hidden="true"/>
-        <span>Request deletion of data</span>
+        <span>Request Deletion of Data</span>
         <i className="fas fa-chevron-right account-action-chevron" aria-hidden="true"/>
       </button>
     </div>
@@ -143,7 +143,7 @@ export function AccountDialog({
     <div className="account-actions account-actions-footer">
       <button type="button" className="account-action-btn" disabled={busy} onClick={onSignOut}>
         <i className="fas fa-sign-out-alt account-action-icon" aria-hidden="true"/>
-        <span>Log out</span>
+        <span>Log Out</span>
       </button>
     </div>
   </Dialog>;

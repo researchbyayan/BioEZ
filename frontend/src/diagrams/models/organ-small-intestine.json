@@ -4,7 +4,7 @@
  "parts": [
   {
    "id": "papilla-of-santorini",
-   "label": "Papilla of santorini",
+   "label": "Papilla of Santorini",
    "info": ""
   },
   {
@@ -14,7 +14,7 @@
   },
   {
    "id": "duodenum-superior",
-   "label": "Duodenum superior",
+   "label": "Superior part of duodenum",
    "info": ""
   },
   {
@@ -24,17 +24,17 @@
   },
   {
    "id": "duodenum-horizontal",
-   "label": "Duodenum horizontal",
+   "label": "Horizontal part of duodenum",
    "info": ""
   },
   {
    "id": "duodenum-descending",
-   "label": "Duodenum descending",
+   "label": "Descending part of duodenum",
    "info": ""
   },
   {
    "id": "duodenum-ascending",
-   "label": "Duodenum ascending",
+   "label": "Ascending part of duodenum",
    "info": ""
   },
   {
@@ -49,7 +49,7 @@
   },
   {
    "id": "ileum-terminal",
-   "label": "Ileum terminal",
+   "label": "Terminal ileum",
    "info": ""
   }
  ]

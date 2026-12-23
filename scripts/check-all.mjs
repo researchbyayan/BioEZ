@@ -141,7 +141,7 @@ function stripComments(source) {
   return out;
 }
 
-// 3. Em-dash check on user-facing files in frontend/src/*.{ts,tsx} and electron/google-auth.cjs
+// 3. Em-dash check on user-facing files in every file that can put words on the screen
 function checkEmDashes() {
   const uiDir = path.join(root, 'frontend/src');
   const targets = [];
@@ -161,10 +161,9 @@ function checkEmDashes() {
     }
   }
 
-  const googleAuth = 'electron/google-auth.cjs';
-  if (fs.existsSync(path.join(root, googleAuth))) {
-    targets.push(googleAuth);
-  }
+  // Everything else that can put words on the screen: the desktop shell, the backend and the diagrams.
+  const words = /^(?:electron\/.*\.cjs|backend\/bioez\/.*\.py|shared\/.*\.json|frontend\/index\.html|frontend\/src\/[^/]+\.css|frontend\/src\/diagrams\/.*\.(?:svg|json)|README\.md|docs\/.*\.md)$/;
+  targets.push(...gitLsFiles().filter(rel => words.test(rel) && fs.existsSync(path.join(root, rel))));
 
   targets.sort();
 

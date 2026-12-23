@@ -944,7 +944,7 @@ def render_block(block):
         result.update(molecule_result(block))
     elif block.type == 'reaction':
         # Models sometimes spell absent annotations as strings instead of omitting them.
-        absent={'none','null','n/a','not applicable','no reagents','no conditions','-','—'}
+        absent={'none','null','n/a','not applicable','no reagents','no conditions','-','\u2014'}
         block=block.model_copy(update={field:'' if getattr(block,field).strip().casefold() in absent else getattr(block,field) for field in ('reagents','conditions')})
         result.update(block.model_dump())
         if len(block.reactants)==len(block.products)==1:

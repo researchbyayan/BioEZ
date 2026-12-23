@@ -1,3 +1,4 @@
+import { GROUP_ORDER } from './diagramCatalog';
 import catalog from '../../shared/diagrams.json';
 
 export interface QuizPart {
@@ -166,23 +167,6 @@ const PROPER_PREFIXES = [
   '80s ',
 ];
 
-const GROUP_ORDER = [
-  'Whole body',
-  'Skeleton and muscles',
-  'Nervous system and senses',
-  'Circulatory system',
-  'Respiratory system',
-  'Digestive system',
-  'Urinary system',
-  'Immune and lymphatic system',
-  'Reproductive system',
-  'Skin',
-  'Roots',
-  'Stems',
-  'Leaves',
-  'Flowers and seeds',
-  'Cells',
-];
 
 function slug(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

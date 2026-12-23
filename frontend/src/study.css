@@ -752,3 +752,13 @@
     background: #16111c;
   }
 }
+
+.study-toolbar[hidden] { display:none!important; }
+.study-review-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.study-review-header h2 { margin:0; font-size:18px; font-weight:600; letter-spacing:-.2px; }
+:root .app-shell .utility-dialog .study-create { display:flex; align-items:center; gap:8px; height:34px; padding:0 15px!important; border-radius:10px; font-size:12.5px; color:#fff; background:#7c3aed99!important; border:0; }
+:root .app-shell .utility-dialog .study-create:hover { background:#7c3aedcc!important; }
+:root .app-shell .utility-dialog .study-create.quiet { background:#ffffff0d!important; }
+.dq-card .diagram-thumb { margin:2px 0 4px; }
+
+.practice-tabs { align-self:center; margin:0 auto 12px; }

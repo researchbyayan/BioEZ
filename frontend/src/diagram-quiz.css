@@ -618,3 +618,5 @@
   gap: 9px;
   flex-wrap: wrap;
 }
+
+.quiz-mode .region-bracket { display: none; }

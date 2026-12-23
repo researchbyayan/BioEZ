@@ -16,6 +16,8 @@ import {
   type QuizRoundSummary,
   type QuizTarget,
 } from './diagramQuizCore';
+import { DiagramThumb } from './DiagramThumb';
+import { ORGANISMS, shortTitle, viewName } from './diagramCatalog';
 import './diagram-quiz.css';
 
 export type DiagramQuizRequestFn = <T = unknown>(command: string, payload?: unknown) => Promise<T>;
@@ -27,8 +29,7 @@ export interface DiagramQuizProps {
   onComplete?: (summary: QuizRoundSummary, saved?: DiagramQuizResultRecord | null) => void;
 }
 
-const FEATURED_IDS = new Set(['human-skeleton', 'ls-heart', 'animal-cell', 'human-body']);
-const ORGANISMS = ['All', 'Human', 'Plants', 'Bacteria'] as const;
+const CATEGORIES = ['All', ...ORGANISMS] as const;
 const ROUND_SIZES = [5, 8, 12] as const;
 
 interface FeedbackBanner {
@@ -59,8 +60,7 @@ export function DiagramQuiz({
 
   // Picker filter state
   const [query, setQuery] = useState(initialTopic || '');
-  const [kindFilter, setKindFilter] = useState<'all' | 'model' | 'section'>('all');
-  const [organism, setOrganism] = useState<(typeof ORGANISMS)[number]>('All');
+  const [organism, setOrganism] = useState<(typeof CATEGORIES)[number]>('All');
   const [roundSize, setRoundSize] = useState<number>(DEFAULT_ROUND_SIZE);
 
   // Active quiz state
@@ -308,8 +308,8 @@ export function DiagramQuiz({
   }, [diagram, questions, startDiagram, summary]);
 
   const filteredDiagrams = useMemo(
-    () => filterDiagrams(allDiagrams, { query, kind: kindFilter, organism }),
-    [allDiagrams, kindFilter, organism, query]
+    () => filterDiagrams(allDiagrams, { query, organism }),
+    [allDiagrams, organism, query]
   );
 
   const groupedDiagrams = useMemo(
@@ -323,10 +323,9 @@ export function DiagramQuiz({
       <div className="dq-root">
         <div className="dq-header">
           <div className="dq-title-block">
-            <span className="eyebrow">CLICK THE STRUCTURE</span>
             <h2>Diagram Quiz</h2>
             <p className="dq-subtitle">
-              Test your anatomy &amp; biology recall on interactive 3D models and 2D sections. Labels stay hidden while quizzing.
+              Choose a diagram, then click each part BioEZ names. Labels stay hidden while you play.
             </p>
           </div>
         </div>
@@ -338,34 +337,15 @@ export function DiagramQuiz({
               className="dq-search"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Search diagrams (e.g. skeleton, heart, cell, leaf…)"
+              placeholder="Search diagrams, such as skeleton, virus or leaf"
               aria-label="Search quizzable diagrams"
             />
-            <div className="dq-pills" role="group" aria-label="Diagram dimension">
-              {(
-                [
-                  ['all', 'All'],
-                  ['model', '3D'],
-                  ['section', '2D'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="dq-pill"
-                  aria-pressed={kindFilter === value}
-                  onClick={() => setKindFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="dq-filter-row">
             {!query.trim() && (
               <div className="dq-pills" role="tablist" aria-label="Organism">
-                {ORGANISMS.map(org => {
+                {CATEGORIES.map(org => {
                   const count =
                     org === 'All'
                       ? allDiagrams.length
@@ -415,18 +395,12 @@ export function DiagramQuiz({
                   <button
                     key={item.id}
                     type="button"
-                    className={`dq-card${FEATURED_IDS.has(item.id) ? ' featured' : ''}`}
+                    className={`dq-card`}
                     onClick={() => startDiagram(item)}
                   >
-                    <div className="dq-card-top">
-                      <span className="dq-kind-badge">
-                        {item.kind === 'model' ? '3D' : item.section || '2D'}
-                      </span>
-                      <span className="dq-part-count">
-                        {targetCounts.get(item.id) ?? item.parts.length} structures
-                      </span>
-                    </div>
-                    <span className="dq-card-title">{item.title}</span>
+                    <DiagramThumb entry={item} />
+                    <span className="dq-card-title">{shortTitle(item.title)}</span>
+                    <small className="dq-card-kind">{viewName(item)} · {targetCounts.get(item.id) ?? item.parts.length} parts</small>
                   </button>
                 ))}
               </div>
@@ -455,13 +429,13 @@ export function DiagramQuiz({
               setSummary(null);
             }}
           >
-            <i className="fas fa-arrow-left" aria-hidden="true" /> All diagrams
+            <i className="fas fa-arrow-left" aria-hidden="true" /> All Diagrams
           </button>
           <div className="dq-diagram-meta">
             <span className="dq-kind-badge">
-              {diagram.kind === 'model' ? '3D' : diagram.section || '2D'}
+              {viewName(diagram)}
             </span>
-            <strong>{diagram.title}</strong>
+            <strong>{shortTitle(diagram.title)}</strong>
           </div>
         </div>
 
@@ -533,7 +507,7 @@ export function DiagramQuiz({
               className="dq-primary-btn"
               onClick={() => startDiagram(diagram)}
             >
-              <i className="fas fa-redo" aria-hidden="true" /> Retry diagram
+              <i className="fas fa-redo" aria-hidden="true" /> Retry Diagram
             </button>
             {missedCount > 0 && (
               <button
@@ -550,7 +524,7 @@ export function DiagramQuiz({
                 className="dq-ghost-btn"
                 onClick={() => void persistSummary(summary)}
               >
-                Retry save
+                Retry Save
               </button>
             )}
             <button
@@ -561,7 +535,7 @@ export function DiagramQuiz({
                 setSummary(null);
               }}
             >
-              Choose another diagram
+              Choose Another Diagram
             </button>
           </div>
         </div>
@@ -591,14 +565,14 @@ export function DiagramQuiz({
 
         <div className="dq-diagram-meta">
           <span className="dq-kind-badge">
-            {diagram.kind === 'model' ? '3D' : diagram.section || '2D'}
+            {viewName(diagram)}
           </span>
-          <strong>{diagram.title}</strong>
+          <strong>{shortTitle(diagram.title)}</strong>
         </div>
 
         <div className="dq-stats">
           <span className="dq-stat-chip">
-            Question {index + 1} / {questions.length}
+            Question {index + 1} of {questions.length}
           </span>
           <span className="dq-stat-chip">
             Score {correctSoFar}/{outcomes.length}
@@ -622,7 +596,7 @@ export function DiagramQuiz({
         >
           <div className="dq-prompt-main">
             <span className="eyebrow">
-              FIND THIS STRUCTURE
+              {MAX_MISSES_BEFORE_REVEAL - misses} {MAX_MISSES_BEFORE_REVEAL - misses === 1 ? 'Try' : 'Tries'} Left
               <span className="dq-tries" title="Tries remaining before reveal">
                 {Array.from({ length: MAX_MISSES_BEFORE_REVEAL }).map((_, i) => (
                   <span
@@ -661,18 +635,10 @@ export function DiagramQuiz({
               </button>
             ) : (
               <button type="button" className="dq-primary-btn" onClick={() => advance()}>
-                {index + 1 >= questions.length ? 'Finish round' : 'Next'}{' '}
+                {index + 1 >= questions.length ? 'Finish Round' : 'Next'}{' '}
                 <i className="fas fa-arrow-right" aria-hidden="true" />
               </button>
             )}
-            <button
-              type="button"
-              className="dq-ghost-btn"
-              onClick={() => startDiagram(diagram)}
-              title="Restart this diagram quiz"
-            >
-              <i className="fas fa-redo" aria-hidden="true" /> Retry
-            </button>
           </div>
         </div>
       )}

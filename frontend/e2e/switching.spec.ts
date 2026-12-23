@@ -17,7 +17,6 @@ async function mockChats(page:Page){
         if(command==='getConfig')return {config:{provider:'openai',model:'m',endpoint:''},has_key:true,ready:true,warning:''};
         if(command==='listConversations')return Array.from(chats.values()).map(({messages,...chat})=>chat).sort((a,b)=>b.updated.localeCompare(a.updated));
         if(command==='getConversation')return {messages:structuredClone(chats.get(payload as string)?.messages||[])};
-        if(command==='listDiagrams')return [];
         if(command==='searchConversations')return [];
         return {ok:true};
       },
@@ -73,7 +72,7 @@ test('a new conversation opened mid-answer stays empty and the answer lands in i
   await history(page).getByTitle('Benzene resonance',{exact:true}).click();
   await ask(page,'And toluene?');
   await expect(page.getByText('First part of the answer.')).toBeVisible();
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await expect(page.locator('.message')).toHaveCount(0);
   await expect(page.getByText('Checking biology…')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Stop',exact:false})).toHaveCount(0);
@@ -88,7 +87,7 @@ test('a new chat started mid-answer then left shows nothing of the running answe
   await mockChats(page);await page.goto('/');
   await ask(page,'What is an ester?');
   await expect(page.getByText('First part of the answer.')).toBeVisible();
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await expect(page.getByText('First part of the answer.')).toHaveCount(0);
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await finish(page);
@@ -97,13 +96,19 @@ test('a new chat started mid-answer then left shows nothing of the running answe
   await expect(history(page).getByRole('button')).toContainText(['What is an ester?']);
 });
 
-test('composer collapses to a slim bar, preserves a draft and still sends with Enter',async({page})=>{
+test('composer stays open on the home page, collapses in a chat, preserves a draft and still sends with Enter',async({page})=>{
   await mockChats(page);await page.goto('/');
   await expect(page.locator('.hero-word')).toHaveCSS('font-style','italic');
   await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
   await page.getByRole('heading',{name:'Biology, clearer.'}).click();
   await page.mouse.move(5,5);
   const form=page.locator('form.composer');
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('button',{name:'Chat tools'})).toBeVisible();
+  await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
+  await page.locator('.message').first().click();
+  await page.mouse.move(5,5);
   await expect.poll(async()=>await form.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(58);
   await expect(page.getByRole('textbox',{name:'Biology question'})).toHaveValue('Draw ethanol');
   await expect(page.getByRole('button',{name:'Chat tools'})).toBeHidden();
@@ -146,15 +151,15 @@ test('native fullscreen preference persists and controls the window expand actio
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {windowActions:string[]}).windowActions.includes('toggle-maximize'))).toBe(true);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByRole('switch',{name:'Windowed maximize',exact:true}).click();
-  await expect(page.getByRole('switch',{name:'Windowed maximize',exact:true})).toHaveAttribute('aria-checked','false');
+  await page.getByRole('switch',{name:'Windowed Maximize',exact:true}).click();
+  await expect(page.getByRole('switch',{name:'Windowed Maximize',exact:true})).toHaveAttribute('aria-checked','false');
   await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   await page.getByRole('button',{name:'Maximize or restore window'}).click();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {windowActions:string[]}).windowActions.includes('toggle-fullscreen'))).toBe(true);
   await page.reload();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await expect(page.getByRole('switch',{name:'Windowed maximize',exact:true})).toHaveAttribute('aria-checked','false');
+  await expect(page.getByRole('switch',{name:'Windowed Maximize',exact:true})).toHaveAttribute('aria-checked','false');
 });
 
 
@@ -163,19 +168,19 @@ test('floating composer and tools are explicit and preserve default docked mode'
   await expect(page.locator('.composer-area')).not.toHaveClass(/composer-floating/);
   await page.locator('.composer-area').hover();
   await page.getByRole('button',{name:'Chat tools',exact:true}).click();
-  await expect(page.getByRole('menuitem',{name:/Add image/})).toBeVisible();
-  await expect(page.getByRole('menu',{name:'Chat tools'}).getByRole('menuitem').last()).toContainText('Add image');
+  await expect(page.getByRole('menuitem',{name:/Add Image/})).toBeVisible();
+  await expect(page.getByRole('menu',{name:'Chat tools'}).getByRole('menuitem',{name:/Add Image/})).toBeVisible();
   await page.screenshot({path:test.info().outputPath('chat-tools-menu.png')});
   await page.locator('.topbar').click({position:{x:500,y:12}});
   await expect(page.getByRole('menu',{name:'Chat tools'})).toHaveCount(0);
   await page.locator('.composer-area').hover();
   await page.getByRole('button',{name:'Chat tools',exact:true}).click();
-  await page.getByRole('menuitem',{name:'/synthesis',exact:false}).click();
-  await expect(page.locator('.slash-chip')).toContainText('Synthesis');
+  await page.getByRole('menuitem',{name:'/stepbystep',exact:false}).click();
+  await expect(page.locator('.slash-chip')).toContainText('Step by step');
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await expect(page.getByRole('switch',{name:'Windowed maximize',exact:true})).toHaveAttribute('aria-checked','true');
-  await page.getByRole('switch',{name:'Dock chatbox at bottom'}).click();
+  await expect(page.getByRole('switch',{name:'Windowed Maximize',exact:true})).toHaveAttribute('aria-checked','true');
+  await page.getByRole('switch',{name:'Keep Message Box at Bottom'}).click();
   await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   await page.mouse.move(5,5);
   await expect(page.locator('.composer-area')).toHaveClass(/composer-floating/);
@@ -194,14 +199,14 @@ test('floating chatbox stays put, follows up on an answer and clears on chat nav
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByRole('switch',{name:'Dock chatbox at bottom'}).click();
+  await page.getByRole('switch',{name:'Keep Message Box at Bottom'}).click();
   await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   // The floating chatbox stays in place: there is no drag handle.
   await expect(page.getByRole('button',{name:'Move floating chatbox'})).toHaveCount(0);
   await page.locator('.composer-area').hover();
   await page.getByRole('button',{name:'Chat tools',exact:true}).click();
   const tools=page.getByRole('menu',{name:'Chat tools'});
-  await expect(tools.getByRole('menuitem',{name:/Add image/})).toBeVisible();
+  await expect(tools.getByRole('menuitem',{name:/Add Image/})).toBeVisible();
   const menuBounds=await tools.boundingBox();expect(menuBounds!.y).toBeGreaterThanOrEqual(0);
   await page.keyboard.press('Escape');await expect(tools).toHaveCount(0);
   await page.getByRole('button',{name:'Reply to this answer'}).click();
@@ -233,7 +238,7 @@ test('explicit replies keep their anchor and new floating chats return to the we
   await mockChats(page);await page.goto('/');
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByRole('switch',{name:'Dock chatbox at bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
+  await page.getByRole('switch',{name:'Keep Message Box at Bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   await page.getByRole('button',{name:'Reply to this answer'}).click();
   await expect(page.locator('.composer-context-header')).toContainText('Ethanol has an O–H bond.');
   await page.getByRole('textbox',{name:'Biology question'}).fill('Tell me more');
@@ -254,7 +259,7 @@ test('explicit replies keep their anchor and new floating chats return to the we
   await page.screenshot({path:test.info().outputPath('follow-up-side-controls.png')});
   // Resting floating chatbox opens after a one-second hover.
   await page.getByRole('button',{name:'Open message box'}).click();await close.click();await expect(page.locator('.composer-context-header')).toHaveCount(0);
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await expect(page.locator('.composer-floating')).toHaveCSS('position','relative');
   await expect(page.getByRole('heading',{name:'Biology, clearer.'})).toBeVisible();
 });
@@ -263,7 +268,7 @@ test('clicking the compact typing area still focuses it during expansion',async(
   await mockChats(page);await page.goto('/');
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByRole('switch',{name:'Dock chatbox at bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
+  await page.getByRole('switch',{name:'Keep Message Box at Bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   await page.mouse.move(5,5);
   await expect(page.locator('.composer-area')).toHaveClass(/composer-compact/);
   // Resting, the chatbox is a pill; clicking the pill opens it and focuses typing straight away.
@@ -277,7 +282,7 @@ test('a question typed at the bottom of a chat is not treated as a follow-up',as
   await mockChats(page);await page.goto('/');
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Appearance',exact:true}).click();
-  await page.getByRole('switch',{name:'Dock chatbox at bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
+  await page.getByRole('switch',{name:'Keep Message Box at Bottom'}).click();await page.getByRole('button',{name:'Close Settings',exact:true}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill('What is an ester?');
   await expect(page.locator('.composer-context-header')).toHaveCount(0);
   await expect(page.locator('.composer-area')).not.toHaveClass(/composer-reply/);
@@ -373,7 +378,7 @@ test('reference dialog resolves an inline citation to an openable DOI and copies
   await expect(dialog).toContainText('777–783');
   await expect(dialog.getByText('Original answer citation',{exact:true})).toHaveCount(0);
   await expect(dialog.locator('.reference-doi')).toHaveCount(0);
-  await dialog.getByRole('button',{name:'Open source',exact:true}).click();
+  await dialog.getByRole('button',{name:'View Source',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {openedSource:string}).openedSource)).toBe('https://doi.org/10.1001/jamainternmed.2014.5466');
   await dialog.getByRole('button',{name:'Copy citation',exact:true}).click();
   await expect(dialog.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
@@ -516,17 +521,4 @@ test('floating reply pill opens when hovering its visible position',async({page}
   expect(during!.x+during!.width/2).toBeCloseTo(before!.x+before!.width/2,0);
   await expect(area).not.toHaveClass(/composer-compact/,{timeout:3000});
   await expect(page.getByRole('button',{name:'Clear reply context',exact:true})).toBeVisible();
-});
-
-test('structure library close button dismisses the panel at wide and narrow sizes',async({page})=>{
-  await mockChats(page);await page.goto('/');
-  for(const width of [1440,1000]){
-    await page.setViewportSize({width,height:900});
-    await page.getByRole('button',{name:'Structure library',exact:true}).click();
-    const panel=page.getByRole('complementary',{name:'Structure library',exact:true});
-    await expect(panel).toBeVisible();
-    const close=page.getByRole('button',{name:'Close structure library',exact:true});
-    expect(await close.evaluate(el=>getComputedStyle(el).getPropertyValue('-webkit-app-region'))).toBe('no-drag');
-    await close.click();await expect(panel).toHaveCount(0);
-  }
 });

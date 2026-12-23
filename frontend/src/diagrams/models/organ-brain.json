@@ -49,7 +49,7 @@
   },
   {
    "id": "perirhinal-gyrus-rostral-part-of-fugt",
-   "label": "Perirhinal gyrus rostral part of (temporal fusiform gyrus)",
+   "label": "Perirhinal gyrus (rostral part of temporal fusiform gyrus)",
    "info": ""
   },
   {
@@ -164,12 +164,12 @@
   },
   {
    "id": "superior-cerebellar-peduncle-brachium-conjunctivum",
-   "label": "Superior cerebellar peduncle brachium conjunctivum",
+   "label": "Superior cerebellar peduncle (brachium conjunctivum)",
    "info": ""
   },
   {
    "id": "cerebral-peduncle-crus-cerebri",
-   "label": "Cerebral peduncle crus cerebri",
+   "label": "Cerebral peduncle (crus cerebri)",
    "info": ""
   },
   {
@@ -189,7 +189,7 @@
   },
   {
    "id": "limen-insula",
-   "label": "Limen insula",
+   "label": "Limen insulae",
    "info": ""
   },
   {
@@ -234,22 +234,22 @@
   },
   {
    "id": "subcallosal-gyrus-parolfactory-gyrus",
-   "label": "Subcallosal gyrus parolfactory gyrus",
+   "label": "Subcallosal gyrus (parolfactory gyrus)",
    "info": ""
   },
   {
    "id": "ingulo-parahippocampal-isthmus",
-   "label": "Ingulo parahippocampal isthmus",
+   "label": "Cingulo-parahippocampal isthmus",
    "info": ""
   },
   {
    "id": "cingulate-gyrus-caudal-posterior-part",
-   "label": "Cingulate gyrus caudal posterior part",
+   "label": "Cingulate gyrus, caudal (posterior) part",
    "info": ""
   },
   {
    "id": "cingulate-gyrus-rostral-anterior-part",
-   "label": "Cingulate gyrus rostral anterior part",
+   "label": "Cingulate gyrus, rostral (anterior) part",
    "info": ""
   },
   {
@@ -264,12 +264,12 @@
   },
   {
    "id": "lateral-occipitotemporal-fusiform-gyrus-occipital-part",
-   "label": "Lateral occipitotemporal fusiform gyrus occipital part",
+   "label": "Lateral occipitotemporal (fusiform) gyrus, occipital part",
    "info": ""
   },
   {
    "id": "lingual-gyrus-medial-occipitotemporal-gyrus",
-   "label": "Lingual gyrus medial occipitotemporal gyrus",
+   "label": "Lingual gyrus (medial occipitotemporal gyrus)",
    "info": ""
   },
   {
@@ -299,12 +299,12 @@
   },
   {
    "id": "transverse-temporal-gyrus-heschls-gyrus",
-   "label": "Transverse temporal gyrus heschls gyrus",
+   "label": "Transverse temporal gyrus (Heschl’s gyrus)",
    "info": ""
   },
   {
    "id": "occipitotemporal-fusiform-gyrus-temporal-part",
-   "label": "Occipitotemporal fusiform gyrus temporal part",
+   "label": "Occipitotemporal (fusiform) gyrus, temporal part",
    "info": ""
   },
   {
@@ -324,7 +324,7 @@
   },
   {
    "id": "paracentral-lobule-caudal-part",
-   "label": "Paracentral lobule caudal part",
+   "label": "Paracentral lobule, caudal part",
    "info": ""
   },
   {
@@ -344,7 +344,7 @@
   },
   {
    "id": "supraparietal-lobule",
-   "label": "Supraparietal lobule",
+   "label": "Superior parietal lobule",
    "info": ""
   },
   {
@@ -359,7 +359,7 @@
   },
   {
    "id": "paracentral-lobule-rostral-part",
-   "label": "Paracentral lobule rostral part",
+   "label": "Paracentral lobule, rostral part",
    "info": ""
   },
   {
@@ -384,17 +384,17 @@
   },
   {
    "id": "gyrus-rectus-straight-gyrus",
-   "label": "Gyrus rectus straight gyrus",
+   "label": "Gyrus rectus (straight gyrus)",
    "info": ""
   },
   {
    "id": "inferior-frontal-gyrus-opercular-part",
-   "label": "Inferior frontal gyrus opercular part",
+   "label": "Inferior frontal gyrus, opercular part",
    "info": ""
   },
   {
    "id": "inferior-frontal-gyrus-triangular-part",
-   "label": "Inferior frontal gyrus triangular part",
+   "label": "Inferior frontal gyrus, triangular part",
    "info": ""
   },
   {
@@ -424,7 +424,7 @@
   },
   {
    "id": "cerebellar-deep-nuclei",
-   "label": "Cerebellar deep nuclei",
+   "label": "Deep cerebellar nuclei",
    "info": ""
   },
   {
@@ -559,7 +559,7 @@
   },
   {
    "id": "reuniens-nucleus-medioventral-nucleus-of-thalamus",
-   "label": "Reuniens nucleus medioventral nucleus of thalamus",
+   "label": "Reuniens nucleus (medioventral nucleus) of thalamus",
    "info": ""
   },
   {
@@ -609,12 +609,12 @@
   },
   {
    "id": "basomedial-nucleus-accessory-basal-nucleus",
-   "label": "Basomedial nucleus accessory basal nucleus",
+   "label": "Basomedial nucleus (accessory basal nucleus)",
    "info": ""
   },
   {
    "id": "basolateral-nucleus-basal-nucleus",
-   "label": "Basolateral nucleus basal nucleus",
+   "label": "Basolateral nucleus (basal nucleus)",
    "info": ""
   },
   {
@@ -689,12 +689,12 @@
   },
   {
    "id": "temporal-agranular-insular-cortex-area-tl",
-   "label": "Temporal agranular insular cortex area tl",
+   "label": "Temporal agranular insular cortex (area TI)",
    "info": ""
   },
   {
    "id": "frontal-agranular-insular-cortex-area-fl",
-   "label": "Frontal agranular insular cortex area fl",
+   "label": "Frontal agranular insular cortex (area FI)",
    "info": ""
   },
   {

@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="Budding Yeast Cell" data-section="Structure">
+<defs>
+  <filter id="fungus-yeast-soft-blur" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="3.4"/>
+  </filter>
+  <radialGradient id="fungus-yeast-wall-grad" cx="34%" cy="28%" r="72%" fx="26%" fy="20%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="28%" stop-color="#fbbf24"/>
+    <stop offset="68%" stop-color="#d97706"/>
+    <stop offset="92%" stop-color="#78350f"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </radialGradient>
+  <clipPath id="fungus-yeast-wall-clip"><path d="M556 262A170 150 0 1 0 578 332C584 318 596 316 606 312A72 72 0 1 0 540 236C548 248 552 254 556 262Z"/></clipPath>
+  <radialGradient id="fungus-yeast-membrane-grad" cx="35%" cy="28%" r="72%">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="32%" stop-color="#f472b6"/>
+    <stop offset="75%" stop-color="#be185d"/>
+    <stop offset="100%" stop-color="#701a45"/>
+  </radialGradient>
+  <radialGradient id="fungus-yeast-cyto-grad" cx="36%" cy="32%" r="70%">
+    <stop offset="0%" stop-color="#4c3b7a"/>
+    <stop offset="52%" stop-color="#332654"/>
+    <stop offset="88%" stop-color="#211838"/>
+    <stop offset="100%" stop-color="#171029"/>
+  </radialGradient>
+  <clipPath id="fungus-yeast-cyto-clip"><path d="M536 274A150 130 0 1 0 556 334C566 306 588 298 600 294A54 54 0 1 0 556 240C558 254 548 262 536 274Z"/></clipPath>
+  <radialGradient id="fungus-yeast-bud-grad" cx="35%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#a855f7" stop-opacity="0.34"/>
+    <stop offset="85%" stop-color="#6b21a8" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#3b0764" stop-opacity="0.18"/>
+  </radialGradient>
+  <radialGradient id="fungus-yeast-vacuole-grad" cx="34%" cy="30%" r="70%" fx="28%" fy="24%">
+    <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.82"/>
+    <stop offset="32%" stop-color="#60a5fa" stop-opacity="0.68"/>
+    <stop offset="72%" stop-color="#2563eb" stop-opacity="0.72"/>
+    <stop offset="94%" stop-color="#1e3a8a" stop-opacity="0.88"/>
+    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.78"/>
+  </radialGradient>
+  <radialGradient id="fungus-yeast-nucleus-grad" cx="34%" cy="28%" r="72%" fx="28%" fy="22%">
+    <stop offset="0%" stop-color="#f3e8ff"/>
+    <stop offset="28%" stop-color="#c084fc"/>
+    <stop offset="72%" stop-color="#7e22ce"/>
+    <stop offset="94%" stop-color="#4c1d95"/>
+    <stop offset="100%" stop-color="#6b21a8"/>
+  </radialGradient>
+  <radialGradient id="fungus-yeast-nucleolus-grad" cx="34%" cy="28%" r="72%">
+    <stop offset="0%" stop-color="#fce7f3"/>
+    <stop offset="35%" stop-color="#f472b6"/>
+    <stop offset="78%" stop-color="#be185d"/>
+    <stop offset="100%" stop-color="#701a45"/>
+  </radialGradient>
+  <linearGradient id="fungus-yeast-mito-outer" x1="15%" y1="0%" x2="85%" y2="100%">
+    <stop offset="0%" stop-color="#fed7aa"/>
+    <stop offset="32%" stop-color="#fb923c"/>
+    <stop offset="75%" stop-color="#c2410c"/>
+    <stop offset="100%" stop-color="#7c2d12"/>
+  </linearGradient>
+  <linearGradient id="fungus-yeast-mito-matrix" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fdba74"/>
+    <stop offset="50%" stop-color="#ea580c"/>
+    <stop offset="100%" stop-color="#9a3412"/>
+  </linearGradient>
+  <radialGradient id="fungus-yeast-granule-grad" cx="32%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="38%" stop-color="#fbbf24"/>
+    <stop offset="80%" stop-color="#d97706"/>
+    <stop offset="100%" stop-color="#78350f"/>
+  </radialGradient>
+  <linearGradient id="fungus-yeast-scar-outer" x1="0%" y1="15%" x2="100%" y2="85%">
+    <stop offset="0%" stop-color="#fecaca"/>
+    <stop offset="35%" stop-color="#f87171"/>
+    <stop offset="78%" stop-color="#b91c1c"/>
+    <stop offset="100%" stop-color="#7f1d1d"/>
+  </linearGradient>
+  <linearGradient id="fungus-yeast-scar-crater" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#450a0a"/>
+    <stop offset="60%" stop-color="#7f1d1d"/>
+    <stop offset="100%" stop-color="#dc2626"/>
+  </linearGradient>
+</defs>
+<g id="part-wall" class="part" data-label="Cell wall (chitin and glucan)" data-info="A tough outer wall. Fungal walls contain chitin, not cellulose.">
+  <path d="M556 262A170 150 0 1 0 578 332C584 318 596 316 606 312A72 72 0 1 0 540 236C548 248 552 254 556 262Z" fill="url(#fungus-yeast-wall-grad)" stroke="#78350f" stroke-width="2.4" stroke-linejoin="round"/>
+  <g clip-path="url(#fungus-yeast-wall-clip)">
+    <line x1="571.0" y1="344.0" x2="580.0" y2="344.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="569.4" y1="363.8" x2="578.3" y2="365.1" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="564.6" y1="383.2" x2="573.2" y2="385.7" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="556.6" y1="401.7" x2="564.8" y2="405.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="545.8" y1="419.1" x2="553.3" y2="424.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="532.2" y1="435.0" x2="539.0" y2="440.9" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="516.1" y1="449.0" x2="522.0" y2="455.9" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="498.0" y1="460.9" x2="502.8" y2="468.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="478.1" y1="470.4" x2="481.8" y2="478.6" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="456.8" y1="477.4" x2="459.3" y2="486.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="434.6" y1="481.6" x2="435.9" y2="490.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="412.0" y1="483.0" x2="412.0" y2="492.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="389.4" y1="481.6" x2="388.1" y2="490.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="367.2" y1="477.4" x2="364.7" y2="486.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="345.9" y1="470.4" x2="342.2" y2="478.6" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="326.0" y1="460.9" x2="321.2" y2="468.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="307.9" y1="449.0" x2="302.0" y2="455.9" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="291.8" y1="435.0" x2="285.0" y2="440.9" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="278.2" y1="419.1" x2="270.7" y2="424.0" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="267.4" y1="401.7" x2="259.2" y2="405.5" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="259.4" y1="383.2" x2="250.8" y2="385.7" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="254.6" y1="363.8" x2="245.7" y2="365.1" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="253.0" y1="344.0" x2="244.0" y2="344.0" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="254.6" y1="324.2" x2="245.7" y2="322.9" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="259.4" y1="304.8" x2="250.8" y2="302.3" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="267.4" y1="286.3" x2="259.2" y2="282.5" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="278.2" y1="268.9" x2="270.7" y2="264.0" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="291.8" y1="253.0" x2="285.0" y2="247.1" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="307.9" y1="239.0" x2="302.0" y2="232.1" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="326.0" y1="227.1" x2="321.2" y2="219.5" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="345.9" y1="217.6" x2="342.2" y2="209.4" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="367.2" y1="210.6" x2="364.7" y2="202.0" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="389.4" y1="206.4" x2="388.1" y2="197.5" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="412.0" y1="205.0" x2="412.0" y2="196.0" stroke="#fef3c7" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="434.6" y1="206.4" x2="435.9" y2="197.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="456.8" y1="210.6" x2="459.3" y2="202.0" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="478.1" y1="217.6" x2="481.8" y2="209.4" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="498.0" y1="227.1" x2="502.8" y2="219.5" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/><line x1="516.1" y1="239.0" x2="522.0" y2="232.1" stroke="#78350f" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/>
+    <path d="M556 262A170 150 0 1 0 578 332C584 318 596 316 606 312A72 72 0 1 0 540 236C548 248 552 254 556 262Z" fill="none" stroke="#fef9c3" stroke-width="4.5" stroke-opacity="0.36" transform="translate(-2.5,-2.5)"/>
+    <path d="M556 262A170 150 0 1 0 578 332C584 318 596 316 606 312A72 72 0 1 0 540 236C548 248 552 254 556 262Z" fill="none" stroke="#451a03" stroke-width="6.0" stroke-opacity="0.38" transform="translate(3.0,3.0)"/>
+  </g>
+  <path d="M556 262A170 150 0 1 0 578 332C584 318 596 316 606 312A72 72 0 1 0 540 236C548 248 552 254 556 262Z" fill="none" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round"/>
+</g>
+<g id="part-membrane" class="part" data-label="Plasma membrane" data-info="Controls what enters and leaves the cell.">
+  <path d="M546 270A158 138 0 1 0 566 332C574 312 590 306 602 301A61 61 0 1 0 550 238C552 252 550 260 546 270Z" fill="url(#fungus-yeast-membrane-grad)" stroke="#831843" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M546 270A158 138 0 1 0 566 332C574 312 590 306 602 301A61 61 0 1 0 550 238C552 252 550 260 546 270Z" fill="none" stroke="#fbcfe8" stroke-width="1.4" stroke-opacity="0.48" stroke-dasharray="3.5 2.5"/>
+</g>
+<g id="part-cytoplasm" class="part" data-label="Cytoplasm" data-info="Where glycolysis and fermentation take place.">
+  <path d="M536 274A150 130 0 1 0 556 334C566 306 588 298 600 294A54 54 0 1 0 556 240C558 254 548 262 536 274Z" fill="url(#fungus-yeast-cyto-grad)" stroke="#23193b" stroke-width="1.2"/>
+  <g clip-path="url(#fungus-yeast-cyto-clip)">
+    <path d="M536 274A150 130 0 1 0 556 334C566 306 588 298 600 294A54 54 0 1 0 556 240C558 254 548 262 536 274Z" fill="none" stroke="#110b22" stroke-width="12" stroke-opacity="0.52" filter="url(#fungus-yeast-soft-blur)"/>
+    <path d="M424 300C432 276 466 266 496 276C516 282 528 302 526 322" fill="none" stroke="#6d55a3" stroke-width="2.6" stroke-opacity="0.45" stroke-linecap="round"/><path d="M432 372C454 388 492 384 514 364" fill="none" stroke="#6d55a3" stroke-width="2.4" stroke-opacity="0.42" stroke-linecap="round"/><path d="M418 292C430 264 470 256 504 268" fill="none" stroke="#8b74bd" stroke-width="1.5" stroke-opacity="0.32" stroke-linecap="round"/>
+    <circle cx="332" cy="260" r="1.4" fill="#c4b5fd" opacity="0.42"/><circle cx="350" cy="248" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="372" cy="240" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="416" cy="236" r="1.4" fill="#c4b5fd" opacity="0.28"/><circle cx="456" cy="244" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="492" cy="256" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="518" cy="282" r="1.4" fill="#c4b5fd" opacity="0.42"/><circle cx="534" cy="314" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="538" cy="348" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="528" cy="376" r="1.4" fill="#c4b5fd" opacity="0.28"/><circle cx="484" cy="412" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="434" cy="450" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="394" cy="444" r="1.4" fill="#c4b5fd" opacity="0.42"/><circle cx="310" cy="318" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="298" cy="352" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="306" cy="404" r="1.4" fill="#c4b5fd" opacity="0.28"/><circle cx="344" cy="442" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="376" cy="452" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="418" cy="312" r="1.4" fill="#c4b5fd" opacity="0.42"/><circle cx="436" cy="358" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="470" cy="386" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="496" cy="354" r="1.4" fill="#c4b5fd" opacity="0.28"/><circle cx="522" cy="330" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="464" cy="284" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="370" cy="294" r="1.4" fill="#c4b5fd" opacity="0.42"/><circle cx="344" cy="312" r="1.0" fill="#c4b5fd" opacity="0.28"/><circle cx="576" cy="236" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="608" cy="224" r="1.4" fill="#c4b5fd" opacity="0.28"/><circle cx="626" cy="250" r="1.0" fill="#c4b5fd" opacity="0.42"/><circle cx="612" cy="274" r="1.0" fill="#c4b5fd" opacity="0.28"/>
+  </g>
+</g>
+<g id="part-bud" class="part" data-label="Bud" data-info="A new cell growing from the parent. It receives its own nucleus, then separates.">
+  <ellipse cx="601" cy="242" rx="50" ry="48" fill="url(#fungus-yeast-bud-grad)"/>
+  <path d="M566 210A44 42 0 0 1 628 208" fill="none" stroke="#f3e8ff" stroke-width="2.6" stroke-opacity="0.42" stroke-linecap="round"/>
+  <path d="M555 246C561 258 564 270 562 282" fill="none" stroke="#e9d5ff" stroke-width="2.4" stroke-opacity="0.42" stroke-linecap="round" stroke-dasharray="4 3"/>
+  <circle cx="584" cy="222" r="3.2" fill="#e9d5ff" opacity="0.42"/>
+  <circle cx="622" cy="228" r="2.6" fill="#d8b4fe" opacity="0.38"/>
+  <circle cx="614" cy="212" r="2.0" fill="#f3e8ff" opacity="0.45"/>
+</g>
+<g id="part-vacuole" class="part" data-label="Vacuole" data-info="Stores water, ions and nutrients and breaks down waste.">
+  <ellipse cx="355" cy="378" rx="65" ry="57" fill="#0d081c" opacity="0.45" filter="url(#fungus-yeast-soft-blur)"/>
+  <ellipse cx="352" cy="374" rx="66" ry="58" fill="url(#fungus-yeast-vacuole-grad)" stroke="#1d4ed8" stroke-width="1.8"/>
+  <ellipse cx="352" cy="374" rx="63" ry="55" fill="none" stroke="#93c5fd" stroke-width="1.0" stroke-opacity="0.42"/>
+  <path d="M302 356C308 332 334 322 366 324" fill="none" stroke="#e0f2fe" stroke-width="4.2" stroke-opacity="0.58" stroke-linecap="round"/>
+  <ellipse cx="328" cy="346" rx="22" ry="11" fill="#e0f2fe" opacity="0.28" transform="rotate(-24 328 346)" filter="url(#fungus-yeast-soft-blur)"/>
+  <path d="M368 424C392 418 408 402 412 384" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-opacity="0.42" stroke-linecap="round"/>
+  <circle cx="338" cy="388" r="2.2" fill="#bae6fd" opacity="0.35"/>
+  <circle cx="372" cy="368" r="1.8" fill="#bae6fd" opacity="0.32"/>
+  <circle cx="356" cy="396" r="1.5" fill="#e0f2fe" opacity="0.35"/>
+</g>
+<g id="part-nucleus" class="part" data-label="Nucleus" data-info="Holds the chromosomes; it divides into the bud.">
+  <ellipse cx="477" cy="334" rx="42" ry="36" fill="#0d081c" opacity="0.50" transform="rotate(-20 477 334)" filter="url(#fungus-yeast-soft-blur)"/>
+  <g transform="rotate(-20 474 330)">
+    <ellipse cx="474" cy="330" rx="42" ry="36" fill="url(#fungus-yeast-nucleus-grad)" stroke="#581c87" stroke-width="1.8"/>
+    <ellipse cx="474" cy="330" rx="38.5" ry="32.5" fill="none" stroke="#e9d5ff" stroke-width="0.9" stroke-opacity="0.42" stroke-dasharray="6 4"/>
+    <path d="M446 322C456 308 474 306 488 312M444 338C458 348 478 352 496 340M456 312C460 326 454 342 468 350M488 308C496 320 498 336 484 348" fill="none" stroke="#f3e8ff" stroke-width="1.3" stroke-opacity="0.34" stroke-linecap="round"/>
+    <ellipse cx="458" cy="314" rx="14" ry="8" fill="#ffffff" opacity="0.24" transform="rotate(-18 458 314)"/>
+    <circle cx="515.2" cy="330.0" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="511.1" cy="345.3" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="499.7" cy="357.5" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="483.2" cy="364.3" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="464.8" cy="364.3" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="448.3" cy="357.5" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="436.9" cy="345.3" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="432.8" cy="330.0" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="436.9" cy="314.7" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="448.3" cy="302.5" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="464.8" cy="295.7" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="483.2" cy="295.7" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="499.7" cy="302.5" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/><circle cx="511.1" cy="314.7" r="1.6" fill="#3b0764" stroke="#e9d5ff" stroke-width="0.45" opacity="0.82"/>
+  </g>
+  <circle cx="485.5" cy="325.5" r="13.5" fill="#4c0519" opacity="0.45"/>
+  <circle cx="484" cy="324" r="13" fill="url(#fungus-yeast-nucleolus-grad)" stroke="#831843" stroke-width="1.1"/>
+  <ellipse cx="479.5" cy="319.5" rx="4.2" ry="2.8" fill="#fdf2f8" opacity="0.62" transform="rotate(-25 479.5 319.5)"/>
+</g>
+<g id="part-mitochondrion" class="part" data-label="Mitochondrion" data-info="Carries out aerobic respiration when oxygen is available.">
+  <g transform="translate(392,268) rotate(-10)">
+    <ellipse cx="1.8" cy="2.6" rx="23" ry="10" fill="#0d081c" opacity="0.48"/>
+    <ellipse cx="0" cy="0" rx="23" ry="10" fill="url(#fungus-yeast-mito-outer)" stroke="#7c2d12" stroke-width="1.3"/>
+    <ellipse cx="0" cy="0.3" rx="19.5" ry="7.4" fill="#6b220a" opacity="0.72"/>
+    <path d="M-17 0 C-17 -6 -12 -6.5 -10 -6.5 C-8 -6.5 -7.5 -2 -6 -2 C-4.5 -2 -4 -6.5 -1.5 -6.5 C1 -6.5 1.5 -1.5 3 -1.5 C4.5 -1.5 5 -6.5 7.5 -6.5 C10 -6.5 10.5 -2 12 -2 C13.5 -2 14 -5.5 16.5 -4 C18.5 -2.5 18.5 2.5 16.5 4 C14 5.5 13 2 11 2 C9 2 8.5 6.5 6 6.5 C3.5 6.5 3 2 1.5 2 C0 2 -0.5 6.5 -3 6.5 C-5.5 6.5 -6 2 -7.5 2 C-9 2 -9.5 6.5 -12.5 6.5 C-15.5 6.5 -17 4.5 -17 0 Z" fill="url(#fungus-yeast-mito-matrix)" stroke="#fed7aa" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M-15 -6.5Q0 -9 14 -6.5" fill="none" stroke="#ffedd5" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+  </g><g transform="translate(456,432) rotate(15)">
+    <ellipse cx="1.8" cy="2.6" rx="23" ry="10" fill="#0d081c" opacity="0.48"/>
+    <ellipse cx="0" cy="0" rx="23" ry="10" fill="url(#fungus-yeast-mito-outer)" stroke="#7c2d12" stroke-width="1.3"/>
+    <ellipse cx="0" cy="0.3" rx="19.5" ry="7.4" fill="#6b220a" opacity="0.72"/>
+    <path d="M-17 0 C-17 -6 -12 -6.5 -10 -6.5 C-8 -6.5 -7.5 -2 -6 -2 C-4.5 -2 -4 -6.5 -1.5 -6.5 C1 -6.5 1.5 -1.5 3 -1.5 C4.5 -1.5 5 -6.5 7.5 -6.5 C10 -6.5 10.5 -2 12 -2 C13.5 -2 14 -5.5 16.5 -4 C18.5 -2.5 18.5 2.5 16.5 4 C14 5.5 13 2 11 2 C9 2 8.5 6.5 6 6.5 C3.5 6.5 3 2 1.5 2 C0 2 -0.5 6.5 -3 6.5 C-5.5 6.5 -6 2 -7.5 2 C-9 2 -9.5 6.5 -12.5 6.5 C-15.5 6.5 -17 4.5 -17 0 Z" fill="url(#fungus-yeast-mito-matrix)" stroke="#fed7aa" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M-15 -6.5Q0 -9 14 -6.5" fill="none" stroke="#ffedd5" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+  </g><g transform="translate(590,262) rotate(0)">
+    <ellipse cx="1.8" cy="2.6" rx="23" ry="10" fill="#0d081c" opacity="0.48"/>
+    <ellipse cx="0" cy="0" rx="23" ry="10" fill="url(#fungus-yeast-mito-outer)" stroke="#7c2d12" stroke-width="1.3"/>
+    <ellipse cx="0" cy="0.3" rx="19.5" ry="7.4" fill="#6b220a" opacity="0.72"/>
+    <path d="M-17 0 C-17 -6 -12 -6.5 -10 -6.5 C-8 -6.5 -7.5 -2 -6 -2 C-4.5 -2 -4 -6.5 -1.5 -6.5 C1 -6.5 1.5 -1.5 3 -1.5 C4.5 -1.5 5 -6.5 7.5 -6.5 C10 -6.5 10.5 -2 12 -2 C13.5 -2 14 -5.5 16.5 -4 C18.5 -2.5 18.5 2.5 16.5 4 C14 5.5 13 2 11 2 C9 2 8.5 6.5 6 6.5 C3.5 6.5 3 2 1.5 2 C0 2 -0.5 6.5 -3 6.5 C-5.5 6.5 -6 2 -7.5 2 C-9 2 -9.5 6.5 -12.5 6.5 C-15.5 6.5 -17 4.5 -17 0 Z" fill="url(#fungus-yeast-mito-matrix)" stroke="#fed7aa" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M-15 -6.5Q0 -9 14 -6.5" fill="none" stroke="#ffedd5" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+  </g>
+</g>
+<g id="part-storage" class="part" data-label="Glycogen and lipid granules" data-info="Energy stores.">
+  <circle cx="447.8" cy="283.0" r="2.3" fill="#1a102b" opacity="0.45"/><circle cx="447" cy="282" r="2.3" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="446.3" cy="281.3" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="434.8" cy="284.0" r="2.0" fill="#1a102b" opacity="0.45"/><circle cx="434" cy="283" r="2.0" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="433.4" cy="282.4" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="436.8" cy="392.0" r="2.2" fill="#1a102b" opacity="0.45"/><circle cx="436" cy="391" r="2.2" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="435.3" cy="390.3" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="512.8" cy="395.0" r="3.0" fill="#1a102b" opacity="0.45"/><circle cx="512" cy="394" r="3.0" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="511.1" cy="393.1" r="0.8" fill="#fffbeb" opacity="0.82"/><circle cx="499.8" cy="394.0" r="2.1" fill="#1a102b" opacity="0.45"/><circle cx="499" cy="393" r="2.1" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="498.4" cy="392.4" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="338.8" cy="296.0" r="2.3" fill="#1a102b" opacity="0.45"/><circle cx="338" cy="295" r="2.3" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="337.3" cy="294.3" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="452.8" cy="391.0" r="2.1" fill="#1a102b" opacity="0.45"/><circle cx="452" cy="390" r="2.1" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.5"/><circle cx="451.4" cy="389.4" r="0.6" fill="#fffbeb" opacity="0.82"/><circle cx="441.3" cy="277.8" r="6.2" fill="#120b24" opacity="0.5"/><circle cx="440" cy="276" r="6.2" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="438.0" cy="274.0" rx="2.1" ry="1.5" fill="#fffbeb" opacity="0.88" transform="rotate(-25 438.0 274.0)"/><circle cx="429.3" cy="397.8" r="6.0" fill="#120b24" opacity="0.5"/><circle cx="428" cy="396" r="6.0" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="426.1" cy="394.1" rx="2.0" ry="1.4" fill="#fffbeb" opacity="0.88" transform="rotate(-25 426.1 394.1)"/><circle cx="507.3" cy="387.8" r="6.4" fill="#120b24" opacity="0.5"/><circle cx="506" cy="386" r="6.4" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="504.0" cy="384.0" rx="2.2" ry="1.5" fill="#fffbeb" opacity="0.88" transform="rotate(-25 504.0 384.0)"/><circle cx="517.3" cy="405.8" r="6.0" fill="#120b24" opacity="0.5"/><circle cx="516" cy="404" r="6.0" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="514.1" cy="402.1" rx="2.0" ry="1.4" fill="#fffbeb" opacity="0.88" transform="rotate(-25 514.1 402.1)"/><circle cx="331.3" cy="291.8" r="6.2" fill="#120b24" opacity="0.5"/><circle cx="330" cy="290" r="6.2" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="328.0" cy="288.0" rx="2.1" ry="1.5" fill="#fffbeb" opacity="0.88" transform="rotate(-25 328.0 288.0)"/><circle cx="447.3" cy="385.8" r="5.8" fill="#120b24" opacity="0.5"/><circle cx="446" cy="384" r="5.8" fill="url(#fungus-yeast-granule-grad)" stroke="#92400e" stroke-width="0.75"/><ellipse cx="444.1" cy="382.1" rx="2.0" ry="1.4" fill="#fffbeb" opacity="0.88" transform="rotate(-25 444.1 382.1)"/>
+</g>
+<g id="part-bud-scar" class="part" data-label="Bud scar" data-info="A ring of chitin left where an earlier bud separated.">
+  <g transform="rotate(10 262 316)">
+    <ellipse cx="263.5" cy="317" rx="8.2" ry="25" fill="#3b070c" opacity="0.55"/>
+    <ellipse cx="262" cy="316" rx="8" ry="25" fill="url(#fungus-yeast-scar-outer)" stroke="#7f1d1d" stroke-width="1.2"/>
+    <ellipse cx="262.3" cy="316" rx="4.4" ry="17.5" fill="url(#fungus-yeast-scar-crater)" stroke="#fca5a5" stroke-width="0.8" stroke-opacity="0.62"/>
+    <path d="M257 298C255 308 255 324 257 334" fill="none" stroke="#fecaca" stroke-width="1.4" stroke-opacity="0.7" stroke-linecap="round"/>
+  </g>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="262" x2="272" y2="262" stroke="#cbbfd8" stroke-width="1"/><circle cx="272" cy="262" r="2.2" fill="#fff"/><text x="204" y="267" text-anchor="end" font-size="13.5">Cell wall (chitin and glucan)</text><line x1="210" y1="318" x2="260" y2="318" stroke="#cbbfd8" stroke-width="1"/><circle cx="260" cy="318" r="2.2" fill="#fff"/><text x="204" y="323" text-anchor="end">Bud scar</text><line x1="210" y1="384" x2="330" y2="384" stroke="#cbbfd8" stroke-width="1"/><circle cx="330" cy="384" r="2.2" fill="#fff"/><text x="204" y="389" text-anchor="end">Vacuole</text><line x1="210" y1="440" x2="300" y2="440" stroke="#cbbfd8" stroke-width="1"/><circle cx="300" cy="440" r="2.2" fill="#fff"/><text x="204" y="445" text-anchor="end">Plasma membrane</text><line x1="690" y1="220" x2="624" y2="220" stroke="#cbbfd8" stroke-width="1"/><circle cx="624" cy="220" r="2.2" fill="#fff"/><text x="696" y="225" text-anchor="start">Bud</text><line x1="690" y1="344" x2="490" y2="344" stroke="#cbbfd8" stroke-width="1"/><circle cx="490" cy="344" r="2.2" fill="#fff"/><text x="696" y="349" text-anchor="start">Nucleus</text><line x1="690" y1="394" x2="512" y2="394" stroke="#cbbfd8" stroke-width="1"/><circle cx="512" cy="394" r="2.2" fill="#fff"/><text x="696" y="399" text-anchor="start" font-size="13.5">Glycogen and lipid granules</text><line x1="690" y1="434" x2="460" y2="434" stroke="#cbbfd8" stroke-width="1"/><circle cx="460" cy="434" r="2.2" fill="#fff"/><text x="696" y="439" text-anchor="start">Mitochondrion</text><line x1="690" y1="470" x2="420" y2="470" stroke="#cbbfd8" stroke-width="1"/><circle cx="420" cy="470" r="2.2" fill="#fff"/><text x="696" y="475" text-anchor="start">Cytoplasm</text></g></svg>

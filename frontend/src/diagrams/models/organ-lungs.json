@@ -29,7 +29,7 @@
   },
   {
    "id": "right-posterior-basal",
-   "label": "Right posterior basal",
+   "label": "Right posterior basal bronchus",
    "info": ""
   },
   {
@@ -94,12 +94,12 @@
   },
   {
    "id": "left-lingula-inferior-bronchus",
-   "label": "Left lingula inferior bronchus",
+   "label": "Left inferior lingular bronchus",
    "info": ""
   },
   {
    "id": "left-lingula-superior-bronchus",
-   "label": "Left lingula superior bronchus",
+   "label": "Left superior lingular bronchus",
    "info": ""
   },
   {
@@ -269,7 +269,7 @@
   },
   {
    "id": "left-posetrior-basal-bronchopulmonary-segment",
-   "label": "Left posetrior basal bronchopulmonary segment",
+   "label": "Left posterior basal bronchopulmonary segment",
    "info": ""
   },
   {
@@ -289,7 +289,7 @@
   },
   {
    "id": "left-lingula-inferior-bronchopulmonary-segment",
-   "label": "Left lingula inferior bronchopulmonary segment",
+   "label": "Left inferior lingular bronchopulmonary segment",
    "info": ""
   },
   {
@@ -309,7 +309,7 @@
   },
   {
    "id": "left-lingula-superior-bronchopulmonary-segment",
-   "label": "Left lingula superior bronchopulmonary segment",
+   "label": "Left superior lingular bronchopulmonary segment",
    "info": ""
   }
  ]

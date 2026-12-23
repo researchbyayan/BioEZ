@@ -4,7 +4,7 @@
  "parts": [
   {
    "id": "uterine-tube-infundibulum",
-   "label": "Uterine tube infundibulum",
+   "label": "Infundibulum of uterine tube",
    "info": ""
   },
   {
@@ -14,7 +14,7 @@
   },
   {
    "id": "isthmus-of-fallopian-tube",
-   "label": "Isthmus of fallopian tube",
+   "label": "Isthmus of uterine tube",
    "info": ""
   },
   {

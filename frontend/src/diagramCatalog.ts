@@ -3,6 +3,16 @@ import catalog from '../../shared/diagrams.json';
 export interface Part {id:string;label:string;info?:string;colour?:string;detail?:string;system?:string}
 export interface DiagramEntry {id:string;kind:'model'|'section';group:string;title:string;section?:string;keywords:string;credit:string;hidden?:boolean;sectionable?:boolean;twin?:string;organism?:string}
 
+/** Library tabs, in order. */
+export const ORGANISMS=['Human','Animals','Plants','Fungi','Microbes','Cells'] as const;
+/** Order of the groups inside each tab. */
+export const GROUP_ORDER=['Whole Body','Bones and Joints','Nervous System and Senses','Circulatory System','Respiratory System','Digestive System','Urinary System','Immune and Lymphatic System','Reproductive System','Skin','Invertebrates','Vertebrates','Roots','Stems','Leaves','Flowers and Seeds','Fungi','Bacteria','Viruses','Protists','Whole Cells','Cell Structure','Organelles','Genetic Material','Cell Division'];
+const VIEWS:Record<string,string>={'T.S.':'Cross Section','L.S.':'Longitudinal Section','V.S.':'Vertical Section','A.S.':'Labelled Drawing','External':'External View'};
+/** What kind of picture this is, in plain words. */
+export const viewName=(d:{kind:string;section?:string})=>d.kind==='model'?'3D Model':VIEWS[d.section||'']??d.section??'Labelled Drawing';
+/** "T.S. of a Dicot Stem" reads as "Dicot Stem" where the view is already named beside it. */
+export const shortTitle=(title:string)=>title.replace(/^[TLV]\.S\. of (?:an? |the )?/,'');
+
 const ORIGINAL='Original BioEZ illustration (MIT).';
 const ANATOMY='BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Simplified for BioEZ.';
 const EAR='SPL Inner Ear Atlas (Bartling, Jakab, Kikinis), Open Anatomy Project, 3D Slicer License. Simplified for BioEZ.';

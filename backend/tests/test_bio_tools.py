@@ -80,7 +80,7 @@ def test_offline_lookup_is_a_readable_error(monkeypatch):
 
 def test_diagram_blocks_use_the_built_in_catalog():
     blocks, failed = render({'type': 'diagram', 'name': 'organ-heart', 'caption': 'Look at the valves.'})
-    assert not failed and blocks[0]['title'] == 'Human heart' and blocks[0]['kind'] == 'model'
+    assert not failed and blocks[0]['title'] == 'Human Heart' and blocks[0]['kind'] == 'model'
     blocks, failed = render({'type': 'diagram', 'name': 'ts-dicot-stem'})
     assert not failed and blocks[0]['kind'] == 'section'  # drawn 2D sections are available alongside the 3D organs
     assert len(blocks[0]['id']) == 36  # the block keeps its own id; the diagram is named separately

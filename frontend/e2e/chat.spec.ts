@@ -25,7 +25,6 @@ async function mockDesktop(page:import('@playwright/test').Page){
         if(command==='updateConversation'){const data=payload as {id:string;title:string;pinned:boolean;archived?:boolean};if(originals.has(data.id)){Object.assign(originals.get(data.id)!,data);}else{title=data.title;pinned=data.pinned;archived=data.archived??archived;}return {ok:true};}
         if(command==='getConversation'){if(originals.has(payload as string)){originals.set(activeID,{id:activeID,title,pinned,archived,updated:'2026-10-25',messages:[...messages]});const target=originals.get(payload as string)!;activeID=target.id;title=target.title;pinned=target.pinned;archived=target.archived;messages=[...target.messages];originals.delete(activeID);}return {messages};}
         if(command==='searchConversations')return [...Array.from(originals.values()),{id:activeID,title,pinned,archived,updated:'2026-10-25',messages}].filter(chat=>(chat.title+JSON.stringify(chat.messages)).toLowerCase().includes(String(payload).toLowerCase())).map(({messages,...chat})=>({...chat,snippet:'Ethanol is an alcohol. Its formula is C2H6O.'}));
-        if(command==='listDiagrams')return (messages as {id:string;role:string;content:typeof blocks}[]).filter(message=>message.role==='assistant').flatMap(message=>message.content.filter(block=>block.type==='molecule').map(block=>({id:message.id+':'+block.id,conversation_id:activeID,title,block})));
         if(command==='rewindConversation'){const data=payload as {before_message_id:string};const index=(messages as {id:string}[]).findIndex(message=>message.id===data.before_message_id);messages=messages.slice(0,index);return {id:activeID,messages};}
         if(command==='deleteConversation'){messages=[];return {ok:true};}
       },
@@ -117,9 +116,9 @@ test('full-text search and reversible archive manage existing chats',async({page
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   await expect(page.getByRole('button',{name:'Draw ethanol',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();await page.getByRole('menuitem',{name:'Archive',exact:true}).click();
-  await page.getByRole('button',{name:'Archived chats',exact:true}).click();
+  await page.getByRole('button',{name:'Archived Chats',exact:true}).click();
   await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
-  await page.getByRole('button',{name:'Back to chats',exact:true}).click();
+  await page.getByRole('button',{name:'Back to Chats',exact:true}).click();
   await expect(page.getByRole('button',{name:'Draw ethanol',exact:true})).toBeVisible();
 });
 test('editing and retrying continue the same chat',async({page})=>{
@@ -140,11 +139,11 @@ test('drafts survive navigation and images have accessible zoom previews',async(
   await mockDesktop(page);await page.goto('/');
   const input=page.getByRole('textbox',{name:'Biology question'});
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add image/}).click();
+  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();
   await input.fill('Draw ethanol');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
   await input.fill('Keep this follow-up');
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await input.fill('New chat draft');
   await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
   await expect(input).toHaveValue('Keep this follow-up');
@@ -155,9 +154,9 @@ test('drafts survive navigation and images have accessible zoom previews',async(
   await page.screenshot({path:'test-results/ux-image-preview.png',omitBackground:true});
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await expect(input).toHaveValue('New chat draft');
-  await page.getByRole('button',{name:'Keyboard shortcuts',exact:true}).click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'View Shortcuts'}).click();
   await expect(page.getByRole('dialog',{name:'Keyboard shortcuts'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -180,7 +179,7 @@ test('generation leaves the next draft editable and failed sends keep the questi
   await page.keyboard.press('Meta+k');
   await expect(page.getByRole('dialog',{name:'Search chats'})).toBeVisible();
 });
-test('structure library stays beside the chat and answer styles reach the provider request',async({page})=>{
+test('answer styles reach the provider request and a structure opens its details',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await expect(page.getByRole('combobox',{name:'Answer style'}).locator('option[value="tutor"]')).toHaveCount(0);
@@ -190,25 +189,8 @@ test('structure library stays beside the chat and answer styles reach the provid
   await input.fill('Draw ethanol');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('concise');
-  await page.getByRole('button',{name:'Structure library',exact:true}).click();
-  const library=page.getByRole('complementary',{name:'Structure library'});
-  await expect(library.locator('.structure-grid button')).toHaveCount(1);
-  await library.locator('.structure-grid button').click();
-  await library.locator('.structure-trigger').hover();
+  await page.mouse.move(5,5);await page.locator('.molecule-card .structure-trigger').hover();
   await expect(page.getByRole('button',{name:'Copy molecular formula',exact:true})).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('link',{name:'BioEZ home'})).toBeVisible();
-  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-  await page.screenshot({path:'test-results/ux-structure-panel.png',omitBackground:true});
-  await library.getByRole('button',{name:'Ask about this structure'}).click();
-  await expect(input).toHaveValue('Explain this structure and its functional groups: CCO');
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();
-  await page.getByRole('menuitem',{name:'Delete Draw ethanol'}).click();
-  await page.getByRole('dialog',{name:'Delete chat?'}).getByRole('button',{name:'Delete',exact:true}).click();
-  await expect(library.getByText('Your biology, collected.')).toBeVisible();
-  await expect(library.getByRole('button',{name:'Copy molecular formula',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'Close structure library'}).click();
-  await expect(library).toHaveCount(0);
 });
 for(const variant of ['default','reduced-motion','reduced-transparency']){
   test(`formatted answer and inline molecule with ${variant} appearance`,async({page})=>{
@@ -247,7 +229,7 @@ test('settings and conversation restoration/deletion',async({page})=>{
   await page.getByLabel('API base URL').fill('http://127.0.0.1:11434/v1');
   await page.getByLabel('API key',{exact:true}).fill('local-gateway-key');
   await page.getByLabel('Model',{exact:true}).selectOption('available-text-model');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected. You’re ready to chat.');
   await page.getByRole('button',{name:'Close settings'}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
@@ -255,7 +237,7 @@ test('settings and conversation restoration/deletion',async({page})=>{
   await page.getByRole('button',{name:'Send question'}).click();
   await page.locator('.molecule-card .structure-trigger').hover();
   await expect(page.getByRole('button',{name:'Copy molecular formula'})).toBeVisible();
-  await page.getByRole('button',{name:/New conversation/}).click();
+  await page.getByRole('button',{name:/New Conversation/}).click();
   await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
   await page.locator('.molecule-card .structure-trigger').hover();
   await expect(page.getByRole('button',{name:'Copy molecular formula'})).toBeVisible();
@@ -271,7 +253,7 @@ test('Gemini models load automatically once a key is pasted',async({page})=>{
   await page.getByRole('radio',{name:/Google Gemini/}).click();
   await page.getByLabel('API key',{exact:true}).fill('test-gemini-key');
   await page.getByLabel('Model',{exact:true}).selectOption('available-text-model');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected');
 });
 
@@ -281,7 +263,7 @@ test('local Ollama needs no API key and lists installed models',async({page})=>{
   await page.getByRole('radio',{name:/Ollama/}).click();
   await expect(page.getByLabel('API key',{exact:true})).toHaveCount(0);
   await page.getByLabel('Model',{exact:true}).selectOption('available-text-model');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected');
 });
 
@@ -309,10 +291,10 @@ test('gateway preset discovers aliases without a key only on loopback',async({pa
   await page.getByLabel('Authentication',{exact:true}).selectOption('none');
   await expect(page.getByLabel('API key',{exact:true})).toHaveCount(0);
   await page.getByLabel('Model',{exact:true}).selectOption('available-text-model');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected');
   await page.getByLabel('API base URL').fill('https://gateway.example/v1');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('only allowed for a gateway on this computer');
 });
 
@@ -325,9 +307,9 @@ test('setup needs only a service and key, then starts chat',async({page})=>{
   await expect(page.getByLabel('API base URL')).toHaveCount(0);
   await page.getByLabel('API key',{exact:true}).fill('test-key-12345');
   await expect(page.getByLabel('Model',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected. You’re ready to chat.');
-  await page.getByRole('button',{name:'Start chatting'}).click();
+  await page.getByRole('button',{name:'Start Chatting'}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
   await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
@@ -339,9 +321,9 @@ test('setup explains temporary failure without showing connected',async({page})=
   await page.evaluate(()=>{const original=window.bioez.request;window.bioez.request=((command:string,payload:unknown)=>command==='testConnection'?Promise.reject(new Error('Error invoking remote method \'bioez:request\': Error: Provider returned HTTP 503.')):(original as Function)(command,payload)) as typeof original;});
   await page.getByRole('button',{name:/Model settings/}).click();
   await page.getByLabel('API key',{exact:true}).fill('test-key-12345');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('service is busy');
-  await expect(page.getByRole('button',{name:'Start chatting'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Start Chatting'})).toHaveCount(0);
   await expect(page.getByLabel('API key',{exact:true})).toHaveValue('test-key-12345');
   await page.screenshot({path:'test-results/simple-connection-failure.png'});
 });
@@ -357,17 +339,17 @@ test('chat supports Shift Enter for multiline input',async({page})=>{
 test('image intake previews, removes, sends and restores an attachment',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add image/}).click();
+  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();
   await expect(page.getByLabel('Attached images').locator('img')).toHaveCount(1);
   await page.getByRole('button',{name:'Remove image 1'}).click();
   await expect(page.getByLabel('Attached images')).toHaveCount(0);
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add image/}).click();
+  await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill('Read this structure');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('button',{name:'Send question'}).click();
   await expect(page.locator('.message.user img')).toHaveCount(1);
-  await page.getByRole('button',{name:/New conversation/}).click();
+  await page.getByRole('button',{name:/New Conversation/}).click();
   await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
   await expect(page.locator('.message.user img')).toHaveCount(1);
 });
@@ -379,8 +361,8 @@ test('NVIDIA setup discovers models without asking for an endpoint',async({page}
   await page.getByLabel('API key',{exact:true}).fill('test-nvidia-key');
   await expect(page.getByLabel('API base URL')).toHaveCount(0);
   await expect(page.getByLabel('Model',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Save & connect'}).click();
-  await expect(page.getByRole('button',{name:'Start chatting'})).toBeVisible();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
+  await expect(page.getByRole('button',{name:'Start Chatting'})).toBeVisible();
 });
 
 test('history search, compact navigation and recovery keep API settings accessible',async({page})=>{
@@ -410,7 +392,7 @@ test('history search, compact navigation and recovery keep API settings accessib
   await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
   await expect(page.getByRole('alert')).toContainText('service is busy');
   await expect(page.locator('.message.assistant').last().getByRole('button',{name:'Copy answer'})).toHaveCount(0);
-  await page.getByRole('button',{name:'Edit question',exact:true}).click();
+  await page.getByRole('button',{name:'Edit Question',exact:true}).click();
   await expect(page.getByRole('textbox',{name:'Biology question'})).toHaveValue('simulate provider failure');
   await page.locator('.error-actions').getByRole('button',{name:'Model settings'}).click();
   await expect(page.getByRole('heading',{name:'Model & API'})).toBeVisible();
@@ -431,8 +413,8 @@ test('first launch asks for a biology level and sends it with questions',async({
   await page.locator('.settings-pane .setting-value').first().click();
   await page.getByRole('radio',{name:/Graduate/}).click();
   await page.locator('.settings-window').press('Escape');
-  await page.getByRole('button',{name:'Model settings',exact:true}).click();
-  await expect(page.getByLabel('Biology level')).toHaveValue('graduate');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect(page.locator('.settings-pane .setting-value').first()).toHaveText('Graduate');
   await page.screenshot({path:'test-results/level-preference.png'});
 });
 
@@ -440,6 +422,9 @@ test('first launch without a key goes from the level picker to API setup',async(
   await page.addInitScript(()=>{sessionStorage.setItem('fresh-launch','1');sessionStorage.setItem('no-key','1');localStorage.removeItem('bioez-level');});
   await mockDesktop(page);await page.goto('/');
   await page.getByRole('radio',{name:/High school/}).click();
+  // The home screen comes first; the services open only when asked for.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Connect a Service'}).click();
   await expect(page.getByRole('heading',{name:'Model & API'})).toBeVisible();
 });
 
@@ -551,15 +536,14 @@ test('mechanism mode is sent and answer level lives in settings',async({page})=>
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('button',{name:'Send question',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('mechanism');
-  await page.getByRole('button',{name:'Model settings',exact:true}).click();
-  await page.getByLabel('Biology level').selectOption('graduate');
-  await expect(page.getByLabel('Biology level')).toHaveValue('graduate');
-  await page.getByRole('button',{name:'Close settings',exact:true}).click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.locator('.settings-pane .setting-value').first().click();
+  await page.getByRole('radio',{name:/Graduate/}).click();
   await page.reload();
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await expect(page.getByLabel('Answer style')).toHaveValue('mechanism');
-  await page.getByRole('button',{name:'Model settings',exact:true}).click();
-  await expect(page.getByLabel('Biology level')).toHaveValue('graduate');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect(page.locator('.settings-pane .setting-value').first()).toHaveText('Graduate');
   await page.screenshot({path:'test-results/mechanism-level-settings.png'});
 });
 
@@ -579,7 +563,7 @@ test('slash menu offers /versus',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const input=page.locator('#question');
   await input.fill('/');
-  await expect(page.locator('.slash-command')).toHaveCount(8);
+  await expect(page.locator('.slash-command')).toHaveCount(5);
   await page.locator('.slash-menu').screenshot({path:'test-results/slash-menu.png'});
   await input.fill('/ve');
   await page.getByRole('button',{name:/\/versus/}).click();
@@ -604,18 +588,16 @@ test('settings window has sections and opens model settings',async({page})=>{
   await expect(page.locator('.settings-about')).toContainText(/Version \d+\.\d+\.\d+/);
   await page.waitForTimeout(300);await page.locator('.settings-window').screenshot({path:'test-results/settings-about.png'});
   await page.getByRole('button',{name:'Model & API',exact:true}).click();
-  await page.waitForTimeout(300);await page.locator('.settings-window').screenshot({path:'test-results/settings-model.png'});
-  await page.getByRole('button',{name:/Manage model/}).click();
   await expect(page.locator('dialog.settings[open], .settings[open]').first()).toBeVisible();
 });
 test('a pasted key selects its service',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.getByRole('button',{name:/Model settings/}).click();
   await expect(page.getByRole('button',{name:/Sign in with OpenRouter/})).toHaveCount(0);
-  await page.getByLabel('API key',{exact:true}).fill('nvapi-test-key-12345');
+  await page.getByLabel('API key',{exact:true}).fill('nvapi-test-key-1234567890-1234567890');
+  await page.getByRole('button',{name:'Switch to NVIDIA'}).click();
   await expect(page.getByRole('radio',{name:/NVIDIA/})).toHaveAttribute('aria-checked','true');
-  await expect(page.getByRole('status')).toContainText('NVIDIA key');
-  await expect(page.getByLabel('API key',{exact:true})).toHaveValue('nvapi-test-key-12345');
+  await expect(page.getByLabel('API key',{exact:true})).toHaveValue('nvapi-test-key-1234567890-1234567890');
   await expect(page.getByLabel('Model',{exact:true})).toContainText('Automatic');
   await page.locator('.api-settings').screenshot({path:'test-results/model-settings.png'});
 });
@@ -632,11 +614,11 @@ test('About credits are offline and update checks distinguish success and failur
  });
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'About',exact:true}).click();
  await expect(page.locator('.settings-about')).toContainText('Version 1.2.3');
- await page.getByText('Credits & licenses (3)').click();await page.getByLabel('Search credits').fill('BioEZ');
+ await page.getByText('Credits and Licenses (3)').click();await page.getByLabel('Search credits').fill('BioEZ');
  await page.locator('.credit-entry summary').filter({hasText:'BioEZ'}).click();await page.getByRole('button',{name:'Read license'}).click();await expect(page.locator('.license-reader pre')).toContainText('Permission is hereby granted');
- await page.getByRole('button',{name:'Check for updates'}).click();await expect(page.getByRole('status')).toContainText('1.3.0');await page.getByRole('button',{name:'Download installer'}).click();
+ await page.getByRole('button',{name:'Check for Updates'}).click();await expect(page.getByRole('status')).toContainText('1.3.0');await page.getByRole('button',{name:'Download installer'}).click();
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {opened:string}).opened)).toContain('mac-arm64.dmg');
- await page.evaluate(()=>{window.bioez.checkUpdates=async()=>{throw new Error('offline');};});await page.getByRole('button',{name:'Check for updates'}).click();await expect(page.getByRole('alert')).toContainText('Could not check for updates');await expect(page.getByRole('button',{name:'Download installer'})).toHaveCount(0);
+ await page.evaluate(()=>{window.bioez.checkUpdates=async()=>{throw new Error('offline');};});await page.getByRole('button',{name:'Check for Updates'}).click();await expect(page.getByRole('alert')).toContainText('Could not check for updates');await expect(page.getByRole('button',{name:'Download installer'})).toHaveCount(0);
  const navigation=page.getByRole('button',{name:'General',exact:true});await expect(navigation).toBeInViewport();
 });
 
@@ -651,7 +633,7 @@ test('malformed live follow-ups never show answer JSON in the composer',async({p
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'About',exact:true}).click();
  await expect(page.locator('.about-developer')).toContainText('Mohammed Ayan Mahmood');
  await expect(page.locator('.about-developer').getByRole('button',{name:'Copy app information'})).toHaveCount(0);
- await expect(page.getByLabel('Application information')).toContainText('Check for updates');
+ await expect(page.getByLabel('Application information')).toContainText('Check for Updates');
 });
 
 test('slash commands apply when typed first or clicked, and preserve mid-sentence text',async({page})=>{
@@ -668,8 +650,8 @@ test('slash commands apply when typed first or clicked, and preserve mid-sentenc
  await page.getByRole('button',{name:/\/versus/}).click();
  await expect(page.locator('.composer .slash-chip')).toHaveText('Versus');await expect(input).toHaveValue('Compare chlorobenzene vs bromobenzene');
  await input.press('Enter');await expect.poll(()=>page.evaluate(()=>(window as unknown as {sentCommand:{command:string}}).sentCommand?.command)).toBe('versus');
- await page.getByRole('button',{name:'New conversation',exact:true}).click();
- await input.fill('Explain /');await expect(page.locator('.slash-command')).toHaveCount(8);await input.press('Tab');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
+ await page.getByRole('button',{name:'New Conversation',exact:true}).click();
+ await input.fill('Explain /');await expect(page.locator('.slash-command')).toHaveCount(5);await input.press('Tab');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
  await input.focus();await input.press('Escape');await expect(page.locator('.slash-command')).toHaveCount(0);
 });
 

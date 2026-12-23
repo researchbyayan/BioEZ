@@ -1,0 +1,359 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="Stages of Mitosis" data-section="Stages">
+<defs>
+  <filter id="mitosis-stages-shadow" x="-18%" y="-18%" width="136%" height="136%">
+    <feGaussianBlur stdDeviation="3.0"/>
+  </filter>
+  <filter id="mitosis-stages-soft" x="-22%" y="-22%" width="144%" height="144%">
+    <feGaussianBlur stdDeviation="1.4"/>
+  </filter>
+
+  <!-- 3D translucent eukaryotic cell cytoplasm sphere (top-left light source) -->
+  <radialGradient id="mitosis-stages-cell-body" cx="32%" cy="24%" r="76%" fx="26%" fy="18%">
+    <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.34"/>
+    <stop offset="32%" stop-color="#8b5cf6" stop-opacity="0.24"/>
+    <stop offset="72%" stop-color="#4c1d95" stop-opacity="0.34"/>
+    <stop offset="94%" stop-color="#2e1065" stop-opacity="0.56"/>
+    <stop offset="100%" stop-color="#1e0b3d" stop-opacity="0.72"/>
+  </radialGradient>
+
+  <!-- Cell plasma membrane rim gradient -->
+  <linearGradient id="mitosis-stages-cell-rim" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0%" stop-color="#ede9fe"/>
+    <stop offset="32%" stop-color="#a78bfa"/>
+    <stop offset="74%" stop-color="#6d28d9"/>
+    <stop offset="100%" stop-color="#8b5cf6"/>
+  </linearGradient>
+
+  <!-- 3D Nucleus sphere (translucent violet nucleoplasm) -->
+  <radialGradient id="mitosis-stages-nuc-body" cx="32%" cy="26%" r="74%" fx="26%" fy="20%">
+    <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.48"/>
+    <stop offset="36%" stop-color="#c084fc" stop-opacity="0.38"/>
+    <stop offset="76%" stop-color="#7e22ce" stop-opacity="0.48"/>
+    <stop offset="100%" stop-color="#3b0764" stop-opacity="0.72"/>
+  </radialGradient>
+  <radialGradient id="mitosis-stages-nuc-fade" cx="35%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.24"/>
+    <stop offset="65%" stop-color="#9333ea" stop-opacity="0.14"/>
+    <stop offset="100%" stop-color="#3b0764" stop-opacity="0.02"/>
+  </radialGradient>
+
+  <!-- Nucleolus glossy dense amber sphere -->
+  <radialGradient id="mitosis-stages-nucleolus" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="28%" stop-color="#fde047"/>
+    <stop offset="66%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </radialGradient>
+
+  <!-- Centrosome pericentriolar halo + golden centriole cylinders -->
+  <radialGradient id="mitosis-stages-centro-halo" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.78"/>
+    <stop offset="45%" stop-color="#fbbf24" stop-opacity="0.32"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="mitosis-stages-centriole" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="40%" stop-color="#fbbf24"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+
+  <!-- 3D Chromatid shading (blue maternal / pink paternal homologs) -->
+  <linearGradient id="mitosis-stages-chr-blue" x1="0" y1="0" x2="1" y2="0.8">
+    <stop offset="0%" stop-color="#dbeafe"/>
+    <stop offset="26%" stop-color="#60a5fa"/>
+    <stop offset="72%" stop-color="#2563eb"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </linearGradient>
+  <linearGradient id="mitosis-stages-chr-pink" x1="0" y1="0" x2="1" y2="0.8">
+    <stop offset="0%" stop-color="#fce7f3"/>
+    <stop offset="26%" stop-color="#f472b6"/>
+    <stop offset="72%" stop-color="#db2777"/>
+    <stop offset="100%" stop-color="#831843"/>
+  </linearGradient>
+
+  <!-- Centromere / kinetochore pearl sphere -->
+  <radialGradient id="mitosis-stages-centromere" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="40%" stop-color="#e2e8f0"/>
+    <stop offset="85%" stop-color="#94a3b8"/>
+    <stop offset="100%" stop-color="#475569"/>
+  </radialGradient>
+</defs>
+<g id="part-interphase" class="part" data-label="Interphase" data-info="Not part of mitosis itself. The cell grows and copies its DNA, which is loosely spread through the nucleus.">
+  <ellipse cx="172.0" cy="173.0" rx="107.5" ry="95.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="170.0" cy="170.0" rx="108.0" ry="96.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="170.0" cy="170.0" rx="105.2" ry="93.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="137.6" cy="135.4" rx="41.0" ry="19.2" transform="rotate(-24 137.6 135.4)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M77.1 152.7 A106.0 94.0 0 0 1 193.8 81.7" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M189.4 259.3 A106.0 94.0 0 0 0 266.1 191.1" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <ellipse cx="171.5" cy="172.0" rx="52.0" ry="48.0" fill="#120724" fill-opacity="0.45" filter="url(#mitosis-stages-soft)"/>
+  <ellipse cx="170.0" cy="170.0" rx="52.0" ry="48.0" fill="url(#mitosis-stages-nuc-body)"/>
+  <ellipse cx="170.0" cy="170.0" rx="52.0" ry="48.0" fill="none" stroke="#e9d5ff" stroke-width="1.6" stroke-opacity="0.82"/>
+  <ellipse cx="170.0" cy="170.0" rx="49.6" ry="45.6" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.55"/>
+  <circle cx="219.8" cy="179.3" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="208.1" cy="201.0" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="186.2" cy="214.4" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="159.9" cy="215.9" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="136.4" cy="205.1" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="121.8" cy="184.9" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="120.2" cy="160.7" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="131.9" cy="139.0" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="153.8" cy="125.6" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="180.1" cy="124.1" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="203.6" cy="134.9" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="218.2" cy="155.1" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <ellipse cx="155.4" cy="154.6" rx="17.7" ry="8.6" transform="rotate(-24 155.4 154.6)" fill="#ffffff" fill-opacity="0.22"/>
+  <path d="M198.3 197.8C189 188.8 143.8 146.5 142.5 144.3C141.3 142.1 184.5 182.3 190.8 184.6C197.1 186.9 182.9 159.4 180.5 158.1C178.2 156.8 177.5 178.2 176.6 176.6C175.7 175.1 176.8 151 175 148.8C173.2 146.6 164.2 154.8 165.7 163.4C167.2 172 178.5 199.1 183.8 200.7C189.2 202.2 195.5 177.4 197.9 172.7" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M198.3 197.8C189 188.8 143.8 146.5 142.5 144.3C141.3 142.1 184.5 182.3 190.8 184.6C197.1 186.9 182.9 159.4 180.5 158.1C178.2 156.8 177.5 178.2 176.6 176.6C175.7 175.1 176.8 151 175 148.8C173.2 146.6 164.2 154.8 165.7 163.4C167.2 172 178.5 199.1 183.8 200.7C189.2 202.2 195.5 177.4 197.9 172.7" fill="none" stroke="#1e3a8a" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M198.3 197.8C189 188.8 143.8 146.5 142.5 144.3C141.3 142.1 184.5 182.3 190.8 184.6C197.1 186.9 182.9 159.4 180.5 158.1C178.2 156.8 177.5 178.2 176.6 176.6C175.7 175.1 176.8 151 175 148.8C173.2 146.6 164.2 154.8 165.7 163.4C167.2 172 178.5 199.1 183.8 200.7C189.2 202.2 195.5 177.4 197.9 172.7" fill="none" stroke="#60a5fa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M198.3 197.8C189 188.8 143.8 146.5 142.5 144.3C141.3 142.1 184.5 182.3 190.8 184.6C197.1 186.9 182.9 159.4 180.5 158.1C178.2 156.8 177.5 178.2 176.6 176.6C175.7 175.1 176.8 151 175 148.8C173.2 146.6 164.2 154.8 165.7 163.4C167.2 172 178.5 199.1 183.8 200.7C189.2 202.2 195.5 177.4 197.9 172.7" fill="none" stroke="#dbeafe" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+  <path d="M166.6 155.6C162.4 153.1 141 140.2 141.2 140.7C141.4 141.2 164.3 149.8 167.8 158.7C171.4 167.7 161.9 191.8 162.6 194.3C163.2 196.8 173.1 182.7 171.6 173.8C170.1 164.8 155.7 144.9 153.6 140.5C151.6 136.1 156.3 137.4 159.2 147.5C162 157.5 167 200.5 170.6 200.9C174.2 201.4 179.1 158.7 180.8 150.3" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M166.6 155.6C162.4 153.1 141 140.2 141.2 140.7C141.4 141.2 164.3 149.8 167.8 158.7C171.4 167.7 161.9 191.8 162.6 194.3C163.2 196.8 173.1 182.7 171.6 173.8C170.1 164.8 155.7 144.9 153.6 140.5C151.6 136.1 156.3 137.4 159.2 147.5C162 157.5 167 200.5 170.6 200.9C174.2 201.4 179.1 158.7 180.8 150.3" fill="none" stroke="#831843" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M166.6 155.6C162.4 153.1 141 140.2 141.2 140.7C141.4 141.2 164.3 149.8 167.8 158.7C171.4 167.7 161.9 191.8 162.6 194.3C163.2 196.8 173.1 182.7 171.6 173.8C170.1 164.8 155.7 144.9 153.6 140.5C151.6 136.1 156.3 137.4 159.2 147.5C162 157.5 167 200.5 170.6 200.9C174.2 201.4 179.1 158.7 180.8 150.3" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M166.6 155.6C162.4 153.1 141 140.2 141.2 140.7C141.4 141.2 164.3 149.8 167.8 158.7C171.4 167.7 161.9 191.8 162.6 194.3C163.2 196.8 173.1 182.7 171.6 173.8C170.1 164.8 155.7 144.9 153.6 140.5C151.6 136.1 156.3 137.4 159.2 147.5C162 157.5 167 200.5 170.6 200.9C174.2 201.4 179.1 158.7 180.8 150.3" fill="none" stroke="#fce7f3" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+  <circle cx="189.4" cy="155.8" r="10.4" fill="#1e0a36" fill-opacity="0.52"/>
+  <circle cx="188" cy="154" r="10" fill="url(#mitosis-stages-nucleolus)" stroke="#92400e" stroke-width="0.9"/>
+  <ellipse cx="184.6" cy="150.6" rx="3.4" ry="2.2" transform="rotate(-30 184.6 150.6)" fill="#ffffff" fill-opacity="0.8"/>
+  <path d="M189.5 162.2 A8.5 8.5 0 0 0 196.2 155.5" fill="none" stroke="#fef08a" stroke-width="1.0" stroke-opacity="0.55" stroke-linecap="round"/>
+</g>
+<g id="part-prophase" class="part" data-label="Prophase" data-info="Chromosomes condense and become visible as two joined chromatids. The nuclear envelope breaks down and the spindle forms.">
+  <ellipse cx="452.0" cy="173.0" rx="107.5" ry="95.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="450.0" cy="170.0" rx="108.0" ry="96.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="450.0" cy="170.0" rx="105.2" ry="93.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="417.6" cy="135.4" rx="41.0" ry="19.2" transform="rotate(-24 417.6 135.4)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M357.1 152.7 A106.0 94.0 0 0 1 473.8 81.7" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M469.4 259.3 A106.0 94.0 0 0 0 546.1 191.1" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <ellipse cx="450" cy="170" rx="58" ry="54" fill="url(#mitosis-stages-nuc-fade)"/>
+  <path d="M506.7 181.2 A58 54 0 0 1 485.7 212.6" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M503.8 180.6 A55 51 0 0 1 483.9 210.2" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M467.9 221.4 A58 54 0 0 1 426.4 219.3" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M467.0 218.5 A55 51 0 0 1 427.6 216.6" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M408.3 207.5 A58 54 0 0 1 392.6 177.5" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M410.4 205.4 A55 51 0 0 1 395.5 177.1" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M394.0 156.0 A58 54 0 0 1 417.6 125.2" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M396.9 156.8 A55 51 0 0 1 419.2 127.7" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M437.9 117.2 A58 54 0 0 1 477.2 122.3" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M438.6 120.1 A55 51 0 0 1 475.8 125.0" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M494.4 135.3 A58 54 0 0 1 507.7 164.4" fill="none" stroke="#d8b4fe" stroke-width="2.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M492.1 137.2 A55 51 0 0 1 504.7 164.7" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M366 170 Q390 153.2 404 142.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M534 170 Q510 153.2 496 142.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M366 170 Q390 162.8 404 158.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M534 170 Q510 162.8 496 158.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M366 170 Q390 177.2 404 182.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M534 170 Q510 177.2 496 182.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M366 170 Q390 186.8 404 198.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M534 170 Q510 186.8 496 198.0" fill="none" stroke="#fde68a" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/>
+  <circle cx="366.0" cy="170.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="366.0" y1="170.0" x2="377.5" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="373.1" y2="175.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="369.6" y2="180.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="363.3" y2="178.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="356.7" y2="176.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="357.2" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="356.7" y2="163.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="363.3" y2="161.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="369.6" y2="159.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="366.0" y1="170.0" x2="373.1" y2="164.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="361.8" y="168.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 365.0 170)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="365.5" y="166.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 367.0 169.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="364.8" cy="168.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="534.0" cy="170.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="534.0" y1="170.0" x2="545.5" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="541.1" y2="175.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="537.6" y2="180.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="531.3" y2="178.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="524.7" y2="176.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="525.2" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="524.7" y2="163.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="531.3" y2="161.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="537.6" y2="159.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="534.0" y1="170.0" x2="541.1" y2="164.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="529.8" y="168.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 533.0 170)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="533.5" y="166.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 535.0 169.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="532.8" cy="168.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <g transform="translate(424 154) rotate(30) scale(1.0)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#1e3a8a" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#e0f2fe" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(470 146) rotate(-25) scale(1.0)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#831843" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#fdf2f8" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(436 196) rotate(70) scale(0.8)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#831843" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#fdf2f8" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(478 190) rotate(10) scale(0.8)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#1e3a8a" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#e0f2fe" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+</g>
+<g id="part-metaphase" class="part" data-label="Metaphase" data-info="Chromosomes line up at the equator, each attached to spindle fibres from both poles.">
+  <ellipse cx="732.0" cy="173.0" rx="107.5" ry="95.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="730.0" cy="170.0" rx="108.0" ry="96.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="730.0" cy="170.0" rx="105.2" ry="93.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="697.6" cy="135.4" rx="41.0" ry="19.2" transform="rotate(-24 697.6 135.4)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M637.1 152.7 A106.0 94.0 0 0 1 753.8 81.7" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M749.4 259.3 A106.0 94.0 0 0 0 826.1 191.1" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M640 170 Q730 54 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q730 102 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q730 145 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q730 195 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q730 238 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q730 286 820 170" fill="none" stroke="#fbbf24" stroke-width="1.05" stroke-opacity="0.46" stroke-linecap="round"/>
+  <path d="M640 170 Q684 134.9 726 116" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M820 170 Q776 134.9 734 116" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M640 170 Q684 158.3 726 152" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M820 170 Q776 158.3 734 152" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M640 170 Q684 181.7 726 188" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M820 170 Q776 181.7 734 188" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M640 170 Q684 205.1 726 224" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M820 170 Q776 205.1 734 224" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="730" y1="92" x2="730" y2="248" stroke="#e9d5ff" stroke-width="0.75" stroke-opacity="0.22" stroke-dasharray="3 4"/>
+  <circle cx="640.0" cy="170.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="640.0" y1="170.0" x2="651.5" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="647.1" y2="175.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="643.6" y2="180.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="637.3" y2="178.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="630.7" y2="176.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="631.2" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="630.7" y2="163.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="637.3" y2="161.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="643.6" y2="159.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="640.0" y1="170.0" x2="647.1" y2="164.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="635.8" y="168.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 639.0 170)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="639.5" y="166.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 641.0 169.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="638.8" cy="168.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="820.0" cy="170.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="820.0" y1="170.0" x2="831.5" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="827.1" y2="175.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="823.6" y2="180.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="817.3" y2="178.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="810.7" y2="176.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="811.2" y2="170.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="810.7" y2="163.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="817.3" y2="161.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="823.6" y2="159.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="820.0" y1="170.0" x2="827.1" y2="164.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="815.8" y="168.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 819.0 170)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="819.5" y="166.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 821.0 169.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="818.8" cy="168.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <g transform="translate(730 116) rotate(0) scale(0.85)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#1e3a8a" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#e0f2fe" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><ellipse cx="-4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><ellipse cx="4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(730 152) rotate(0) scale(0.85)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#831843" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#fdf2f8" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><ellipse cx="-4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><ellipse cx="4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(730 188) rotate(0) scale(0.85)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#1e3a8a" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#e0f2fe" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#e0f2fe" fill-opacity="0.6"/><ellipse cx="-4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><ellipse cx="4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+  <g transform="translate(730 224) rotate(0) scale(0.85)"><path d="M-8 -15 Q-1 0 -8 15 M8 -15 Q1 0 8 15" fill="none" stroke="#0c0518" stroke-width="8.0" stroke-opacity="0.45" stroke-linecap="round" transform="translate(1.4 2.0)"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="#831843" stroke-width="8.0" stroke-linecap="round"/><path d="M-8 -15 Q-1.2 0 -8 15 M8 -15 Q1.2 0 8 15" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="6.0" stroke-linecap="round"/><path d="M-8.8 -14.2 Q-2.4 -0.5 -8.8 14.0 M7.2 -14.2 Q0.2 -0.5 7.2 14.0" fill="none" stroke="#fdf2f8" stroke-width="1.35" stroke-opacity="0.72" stroke-linecap="round"/><circle cx="-8.2" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><circle cx="7.8" cy="-14.6" r="1.2" fill="#fdf2f8" fill-opacity="0.6"/><ellipse cx="-4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><ellipse cx="4.2" cy="0" rx="1.5" ry="3.2" fill="#fef08a" stroke="#92400e" stroke-width="0.5"/><circle cx="0" cy="0" r="3.4" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.65"/><circle cx="-1.0" cy="-1.1" r="1.1" fill="#ffffff" fill-opacity="0.9"/></g>
+</g>
+<g id="part-anaphase" class="part" data-label="Anaphase" data-info="The centromeres split and sister chromatids are pulled to opposite poles.">
+  <ellipse cx="172.0" cy="463.0" rx="117.5" ry="89.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="170.0" cy="460.0" rx="118.0" ry="90.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="170.0" cy="460.0" rx="115.2" ry="87.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="134.6" cy="427.6" rx="44.8" ry="18.0" transform="rotate(-24 134.6 427.6)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M68.5 443.8 A116.0 88.0 0 0 1 196.0 377.2" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M191.2 543.7 A116.0 88.0 0 0 0 275.0 479.8" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M70 460 Q170 344 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q170 392 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q170 435 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q170 485 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q170 528 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q170 576 270 460" fill="none" stroke="#fbbf24" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+  <path d="M70 460 Q92 436.6 113 421" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M270 460 Q248 436.6 227 421" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M70 460 Q92 452.2 113 447" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M270 460 Q248 452.2 227 447" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M70 460 Q92 467.8 113 473" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M270 460 Q248 467.8 227 473" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M70 460 Q92 483.4 113 499" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M270 460 Q248 483.4 227 499" fill="none" stroke="#fef08a" stroke-width="1.35" stroke-opacity="0.82" stroke-linecap="round"/>
+  <circle cx="70.0" cy="460.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="70.0" y1="460.0" x2="81.5" y2="460.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="77.1" y2="465.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="73.6" y2="470.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="67.3" y2="468.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="60.7" y2="466.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="61.2" y2="460.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="60.7" y2="453.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="67.3" y2="451.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="73.6" y2="449.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="70.0" y1="460.0" x2="77.1" y2="454.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="65.8" y="458.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 69.0 460)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="69.5" y="456.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 71.0 459.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="68.8" cy="458.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="270.0" cy="460.0" r="10.5" fill="url(#mitosis-stages-centro-halo)"/>
+  <line x1="270.0" y1="460.0" x2="281.5" y2="460.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="277.1" y2="465.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="273.6" y2="470.9" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="267.3" y2="468.4" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="260.7" y2="466.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="261.2" y2="460.0" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="260.7" y2="453.2" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="267.3" y2="451.6" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="273.6" y2="449.1" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <line x1="270.0" y1="460.0" x2="277.1" y2="454.8" stroke="#fde68a" stroke-width="1.15" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="265.8" y="458.4" width="6.2" height="2.8" rx="1.1" transform="rotate(-20 269.0 460)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <rect x="269.5" y="456.2" width="2.8" height="6.2" rx="1.1" transform="rotate(15 271.0 459.5)" fill="url(#mitosis-stages-centriole)" stroke="#78350f" stroke-width="0.6"/>
+  <circle cx="268.8" cy="458.8" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
+  <path d="M120 412 Q106 421 120 430" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M120 412 Q106 421 120 430" fill="none" stroke="#1e3a8a" stroke-width="7.4" stroke-linecap="round"/><path d="M120 412 Q106 421 120 430" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="5.4" stroke-linecap="round"/><path d="M120 412 Q106 421 120 430" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="113.0" cy="421.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="112.3" cy="420.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M220 412 Q234 421 220 430" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M220 412 Q234 421 220 430" fill="none" stroke="#1e3a8a" stroke-width="7.4" stroke-linecap="round"/><path d="M220 412 Q234 421 220 430" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="5.4" stroke-linecap="round"/><path d="M220 412 Q234 421 220 430" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="227.0" cy="421.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="226.3" cy="420.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M120 438 Q106 447 120 456" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M120 438 Q106 447 120 456" fill="none" stroke="#831843" stroke-width="7.4" stroke-linecap="round"/><path d="M120 438 Q106 447 120 456" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="5.4" stroke-linecap="round"/><path d="M120 438 Q106 447 120 456" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="113.0" cy="447.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="112.3" cy="446.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M220 438 Q234 447 220 456" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M220 438 Q234 447 220 456" fill="none" stroke="#831843" stroke-width="7.4" stroke-linecap="round"/><path d="M220 438 Q234 447 220 456" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="5.4" stroke-linecap="round"/><path d="M220 438 Q234 447 220 456" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="227.0" cy="447.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="226.3" cy="446.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M120 464 Q106 473 120 482" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M120 464 Q106 473 120 482" fill="none" stroke="#1e3a8a" stroke-width="7.4" stroke-linecap="round"/><path d="M120 464 Q106 473 120 482" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="5.4" stroke-linecap="round"/><path d="M120 464 Q106 473 120 482" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="113.0" cy="473.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="112.3" cy="472.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M220 464 Q234 473 220 482" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M220 464 Q234 473 220 482" fill="none" stroke="#1e3a8a" stroke-width="7.4" stroke-linecap="round"/><path d="M220 464 Q234 473 220 482" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="5.4" stroke-linecap="round"/><path d="M220 464 Q234 473 220 482" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="227.0" cy="473.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="226.3" cy="472.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M120 490 Q106 499 120 508" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M120 490 Q106 499 120 508" fill="none" stroke="#831843" stroke-width="7.4" stroke-linecap="round"/><path d="M120 490 Q106 499 120 508" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="5.4" stroke-linecap="round"/><path d="M120 490 Q106 499 120 508" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="113.0" cy="499.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="112.3" cy="498.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M220 490 Q234 499 220 508" fill="none" stroke="#0c0518" stroke-width="7.4" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M220 490 Q234 499 220 508" fill="none" stroke="#831843" stroke-width="7.4" stroke-linecap="round"/><path d="M220 490 Q234 499 220 508" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="5.4" stroke-linecap="round"/><path d="M220 490 Q234 499 220 508" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/><circle cx="227.0" cy="499.0" r="2.6" fill="url(#mitosis-stages-centromere)" stroke="#334155" stroke-width="0.55"/><circle cx="226.3" cy="498.3" r="0.85" fill="#ffffff" fill-opacity="0.9"/>
+</g>
+<g id="part-telophase" class="part" data-label="Telophase" data-info="Chromosomes reach the poles and uncoil. A new nuclear envelope forms around each set.">
+  <path d="M450 414C470 378 572 370 572 460C572 550 470 542 450 506C430 542 328 550 328 460C328 370 430 378 450 414Z" fill="#090512" fill-opacity="0.58" transform="translate(2 3)" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M450 414C470 378 572 370 572 460C572 550 470 542 450 506C430 542 328 550 328 460C328 370 430 378 450 414Z" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1" stroke-linejoin="round"/>
+  <ellipse cx="372" cy="414" rx="34" ry="16" transform="rotate(-20 372 414)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="506" cy="414" rx="34" ry="16" transform="rotate(-14 506 414)" fill="#f5f3ff" fill-opacity="0.14" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M450 415 C446 440 446 480 450 505" fill="none" stroke="#1e0b3d" stroke-width="3.2" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M450 415 C454 440 454 480 450 505" fill="none" stroke="#e9d5ff" stroke-width="1.3" stroke-opacity="0.42" stroke-dasharray="4 3" stroke-linecap="round"/>
+  <path d="M424 452 Q450 455 476 452 M424 460 L476 460 M424 468 Q450 465 476 468" fill="none" stroke="#fbbf24" stroke-width="0.9" stroke-opacity="0.32" stroke-linecap="round"/>
+  <ellipse cx="385.5" cy="462.0" rx="36.0" ry="40.0" fill="#120724" fill-opacity="0.45" filter="url(#mitosis-stages-soft)"/>
+  <ellipse cx="384.0" cy="460.0" rx="36.0" ry="40.0" fill="url(#mitosis-stages-nuc-body)"/>
+  <ellipse cx="384.0" cy="460.0" rx="36.0" ry="40.0" fill="none" stroke="#d8b4fe" stroke-width="1.9" stroke-dasharray="14 5" stroke-linecap="round"/>
+  <ellipse cx="384.0" cy="460.0" rx="33.7" ry="37.7" fill="none" stroke="#a855f7" stroke-width="0.9" stroke-opacity="0.55" stroke-dasharray="12 7" stroke-linecap="round"/>
+  <ellipse cx="373.9" cy="447.2" rx="12.2" ry="7.2" transform="rotate(-24 373.9 447.2)" fill="#ffffff" fill-opacity="0.22"/>
+  <ellipse cx="517.5" cy="462.0" rx="36.0" ry="40.0" fill="#120724" fill-opacity="0.45" filter="url(#mitosis-stages-soft)"/>
+  <ellipse cx="516.0" cy="460.0" rx="36.0" ry="40.0" fill="url(#mitosis-stages-nuc-body)"/>
+  <ellipse cx="516.0" cy="460.0" rx="36.0" ry="40.0" fill="none" stroke="#d8b4fe" stroke-width="1.9" stroke-dasharray="14 5" stroke-linecap="round"/>
+  <ellipse cx="516.0" cy="460.0" rx="33.7" ry="37.7" fill="none" stroke="#a855f7" stroke-width="0.9" stroke-opacity="0.55" stroke-dasharray="12 7" stroke-linecap="round"/>
+  <ellipse cx="505.9" cy="447.2" rx="12.2" ry="7.2" transform="rotate(-24 505.9 447.2)" fill="#ffffff" fill-opacity="0.22"/>
+  <path d="M370 437Q384 446 370 455" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M370 437Q384 446 370 455" fill="none" stroke="#1e3a8a" stroke-width="6.6" stroke-linecap="round"/><path d="M370 437Q384 446 370 455" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="4.7" stroke-linecap="round"/><path d="M370 437Q384 446 370 455" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M392 441Q406 450 392 459" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M392 441Q406 450 392 459" fill="none" stroke="#831843" stroke-width="6.6" stroke-linecap="round"/><path d="M392 441Q406 450 392 459" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="4.7" stroke-linecap="round"/><path d="M392 441Q406 450 392 459" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M374 465Q388 474 374 483" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M374 465Q388 474 374 483" fill="none" stroke="#831843" stroke-width="6.6" stroke-linecap="round"/><path d="M374 465Q388 474 374 483" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="4.7" stroke-linecap="round"/><path d="M374 465Q388 474 374 483" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M394 467Q408 476 394 485" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M394 467Q408 476 394 485" fill="none" stroke="#1e3a8a" stroke-width="6.6" stroke-linecap="round"/><path d="M394 467Q408 476 394 485" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="4.7" stroke-linecap="round"/><path d="M394 467Q408 476 394 485" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M502 437Q516 446 502 455" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M502 437Q516 446 502 455" fill="none" stroke="#1e3a8a" stroke-width="6.6" stroke-linecap="round"/><path d="M502 437Q516 446 502 455" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="4.7" stroke-linecap="round"/><path d="M502 437Q516 446 502 455" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M524 441Q538 450 524 459" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M524 441Q538 450 524 459" fill="none" stroke="#831843" stroke-width="6.6" stroke-linecap="round"/><path d="M524 441Q538 450 524 459" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="4.7" stroke-linecap="round"/><path d="M524 441Q538 450 524 459" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M506 465Q520 474 506 483" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M506 465Q520 474 506 483" fill="none" stroke="#831843" stroke-width="6.6" stroke-linecap="round"/><path d="M506 465Q520 474 506 483" fill="none" stroke="url(#mitosis-stages-chr-pink)" stroke-width="4.7" stroke-linecap="round"/><path d="M506 465Q520 474 506 483" fill="none" stroke="#fdf2f8" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+  <path d="M526 467Q540 476 526 485" fill="none" stroke="#0c0518" stroke-width="6.6" stroke-opacity="0.42" stroke-linecap="round" transform="translate(1.2 1.8)"/><path d="M526 467Q540 476 526 485" fill="none" stroke="#1e3a8a" stroke-width="6.6" stroke-linecap="round"/><path d="M526 467Q540 476 526 485" fill="none" stroke="url(#mitosis-stages-chr-blue)" stroke-width="4.7" stroke-linecap="round"/><path d="M526 467Q540 476 526 485" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.68" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>
+</g>
+<g id="part-cytokinesis" class="part" data-label="Cytokinesis" data-info="The cytoplasm divides, leaving two genetically identical daughter cells.">
+  <ellipse cx="672.0" cy="463.0" rx="57.5" ry="65.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="670.0" cy="460.0" rx="58.0" ry="66.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="670.0" cy="460.0" rx="55.2" ry="63.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="652.6" cy="436.2" rx="22.0" ry="13.2" transform="rotate(-24 652.6 436.2)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M620.1 448.1 A56.0 64.0 0 0 1 682.8 399.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M680.4 521.4 A56.0 64.0 0 0 0 721.6 474.5" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <ellipse cx="671.5" cy="462.0" rx="30.0" ry="29.0" fill="#120724" fill-opacity="0.45" filter="url(#mitosis-stages-soft)"/>
+  <ellipse cx="670.0" cy="460.0" rx="30.0" ry="29.0" fill="url(#mitosis-stages-nuc-body)"/>
+  <ellipse cx="670.0" cy="460.0" rx="30.0" ry="29.0" fill="none" stroke="#e9d5ff" stroke-width="1.6" stroke-opacity="0.82"/>
+  <ellipse cx="670.0" cy="460.0" rx="27.6" ry="26.6" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.55"/>
+  <circle cx="698.2" cy="465.5" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="685.9" cy="483.2" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="664.3" cy="487.2" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="646.0" cy="475.4" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="641.8" cy="454.5" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="654.1" cy="436.8" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="675.7" cy="432.8" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="694.0" cy="444.6" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <ellipse cx="661.6" cy="450.7" rx="10.2" ry="5.2" transform="rotate(-24 661.6 450.7)" fill="#ffffff" fill-opacity="0.22"/>
+  <path d="M683.4 470.1C682.5 470.7 678.7 473.9 678 473.8C677.2 473.8 681.1 469.4 678.9 469.9C676.8 470.3 663.9 479.9 665 476.4C666.2 472.8 683.4 450 685.7 448.5C688 447 681.5 465.2 678.6 467.3C675.8 469.4 670.2 459.8 668.7 461C667.2 462.2 669.4 472.7 669.7 474.4C669.9 476.2 670 471.8 670 471.3" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M683.4 470.1C682.5 470.7 678.7 473.9 678 473.8C677.2 473.8 681.1 469.4 678.9 469.9C676.8 470.3 663.9 479.9 665 476.4C666.2 472.8 683.4 450 685.7 448.5C688 447 681.5 465.2 678.6 467.3C675.8 469.4 670.2 459.8 668.7 461C667.2 462.2 669.4 472.7 669.7 474.4C669.9 476.2 670 471.8 670 471.3" fill="none" stroke="#1e3a8a" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M683.4 470.1C682.5 470.7 678.7 473.9 678 473.8C677.2 473.8 681.1 469.4 678.9 469.9C676.8 470.3 663.9 479.9 665 476.4C666.2 472.8 683.4 450 685.7 448.5C688 447 681.5 465.2 678.6 467.3C675.8 469.4 670.2 459.8 668.7 461C667.2 462.2 669.4 472.7 669.7 474.4C669.9 476.2 670 471.8 670 471.3" fill="none" stroke="#60a5fa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M683.4 470.1C682.5 470.7 678.7 473.9 678 473.8C677.2 473.8 681.1 469.4 678.9 469.9C676.8 470.3 663.9 479.9 665 476.4C666.2 472.8 683.4 450 685.7 448.5C688 447 681.5 465.2 678.6 467.3C675.8 469.4 670.2 459.8 668.7 461C667.2 462.2 669.4 472.7 669.7 474.4C669.9 476.2 670 471.8 670 471.3" fill="none" stroke="#dbeafe" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+  <path d="M665 473C668.1 470.6 682.4 458.5 683.6 458.7C684.8 458.9 673.3 474.1 672.3 474.3C671.3 474.4 679.6 462.9 677.6 459.5C675.6 456.2 660.7 455.9 660.5 454C660.4 452.2 672.9 449 676.8 448.6C680.7 448.3 682.7 451.3 683.9 452.1C685.1 452.9 683.7 451 684 453.5C684.3 456 685.3 464.8 685.6 467" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M665 473C668.1 470.6 682.4 458.5 683.6 458.7C684.8 458.9 673.3 474.1 672.3 474.3C671.3 474.4 679.6 462.9 677.6 459.5C675.6 456.2 660.7 455.9 660.5 454C660.4 452.2 672.9 449 676.8 448.6C680.7 448.3 682.7 451.3 683.9 452.1C685.1 452.9 683.7 451 684 453.5C684.3 456 685.3 464.8 685.6 467" fill="none" stroke="#831843" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M665 473C668.1 470.6 682.4 458.5 683.6 458.7C684.8 458.9 673.3 474.1 672.3 474.3C671.3 474.4 679.6 462.9 677.6 459.5C675.6 456.2 660.7 455.9 660.5 454C660.4 452.2 672.9 449 676.8 448.6C680.7 448.3 682.7 451.3 683.9 452.1C685.1 452.9 683.7 451 684 453.5C684.3 456 685.3 464.8 685.6 467" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M665 473C668.1 470.6 682.4 458.5 683.6 458.7C684.8 458.9 673.3 474.1 672.3 474.3C671.3 474.4 679.6 462.9 677.6 459.5C675.6 456.2 660.7 455.9 660.5 454C660.4 452.2 672.9 449 676.8 448.6C680.7 448.3 682.7 451.3 683.9 452.1C685.1 452.9 683.7 451 684 453.5C684.3 456 685.3 464.8 685.6 467" fill="none" stroke="#fce7f3" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+  <ellipse cx="792.0" cy="463.0" rx="57.5" ry="65.5" fill="#090512" fill-opacity="0.58" filter="url(#mitosis-stages-shadow)"/>
+  <ellipse cx="790.0" cy="460.0" rx="58.0" ry="66.0" fill="url(#mitosis-stages-cell-body)" stroke="url(#mitosis-stages-cell-rim)" stroke-width="2.1"/>
+  <ellipse cx="790.0" cy="460.0" rx="55.2" ry="63.2" fill="none" stroke="#c4b5fd" stroke-width="0.7" stroke-opacity="0.28"/>
+  <ellipse cx="772.6" cy="436.2" rx="22.0" ry="13.2" transform="rotate(-24 772.6 436.2)" fill="#f5f3ff" fill-opacity="0.16" filter="url(#mitosis-stages-shadow)"/>
+  <path d="M740.1 448.1 A56.0 64.0 0 0 1 802.8 399.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M800.4 521.4 A56.0 64.0 0 0 0 841.6 474.5" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-opacity="0.38" stroke-linecap="round"/>
+  <ellipse cx="791.5" cy="462.0" rx="30.0" ry="29.0" fill="#120724" fill-opacity="0.45" filter="url(#mitosis-stages-soft)"/>
+  <ellipse cx="790.0" cy="460.0" rx="30.0" ry="29.0" fill="url(#mitosis-stages-nuc-body)"/>
+  <ellipse cx="790.0" cy="460.0" rx="30.0" ry="29.0" fill="none" stroke="#e9d5ff" stroke-width="1.6" stroke-opacity="0.82"/>
+  <ellipse cx="790.0" cy="460.0" rx="27.6" ry="26.6" fill="none" stroke="#a855f7" stroke-width="0.95" stroke-opacity="0.55"/>
+  <circle cx="818.2" cy="465.5" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="805.9" cy="483.2" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="784.3" cy="487.2" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="766.0" cy="475.4" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="761.8" cy="454.5" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="774.1" cy="436.8" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="795.7" cy="432.8" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <circle cx="814.0" cy="444.6" r="1.25" fill="#2e1065" stroke="#e9d5ff" stroke-width="0.45"/>
+  <ellipse cx="781.6" cy="450.7" rx="10.2" ry="5.2" transform="rotate(-24 781.6 450.7)" fill="#ffffff" fill-opacity="0.22"/>
+  <path d="M790.1 460.6C791 461 796.2 464.7 795.1 463C794.1 461.2 784.4 448.1 783.6 450.1C782.8 452 788.6 475.5 790.4 474.8C792.2 474 792.4 446.7 794.2 445.6C795.9 444.4 799.3 467 800.9 467.7C802.5 468.3 804.3 453.3 803.9 449.5C803.4 445.7 799.8 444.5 798.3 445C796.9 445.5 795.7 451.1 795.2 452.3" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M790.1 460.6C791 461 796.2 464.7 795.1 463C794.1 461.2 784.4 448.1 783.6 450.1C782.8 452 788.6 475.5 790.4 474.8C792.2 474 792.4 446.7 794.2 445.6C795.9 444.4 799.3 467 800.9 467.7C802.5 468.3 804.3 453.3 803.9 449.5C803.4 445.7 799.8 444.5 798.3 445C796.9 445.5 795.7 451.1 795.2 452.3" fill="none" stroke="#1e3a8a" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M790.1 460.6C791 461 796.2 464.7 795.1 463C794.1 461.2 784.4 448.1 783.6 450.1C782.8 452 788.6 475.5 790.4 474.8C792.2 474 792.4 446.7 794.2 445.6C795.9 444.4 799.3 467 800.9 467.7C802.5 468.3 804.3 453.3 803.9 449.5C803.4 445.7 799.8 444.5 798.3 445C796.9 445.5 795.7 451.1 795.2 452.3" fill="none" stroke="#60a5fa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M790.1 460.6C791 461 796.2 464.7 795.1 463C794.1 461.2 784.4 448.1 783.6 450.1C782.8 452 788.6 475.5 790.4 474.8C792.2 474 792.4 446.7 794.2 445.6C795.9 444.4 799.3 467 800.9 467.7C802.5 468.3 804.3 453.3 803.9 449.5C803.4 445.7 799.8 444.5 798.3 445C796.9 445.5 795.7 451.1 795.2 452.3" fill="none" stroke="#dbeafe" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+  <path d="M780.7 472.8C780 470.8 773.1 464.3 776.6 460.8C780.2 457.2 801.4 449.3 802 451.3C802.6 453.4 782.6 470.3 780.2 472.9C777.7 475.6 788.4 470.3 787.4 467.4C786.4 464.4 775.5 455.6 774.1 455.3C772.7 455.1 778.6 462.5 778.8 465.9C779.1 469.2 776.6 475.1 775.8 475.5C775 475.8 774.2 469.1 773.9 467.8" fill="none" stroke="#140726" stroke-width="3.4" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1.2)"/><path d="M780.7 472.8C780 470.8 773.1 464.3 776.6 460.8C780.2 457.2 801.4 449.3 802 451.3C802.6 453.4 782.6 470.3 780.2 472.9C777.7 475.6 788.4 470.3 787.4 467.4C786.4 464.4 775.5 455.6 774.1 455.3C772.7 455.1 778.6 462.5 778.8 465.9C779.1 469.2 776.6 475.1 775.8 475.5C775 475.8 774.2 469.1 773.9 467.8" fill="none" stroke="#831843" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M780.7 472.8C780 470.8 773.1 464.3 776.6 460.8C780.2 457.2 801.4 449.3 802 451.3C802.6 453.4 782.6 470.3 780.2 472.9C777.7 475.6 788.4 470.3 787.4 467.4C786.4 464.4 775.5 455.6 774.1 455.3C772.7 455.1 778.6 462.5 778.8 465.9C779.1 469.2 776.6 475.1 775.8 475.5C775 475.8 774.2 469.1 773.9 467.8" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M780.7 472.8C780 470.8 773.1 464.3 776.6 460.8C780.2 457.2 801.4 449.3 802 451.3C802.6 453.4 782.6 470.3 780.2 472.9C777.7 475.6 788.4 470.3 787.4 467.4C786.4 464.4 775.5 455.6 774.1 455.3C772.7 455.1 778.6 462.5 778.8 465.9C779.1 469.2 776.6 475.1 775.8 475.5C775 475.8 774.2 469.1 773.9 467.8" fill="none" stroke="#fce7f3" stroke-width="0.65" stroke-opacity="0.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.4 -0.4)"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><text x="170" y="298" text-anchor="middle" font-weight="600">1. Interphase</text><text x="450" y="298" text-anchor="middle" font-weight="600">2. Prophase</text><text x="730" y="298" text-anchor="middle" font-weight="600">3. Metaphase</text><text x="170" y="588" text-anchor="middle" font-weight="600">4. Anaphase</text><text x="450" y="588" text-anchor="middle" font-weight="600">5. Telophase</text><text x="730" y="588" text-anchor="middle" font-weight="600">6. Cytokinesis</text></g>
+</svg>

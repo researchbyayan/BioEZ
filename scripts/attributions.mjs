@@ -63,7 +63,7 @@ for(const [name,file,license] of [['Electron','LICENSE','MIT'],['Chromium notice
  await append({id:name==='Electron'?'electron':'chromium',name,url:'https://github.com/electron/electron',version:electronVersion,group:'software',license,note:'Desktop runtime; original notices also ship with Electron.'},text);
 }
 await writeFile(path.join(output,'credits.json'),JSON.stringify({schemaVersion:1,entries,missingLicenseFiles:missing},null,2));
-const notices=['# Third-party notices','Generated from release-config/attributions.json and the locked dependency inventories.','Bundled software/data and reference-only projects are identified separately.','The original license texts are available offline in About → Credits & licenses.'];
+const notices=['# Third-party notices','Generated from release-config/attributions.json and the locked dependency inventories.','Bundled software/data and reference-only projects are identified separately.','The original license texts are available offline in About → Credits and Licenses.'];
 for(const e of entries)notices.push(`## ${e.name}${e.version?' '+e.version:''}\n\nRelationship: ${e.group}\n\nSource: ${e.url}\n\nLicense: ${e.license}\n\n${e.note}`);
 await writeFile(path.join(root,'dist/THIRD_PARTY_NOTICES.md'),notices.join('\n\n')+'\n');
 await writeFile(path.join(output,'inventory.json'),JSON.stringify({schemaVersion:1,components:entries.filter(e=>e.group!=='reference').map(({licenseFiles,...e})=>e),missingLicenseFiles:missing},null,2));

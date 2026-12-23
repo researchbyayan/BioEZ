@@ -35,7 +35,11 @@ export interface ReviewScreenProps {
   /** Optional initial topic (e.g. when opened from Progress -> Practice topic). */
   initialTopic?: string;
   /** Initial sub-mode of the Review screen. */
-  initialMode?: 'review' | 'quiz' | 'generate';
+  mode: 'review' | 'generate';
+  onMode: (mode: 'review' | 'generate') => void;
+  /** Which sub-tab of Practice is open. */
+  section: 'flashcards' | 'quizzes';
+  onSection: (section: 'flashcards' | 'quizzes') => void;
   /** Learner level sent to generation endpoints. */
   level?: 'school' | 'undergraduate' | 'graduate';
   /** Called after a flashcard review or quiz completion so Mastery/Progress updates. */
@@ -48,7 +52,7 @@ const EXAMPLE_TOPICS = [
   'DNA replication',
   'Enzyme kinetics',
   'Photosynthesis',
-  'Mitosis & meiosis',
+  'Mitosis and meiosis',
 ];
 
 const RATING_LABELS: Record<ReviewRating, string> = {
@@ -80,7 +84,10 @@ export function ReviewScreen({
   activeConversationTitle = '',
   conversations = [],
   initialTopic = '',
-  initialMode = 'review',
+  mode,
+  onMode: setMode,
+  section,
+  onSection,
   level = 'undergraduate',
   onResultsChanged,
 }: ReviewScreenProps) {
@@ -89,7 +96,6 @@ export function ReviewScreen({
     [request],
   );
 
-  const [mode, setMode] = useState<'review' | 'quiz' | 'generate'>(initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -121,7 +127,10 @@ export function ReviewScreen({
   const [completionSummary, setCompletionSummary] = useState<QuizCompletionResult | null>(null);
 
   // Generator state
-  const [genKind, setGenKind] = useState<'flashcards' | 'quiz'>('flashcards');
+  const genKind = section === 'quizzes' ? 'quiz' : 'flashcards';
+  useEffect(() => {
+    setGenCount(section === 'quizzes' ? 5 : 6);
+  }, [section]);
   const [genSource, setGenSource] = useState<'topic' | 'chat'>(
     activeConversationId && !initialTopic ? 'chat' : 'topic',
   );
@@ -229,7 +238,7 @@ export function ReviewScreen({
 
   // Keyboard shortcuts during active flashcard review (Space to flip, 1-4 to rate)
   useEffect(() => {
-    if (mode !== 'review' || deckView !== 'due' || !currentCard) return;
+    if (mode !== 'review' || section !== 'flashcards' || deckView !== 'due' || !currentCard) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
@@ -248,7 +257,7 @@ export function ReviewScreen({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentCard, deckView, flipped, handleRateCard, mode, reviewing]);
+  }, [currentCard, deckView, flipped, handleRateCard, mode, reviewing, section]);
 
   const handleDeleteCard = async (cardId: string) => {
     setError('');
@@ -295,7 +304,7 @@ export function ReviewScreen({
     setGradedByQuestion({});
     setCompletionSummary(null);
     setError('');
-    setMode('quiz');
+    setMode('review');
   };
 
   const activeQuestion = activeQuiz ? activeQuiz.questions[questionIndex] ?? null : null;
@@ -496,44 +505,24 @@ export function ReviewScreen({
       }).length
     : 0;
 
+  const quizzing = section === 'quizzes' && !!activeQuiz;
+  const hasPractice = section === 'quizzes' ? quizzes.length > 0 : cards.length > 0;
+
   return (
     <section className="study-review" aria-label="Study Review and Quizzes">
       <header className="study-review-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="study-subtabs" role="tablist" aria-label="Study mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'review'}
-              onClick={() => setMode('review')}
-            >
-              <i className="fas fa-layer-group" aria-hidden="true" />
-              Flashcards
-              <span className={`study-badge ${totalDueCount > 0 ? 'due' : ''}`}>
-                {totalDueCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'quiz'}
-              onClick={() => setMode('quiz')}
-            >
-              <i className="fas fa-clipboard-check" aria-hidden="true" />
-              Quizzes
-              <span className="study-badge">{quizzes.length}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'generate'}
-              onClick={() => setMode('generate')}
-            >
-              <i className="fas fa-magic" aria-hidden="true" />
-              Generate
-            </button>
-          </div>
-        </div>
+        <h2>{mode === 'generate' ? (genKind === 'quiz' ? 'Create a Quiz' : 'Create Flashcards') : quizzing ? activeQuiz?.title : section === 'quizzes' ? 'Quizzes' : 'Flashcards'}</h2>
+        {mode === 'generate' ? (
+          <button type="button" className="study-create quiet" onClick={() => setMode('review')}>
+            <i className="fas fa-arrow-left" aria-hidden="true" />
+            Back
+          </button>
+        ) : hasPractice && !quizzing && (
+          <button type="button" className="study-create" onClick={() => setMode('generate')}>
+            <i className="fas fa-plus" aria-hidden="true" />
+            Create
+          </button>
+        )}
       </header>
 
       {error && (
@@ -543,7 +532,31 @@ export function ReviewScreen({
       )}
 
       {/* ---------------- FLASHCARDS REVIEW MODE ---------------- */}
-      {mode === 'review' && (
+      {mode === 'review' && !quizzing && !hasPractice && (
+        <div className="study-glass-panel">
+          {loading ? (
+            <div className="study-empty">
+              <i className="fas fa-spinner fa-spin" aria-hidden="true" />
+              <p>Loading your practice…</p>
+            </div>
+          ) : (
+            <div className="study-empty">
+              <i className={section === 'quizzes' ? 'fas fa-clipboard-check' : 'fas fa-layer-group'} aria-hidden="true" />
+              <h3>{section === 'quizzes' ? 'No Quizzes Yet' : 'No Flashcards Yet'}</h3>
+              <p>
+                {section === 'quizzes'
+                  ? 'Create a quiz from any biology topic or one of your chats. BioEZ marks your answers and explains them.'
+                  : 'Create flashcards from any biology topic or one of your chats. BioEZ brings each card back when it is time to review it.'}
+              </p>
+              <button type="button" className="study-create" onClick={() => setMode('generate')}>
+                <i className="fas fa-plus" aria-hidden="true" />
+                Create
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {mode === 'review' && section === 'flashcards' && cards.length > 0 && (
         <div className="study-glass-panel">
           <div className="study-toolbar">
             <div className="study-topic-pills" role="group" aria-label="Filter by topic">
@@ -556,7 +569,7 @@ export function ReviewScreen({
                   setShowHint(false);
                 }}
               >
-                All topics ({cards.length})
+                All Topics ({cards.length})
               </button>
               {topics.map((topic) => (
                 <button
@@ -604,14 +617,8 @@ export function ReviewScreen({
                   <div className="study-card-tags">
                     <span className="study-state-tag">{currentCard.topic}</span>
                     <span className="study-state-tag">{fsrsStateLabel(currentCard.state)}</span>
-                    <span>
-                      Reps: {currentCard.reps}
-                      {currentCard.lapses > 0 ? ` · Lapses: ${currentCard.lapses}` : ''}
-                    </span>
                   </div>
-                  <span>
-                    {dueCards.length} due{sessionReviewed > 0 ? ` · ${sessionReviewed} reviewed` : ''}
-                  </span>
+                  {sessionReviewed > 0 && <span>{sessionReviewed} Reviewed</span>}
                 </div>
 
                 <div
@@ -627,7 +634,7 @@ export function ReviewScreen({
                     }
                   }}
                 >
-                  <span className="study-flashcard-side">Prompt</span>
+                  <span className="study-flashcard-side">Question</span>
                   <div className="study-flashcard-text">{currentCard.front}</div>
 
                   {!flipped && showHint && currentCard.hint && (
@@ -655,19 +662,19 @@ export function ReviewScreen({
                           onClick={() => setShowHint(true)}
                         >
                           <i className="far fa-lightbulb" aria-hidden="true" />
-                          Show hint
+                          Show Hint
                         </button>
                       )}
                     </div>
-                    <button type="button" onClick={() => setFlipped(true)}>
+                    <button type="button" className="study-create" onClick={() => setFlipped(true)}>
                       <i className="fas fa-sync-alt" aria-hidden="true" />
-                      Show answer
+                      Show Answer
                     </button>
                   </div>
                 ) : (
                   <>
                     <div className="study-rating-grid" role="group" aria-label="Rate recall">
-                      {REVIEW_RATINGS.map((rating, idx) => (
+                      {REVIEW_RATINGS.map((rating) => (
                         <button
                           key={rating}
                           type="button"
@@ -676,14 +683,12 @@ export function ReviewScreen({
                           onClick={() => void handleRateCard(rating)}
                         >
                           <span>{RATING_LABELS[rating]}</span>
-                          <small>
-                            {currentPreviews[rating].intervalLabel} ({idx + 1})
-                          </small>
+                          <small>{currentPreviews[rating].intervalLabel}</small>
                         </button>
                       ))}
                     </div>
                     <div className="study-kbd-hint">
-                      Shortcut: Space to flip · 1 Again · 2 Hard · 3 Good · 4 Easy
+                      Keys: Space to flip, 1 to 4 to rate
                     </div>
                   </>
                 )}
@@ -691,32 +696,22 @@ export function ReviewScreen({
             ) : (
               <div className="study-empty">
                 <i className="fas fa-check-circle" aria-hidden="true" />
-                <h3>{filteredCards.length === 0 ? 'No flashcards yet' : 'All caught up!'}</h3>
+                <h3>{filteredCards.length === 0 ? 'No Flashcards in This Topic' : 'All Caught Up'}</h3>
                 <p>
                   {filteredCards.length === 0
-                    ? 'Generate flashcards from any biology topic or your current conversation to start spaced-repetition review.'
+                    ? 'Choose another topic, or create cards for this one.'
                     : `Every card in ${selectedTopic === 'all' ? 'your deck' : selectedTopic} is scheduled for later.${
                         sessionReviewed > 0 ? ` You reviewed ${sessionReviewed} card${sessionReviewed === 1 ? '' : 's'} this session.` : ''
                       }`}
                 </p>
                 <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGenKind('flashcards');
-                      setMode('generate');
-                    }}
-                  >
-                    <i className="fas fa-magic" aria-hidden="true" />
-                    Generate flashcards
-                  </button>
                   {filteredCards.length > 0 && (
                     <button
                       type="button"
                       className="study-ghost-btn"
                       onClick={() => setDeckView('all')}
                     >
-                      Browse all cards
+                      Browse All Cards
                     </button>
                   )}
                 </div>
@@ -725,16 +720,7 @@ export function ReviewScreen({
           ) : filteredCards.length === 0 ? (
             <div className="study-empty">
               <i className="fas fa-layer-group" aria-hidden="true" />
-              <h3>No flashcards in this topic</h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setGenKind('flashcards');
-                  setMode('generate');
-                }}
-              >
-                Generate flashcards
-              </button>
+              <h3>No Flashcards in This Topic</h3>
             </div>
           ) : (
             <div className="study-deck-list">
@@ -751,7 +737,7 @@ export function ReviewScreen({
                         <span>
                           {due ? 'Due now' : `Due ${new Date(card.due).toLocaleDateString()}`}
                         </span>
-                        <span>Reps: {card.reps}</span>
+                        <span>Reviewed {card.reps} {card.reps === 1 ? 'time' : 'times'}</span>
                       </div>
                     </div>
                     <button
@@ -771,43 +757,10 @@ export function ReviewScreen({
       )}
 
       {/* ---------------- QUIZ MODE ---------------- */}
-      {mode === 'quiz' && (
+      {mode === 'review' && section === 'quizzes' && (activeQuiz || quizzes.length > 0) && (
         <div className="study-glass-panel">
           {!activeQuiz ? (
             <>
-              <div className="study-toolbar" style={{ marginBottom: 16 }}>
-                <span className="eyebrow">Saved Practice Quizzes</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGenKind('quiz');
-                    setMode('generate');
-                  }}
-                >
-                  <i className="fas fa-plus" aria-hidden="true" />
-                  New quiz
-                </button>
-              </div>
-
-              {quizzes.length === 0 ? (
-                <div className="study-empty">
-                  <i className="fas fa-clipboard-list" aria-hidden="true" />
-                  <h3>No quizzes yet</h3>
-                  <p>
-                    Generate a mixed multiple-choice and rubric-graded short-answer quiz from any biology topic or chat.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGenKind('quiz');
-                      setMode('generate');
-                    }}
-                  >
-                    <i className="fas fa-magic" aria-hidden="true" />
-                    Generate a quiz
-                  </button>
-                </div>
-              ) : (
                 <div className="study-quiz-grid">
                   {quizzes.map((quiz) => (
                     <article key={quiz.id} className="study-quiz-card">
@@ -832,13 +785,12 @@ export function ReviewScreen({
                       <div style={{ marginTop: 'auto', paddingTop: 6 }}>
                         <button type="button" onClick={() => startQuiz(quiz)} style={{ width: '100%' }}>
                           <i className="fas fa-play" aria-hidden="true" />
-                          {quiz.completed_at ? 'Retake quiz' : 'Start quiz'}
+                          {quiz.completed_at ? 'Retake Quiz' : 'Start Quiz'}
                         </button>
                       </div>
                     </article>
                   ))}
                 </div>
-              )}
             </>
           ) : completionSummary ? (
             <div>
@@ -882,11 +834,11 @@ export function ReviewScreen({
                   }}
                 >
                   <i className="fas fa-arrow-left" aria-hidden="true" />
-                  All quizzes
+                  All Quizzes
                 </button>
                 <button type="button" onClick={() => startQuiz(activeQuiz)}>
                   <i className="fas fa-redo" aria-hidden="true" />
-                  Retake quiz
+                  Retake Quiz
                 </button>
               </div>
             </div>
@@ -1138,33 +1090,6 @@ export function ReviewScreen({
       {mode === 'generate' && (
         <div className="study-glass-panel">
           <form className="study-form" onSubmit={(e) => void handleGenerate(e)}>
-            <div className="study-field">
-              <label>What do you want to create?</label>
-              <div className="study-choice-row" role="radiogroup" aria-label="Study material type">
-                <button
-                  type="button"
-                  className={`study-pill ${genKind === 'flashcards' ? 'active' : ''}`}
-                  onClick={() => {
-                    setGenKind('flashcards');
-                    setGenCount(6);
-                  }}
-                >
-                  <i className="fas fa-layer-group" aria-hidden="true" />
-                  Flashcards
-                </button>
-                <button
-                  type="button"
-                  className={`study-pill ${genKind === 'quiz' ? 'active' : ''}`}
-                  onClick={() => {
-                    setGenKind('quiz');
-                    setGenCount(5);
-                  }}
-                >
-                  <i className="fas fa-clipboard-check" aria-hidden="true" />
-                  Quiz
-                </button>
-              </div>
-            </div>
 
             <div className="study-field">
               <label>Source</label>
@@ -1175,7 +1100,7 @@ export function ReviewScreen({
                   onClick={() => setGenSource('topic')}
                 >
                   <i className="fas fa-tag" aria-hidden="true" />
-                  From a biology topic
+                  From a Biology Topic
                 </button>
                 <button
                   type="button"
@@ -1184,14 +1109,14 @@ export function ReviewScreen({
                   onClick={() => setGenSource('chat')}
                 >
                   <i className="fas fa-comments" aria-hidden="true" />
-                  From a chat{activeConversationId ? ' (current available)' : ''}
+                  From a Chat{activeConversationId ? ' (Current Chat)' : ''}
                 </button>
               </div>
             </div>
 
             {genSource === 'topic' ? (
               <div className="study-field">
-                <label htmlFor="study-topic-input">Biology topic</label>
+                <label htmlFor="study-topic-input">Biology Topic</label>
                 <input
                   id="study-topic-input"
                   className="study-input"
@@ -1248,7 +1173,7 @@ export function ReviewScreen({
             <div className="study-form-row">
               <div className="study-field">
                 <label htmlFor="study-count-select">
-                  Number of {genKind === 'flashcards' ? 'cards' : 'questions'}
+                  Number of {genKind === 'flashcards' ? 'Cards' : 'Questions'}
                 </label>
                 <select
                   id="study-count-select"
@@ -1265,7 +1190,7 @@ export function ReviewScreen({
 
               {genKind === 'quiz' && (
                 <div className="study-field">
-                  <label htmlFor="study-qtype-select">Question types</label>
+                  <label htmlFor="study-qtype-select">Question Types</label>
                   <select
                     id="study-qtype-select"
                     value={genQuizTypes}
@@ -1288,19 +1213,19 @@ export function ReviewScreen({
                 onClick={() => setShowManualForm((v) => !v)}
               >
                 <i className="fas fa-pen" aria-hidden="true" />
-                {showManualForm ? 'Hide manual card' : 'Add flashcard manually'}
+                {showManualForm ? 'Hide Manual Card' : 'Write a Card Yourself'}
               </button>
 
-              <button type="submit" disabled={generating}>
+              <button type="submit" className="study-create" disabled={generating}>
                 <i
-                  className={generating ? 'fas fa-spinner fa-spin' : 'fas fa-magic'}
+                  className={generating ? 'fas fa-spinner fa-spin' : 'fas fa-plus'}
                   aria-hidden="true"
                 />
                 {generating
                   ? `Generating ${genKind}…`
                   : genKind === 'flashcards'
-                    ? 'Generate Flashcards'
-                    : 'Generate Quiz'}
+                    ? 'Create Flashcards'
+                    : 'Create Quiz'}
               </button>
             </div>
           </form>
@@ -1336,7 +1261,7 @@ export function ReviewScreen({
                 </div>
               </div>
               <div className="study-field">
-                <label htmlFor="manual-front">Front (Prompt)</label>
+                <label htmlFor="manual-front">Question</label>
                 <input
                   id="manual-front"
                   className="study-input"
@@ -1347,7 +1272,7 @@ export function ReviewScreen({
                 />
               </div>
               <div className="study-field">
-                <label htmlFor="manual-back">Back (Answer)</label>
+                <label htmlFor="manual-back">Answer</label>
                 <textarea
                   id="manual-back"
                   className="study-short-answer-input"
@@ -1359,7 +1284,7 @@ export function ReviewScreen({
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit">Save flashcard</button>
+                <button type="submit" className="study-create">Save Flashcard</button>
               </div>
             </form>
           )}

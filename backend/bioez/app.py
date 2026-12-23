@@ -165,7 +165,7 @@ def prepare_answer(text):
             if isinstance(exc,ValidationError):
                 # Field paths and messages only (no input values) so the repair request is actionable.
                 details = '; '.join(f"{'.'.join(map(str,e['loc'])) or 'block'}: {e['msg']}" for e in exc.errors(include_input=False,include_url=False)[:6])
-                message = f"{message[:-1]} ({item.get('type','unknown') if isinstance(item,dict) else 'unknown'} block — {details})."[:500]
+                message = f"{message[:-1]} ({item.get('type','unknown') if isinstance(item,dict) else 'unknown'} block: {details})."[:500]
             result.append(error_block(message))
     # A specific structure error already explains the missing drawing.
     if not failed and missing_reaction_drawing(result):
@@ -498,12 +498,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             return await native_work('restore',blocks,timeout=60)
         except ProcessingError:
             return [block if isinstance(block,dict) and block.get('type') in ('markdown','error') else error_block('This saved diagram could not be restored. Retry the answer; your conversation is safe.') for block in blocks]
-
-    @app.get('/diagrams')
-    async def diagram_library():
-        items=store.diagrams()
-        blocks=await restore_many([item['block'] for item in items])
-        return [{**item,'block':block} for item,block in zip(items,blocks)]
 
     @app.get('/conversations/search')
     async def conversation_search(q: str = ''):

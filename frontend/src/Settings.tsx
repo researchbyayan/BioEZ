@@ -76,7 +76,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   const choices=service==='publik'?publikModels:service==='gemini'&&freeOnly?models.filter(m=>m.free_tier):models;
   useEffect(()=>{dialog.current?.showModal();return()=>dialog.current?.close();},[]);
   useEffect(()=>{if(publikOnly)void window.bioez.publikStatus?.().then(setPublik,()=>setPublik(null));},[]);
-  // Any change after a successful check needs a new Save & connect.
+  // Any change after a successful check needs a new Save and Connect.
   useEffect(()=>{setStatus(current=>current?.kind==='ok'?null:current);},[service,endpoint,authMode,model]);
 
   async function discover(apiKey=key.trim()){
@@ -103,7 +103,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   // A typed URL is checked once typing pauses, not on every keystroke.
   useEffect(()=>{if(service!=='compatible'||!endpoint||!(keyless||savedKey))return;const timer=setTimeout(()=>void discover(),700);return()=>clearTimeout(timer);},[endpoint]);
   // A typed key is checked once it looks complete for its service; one that arrives in one go is checked straight away (onKey).
-  useEffect(()=>{if(!key.trim()||keyless||!keyLooksComplete(service,key))return;const timer=setTimeout(()=>void discover(key.trim()),700);return()=>clearTimeout(timer);},[key]);
+  useEffect(()=>{if(!key.trim()||keyless||!keyLooksComplete(service,key))return;const timer=setTimeout(()=>void discover(key.trim()),700);return()=>clearTimeout(timer);},[key,service]);
 
   function choose(value:Service){
     if(value===service)return;
@@ -177,7 +177,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   return <dialog ref={dialog} className="settings api-settings" aria-labelledby="connect-title" onCancel={e=>{if(busy){e.preventDefault();return;}onClose();}}>
     <div className="settings-header"><h2 id="connect-title">Model &amp; API</h2><button aria-label="Close settings" disabled={busy} onClick={onClose}><i className="fas fa-times" aria-hidden="true"/></button></div>
     <p className={'connection-summary'+(live?' live':'')}>{live?<><span className="dot" aria-hidden="true"/>{vision?'Reading images with':'Using'} {services[serviceOf(state.config)].name} · <strong>{state.config!.model}</strong></>:vision?'Image reader not set up. It’s optional: your chat model reads images it supports.':publikOnly?'Not connected yet.':'Not connected yet. Pick a service to start.'}</p>
-    {!publikOnly&&<div className="connection-tabs" role="tablist" aria-label="Model role"><button type="button" role="tab" aria-selected={!vision} disabled={busy} onClick={()=>onSwitch(false)}>Chat model</button><button type="button" role="tab" aria-selected={vision} disabled={busy} onClick={()=>onSwitch(true)}>Image reader <span>Optional</span></button></div>}
+    {!publikOnly&&<div className="connection-tabs" role="tablist" aria-label="Model role"><button type="button" role="tab" aria-selected={!vision} disabled={busy} onClick={()=>onSwitch(false)}>Chat Model</button><button type="button" role="tab" aria-selected={vision} disabled={busy} onClick={()=>onSwitch(true)}>Image Reader <span>Optional</span></button></div>}
     {!publikOnly&&<p className="storage-note">{vision?'Choose an image-understanding chat model, not an image generator such as qwen-image. Images go to this service; extracted observations go to your chat model. Each service’s usage limits apply.':rootState.vision_config?'Images → image reader → chat model. Text questions use only this chat model.':'Your chat model handles text and images it supports. Add an optional Image reader to use a separate vision API.'}</p>}
     {vision&&rootState.vision_config&&<button type="button" className="text-action" disabled={busy} onClick={()=>void removeKey()}>Disable image reader and remove its key</button>}
     <form onSubmit={e=>{e.preventDefault();void connect();}}>
@@ -188,7 +188,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
       <p className="storage-note">{info.note}</p>
       {service==='publik'&&<div className="field-help">
         {publik?.used_percent!=null?<>You’ve used {Math.round(publik.used_percent)}% of {publik.plan?`your ${publik.plan} plan`:'your Publik use'}. </>:publik?.signed_in?'Signed in to Publik. ':'Not signed in to Publik yet. '}
-        <button type="button" className="text-action" disabled={busy} onClick={()=>void getPlan()}>Get a plan</button>
+        <button type="button" className="text-action" disabled={busy} onClick={()=>void getPlan()}>Get a Plan</button>
       </div>}
       {service==='compatible'&&<div className="field-row">
         <label>Preset<select aria-label="Gateway preset" value={endpoint==='http://127.0.0.1:4000/v1'?'litellm':endpoint==='http://127.0.0.1:3000/v1'?'routerly':'custom'} disabled={busy} onChange={e=>{const value=e.target.value==='litellm'?'http://127.0.0.1:4000/v1':e.target.value==='routerly'?'http://127.0.0.1:3000/v1':'';setEndpoint(value);setModels([]);setModel('auto');}}><option value="custom">Custom URL</option><option value="litellm">Local LiteLLM</option><option value="routerly">Local Routerly</option></select></label>
@@ -198,19 +198,19 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
       {service==='openrouter'&&!vision&&window.bioez.signInOpenRouter&&<button type="button" className="signin-button" disabled={busy} onClick={()=>void signIn()}><i className="fas fa-sign-in-alt" aria-hidden="true"/> Sign in with OpenRouter</button>}
       {!keyless&&<label>API key<span className="key-field"><input aria-label="API key" type={showKey?'text':'password'} autoComplete="off" spellCheck={false} disabled={busy} value={key} onChange={e=>onKey(e.target.value)} onBlur={()=>{if(key.trim().length>=8&&!models.length&&!loading)void discover();}} placeholder={savedKey?'Saved key will be used. Paste a new one to replace it.':info.keyHint}/><button type="button" className="key-visibility" aria-label={showKey?'Hide API key':'Show API key'} onClick={()=>setShowKey(!showKey)}><i className={showKey?'far fa-eye-slash':'far fa-eye'} aria-hidden="true"/></button></span>
         {suggest&&<span className="field-help">That looks like {/^[AEIOU]/.test(services[suggest].name)?'an':'a'} {services[suggest].name} key. <button type="button" className="text-action" onClick={()=>{const value=key;choose(suggest);setKey(value);}}>Switch to {services[suggest].name}</button></span>}
-        <span className="field-help">{info.keySource&&<>Get a key at {info.keySource}. </>}{state.warning?'This key is kept only until you close the app.':`Saved in BioEZ’s private data folder on ${computer}, readable only by your user account. Never in chats.`}{savedKey&&service===active&&<> <button type="button" className="text-action" disabled={busy} onClick={()=>void removeKey()}>Remove saved key</button></>}</span></label>}
+        <span className="field-help">{info.keySource&&<>Get a key at {info.keySource}. </>}{state.warning?'This key is kept only until you close the app.':`Saved in BioEZ’s private data folder on ${computer}, readable only by your user account. Never in chats.`}{savedKey&&service===active&&<> <button type="button" className="text-action" disabled={busy} onClick={()=>void removeKey()}>Remove Saved Key</button></>}</span></label>}
       <div className="model-field">
-        <div className="model-label"><span id="model-label">Model</span>{loading?<span className="model-loading"><i className="fas fa-circle-notch fa-spin" aria-hidden="true"/> Loading models…</span>:canDiscover&&<button type="button" className="text-action" disabled={busy} onClick={()=>void discover()}><i className="fas fa-sync-alt" aria-hidden="true"/> Refresh list</button>}</div>
+        <div className="model-label"><span id="model-label">Model</span>{loading?<span className="model-loading"><i className="fas fa-circle-notch fa-spin" aria-hidden="true"/> Loading models…</span>:canDiscover&&<button type="button" className="text-action" disabled={busy} onClick={()=>void discover()}><i className="fas fa-sync-alt" aria-hidden="true"/> Refresh List</button>}</div>
         {service!=='ollama'&&service!=='publik'&&!manual&&models.length===0&&<p className="field-help">Automatic: BioEZ picks the best model that answers. {canDiscover?'':'Add your key to choose one yourself.'}</p>}
         {(models.length>0||service==='publik')&&!manual?<select aria-label="Model" aria-labelledby="model-label" value={model==='auto'||choices.some(m=>m.id===model)?model:''} disabled={busy} onChange={e=>setModel(e.target.value)}>{service!=='ollama'&&service!=='publik'&&<option value="auto">Automatic: best model that answers</option>}{model!=='auto'&&!choices.some(m=>m.id===model)&&<option value="" disabled>Choose a model</option>}{choices.map(m=><option key={m.id} value={m.id}>{m.label===m.id?m.id:`${m.label} (${m.id})`}</option>)}</select>
           :(manual||service==='ollama')&&<input aria-label="Model ID" value={model} disabled={busy} maxLength={150} onChange={e=>setModel(e.target.value)} placeholder={canDiscover?'Type the exact model ID':'Add your key to list available models'}/>}
         <span className="field-help">
-          {service==='gemini'&&models.length>0&&!manual&&<label className="inline-check"><input type="checkbox" checked={freeOnly} onChange={e=>{const on=e.target.checked;setFreeOnly(on);if(on&&model!=='auto'&&!models.some(m=>m.id===model&&m.free_tier)){const first=models.find(m=>m.free_tier);setModel(first?first.id:'auto');if(model)setStatus({kind:'info',text:`${model} isn’t free-tier, so ${first?first.id:'Automatic'} is selected instead.`});}}}/>Free-tier models only</label>}
+          {service==='gemini'&&models.length>0&&!manual&&<label className="inline-check"><input type="checkbox" checked={freeOnly} onChange={e=>{const on=e.target.checked;setFreeOnly(on);if(on&&model!=='auto'&&!models.some(m=>m.id===model&&m.free_tier)){const first=models.find(m=>m.free_tier);setModel(first?first.id:'auto');if(model)setStatus({kind:'info',text:`${model} isn’t free-tier, so ${first?first.id:'Automatic'} is selected instead.`});}}}/>Free-tier Models Only</label>}
           {models.length>0&&<button type="button" className="text-action" onClick={()=>setManual(!manual)}>{manual?'Pick from the list':'Type a model ID instead'}</button>}
         </span>
       </div>
       <p className={status?'notice '+(status.kind==='ok'?'connected':status.kind==='error'?'error':''):'sr-only'} role="status" aria-live="polite">{status?.text||''}</p>
-      <div className="settings-buttons">{busy?<button type="button" onClick={cancelConnect}>Cancel</button>:<button type="button" onClick={onClose}>Cancel</button>}<span/>{status?.kind==='ok'?<button type="button" className="primary" onClick={onClose}>Start chatting <i className="fas fa-arrow-right" aria-hidden="true"/></button>:<button type="submit" className="primary" disabled={busy||loading}>{busy?'Connecting…':<>{service==='publik'&&!publikActive?'Use Publik':'Save & connect'} <i className="fas fa-plug" aria-hidden="true"/></>}</button>}</div>
+      <div className="settings-buttons">{busy?<button type="button" onClick={cancelConnect}>Cancel</button>:<button type="button" onClick={onClose}>Cancel</button>}<span/>{status?.kind==='ok'?<button type="button" className="primary" onClick={onClose}>Start Chatting <i className="fas fa-arrow-right" aria-hidden="true"/></button>:<button type="submit" className="primary" disabled={busy||loading}>{busy?'Connecting…':<>{service==='publik'&&!publikActive?'Use Publik':'Save and Connect'} <i className="fas fa-plug" aria-hidden="true"/></>}</button>}</div>
     </form>
   </dialog>;
 }

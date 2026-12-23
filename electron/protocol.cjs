@@ -12,7 +12,7 @@ const routes = Object.freeze({
   loadModels: ['POST','/config/models'], getConfig: ['GET','/config'], saveConfig: ['PUT','/config'],
   deleteKey: ['DELETE','/credentials'], testConnection: ['POST','/config/test'],
   listConversations: ['GET','/conversations'],
-  listDiagrams: ['GET','/diagrams'], structure3d: ['POST','/structure/3d'], analyseStructure: ['POST','/structure/analysis'], proteinStructure: ['POST','/protein/structure'],
+  structure3d: ['POST','/structure/3d'], analyseStructure: ['POST','/structure/analysis'], proteinStructure: ['POST','/protein/structure'],
   getConversation: ['GET','/conversations/'], deleteConversation: ['DELETE','/conversations/'],
   listQuizzes: ['GET','/study/quizzes']
 });

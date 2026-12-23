@@ -1,17 +1,382 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="Sacrum and coccyx" data-section="A.S.">
-<g id="part-sacrum-body" class="part" data-label="Sacrum" data-info="A triangular bone formed by five fused sacral vertebrae that wedges between the two hip bones."><path d="M260 112 C300 100 360 104 400 108 C440 104 500 100 540 112 C550 150 540 190 510 240 C485 290 460 340 436 392 L364 392 C340 340 315 290 290 240 C260 190 250 150 260 112 Z" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><path d="M272 160 Q400 168 528 160" fill="none" stroke="#cbbfd8" stroke-width="1" stroke-dasharray="4 3"/><path d="M300 222 Q400 230 500 222" fill="none" stroke="#cbbfd8" stroke-width="1" stroke-dasharray="4 3"/><path d="M328 280 Q400 288 472 280" fill="none" stroke="#cbbfd8" stroke-width="1" stroke-dasharray="4 3"/><path d="M350 335 Q400 343 450 335" fill="none" stroke="#cbbfd8" stroke-width="1" stroke-dasharray="4 3"/></g>
-<g id="part-sacral-base" class="part" data-label="Base of sacrum" data-info="The broad upper end of the sacrum that articulates with the fifth lumbar vertebra."><path d="M340 112 C360 92 440 92 460 112" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.5"/><path d="M280 118 C300 108 320 108 330 122" fill="none" stroke="#ece6f2" stroke-width="1.5"/><path d="M520 118 C500 108 480 108 470 122" fill="none" stroke="#ece6f2" stroke-width="1.5"/></g>
-<g id="part-sacral-foramina" class="part" data-label="Posterior sacral foramina" data-info="Four pairs of openings through which the dorsal branches of the sacral spinal nerves pass."><ellipse cx="338" cy="185" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="462" cy="185" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="350" cy="245" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="450" cy="245" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="360" cy="298" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="440" cy="298" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="370" cy="345" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/><ellipse cx="430" cy="345" rx="9" ry="7" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/></g>
-<g id="part-median-sacral-crest" class="part" data-label="Median sacral crest" data-info="A midline ridge of small tubercles formed by the fused spinous processes of the sacral vertebrae."><path d="M400 118 L400 320" stroke="#ece6f2" stroke-width="5" stroke-linecap="round" stroke-opacity="0.8"/><ellipse cx="400" cy="140" rx="7" ry="9" fill="#e7e5e4" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="400" cy="195" rx="7" ry="9" fill="#e7e5e4" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="400" cy="250" rx="7" ry="9" fill="#e7e5e4" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="400" cy="300" rx="7" ry="9" fill="#e7e5e4" stroke="#ece6f2" stroke-width="1.2"/></g>
-<g id="part-sacral-hiatus" class="part" data-label="Sacral hiatus" data-info="A gap at the lower end of the sacral canal where the laminae of the fifth sacral vertebra fail to meet."><path d="M384 390 L384 352 Q400 326 416 352 L416 390 Z" fill="#1e1a22" stroke="#cbbfd8" stroke-width="1.2"/></g>
-<g id="part-sacral-apex" class="part" data-label="Apex of sacrum" data-info="The narrow lower end of the sacrum that joins the coccyx."><path d="M364 392 L436 392 L430 400 L370 400 Z" fill="#e7e5e4" fill-opacity="0.75" stroke="#ece6f2" stroke-width="1.2"/></g>
-<g id="part-sacrococcygeal-joint" class="part" data-label="Sacrococcygeal joint" data-info="A slightly movable cartilaginous joint between the apex of the sacrum and the first coccygeal segment."><rect x="370" y="400" width="60" height="7" rx="3" fill="#fbbf24" fill-opacity="0.85"/></g>
-<g id="part-coccyx" class="part" data-label="Coccyx" data-info="The small tailbone made of four fused coccygeal segments (Co1 to Co4) below the sacrum."><rect x="369.0" y="407" width="62" height="30" rx="12.0" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><rect x="378.0" y="440" width="44" height="22" rx="8.8" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><rect x="384.0" y="465" width="32" height="18" rx="7.2" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><rect x="390.0" y="486" width="20" height="14" rx="5.6" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/></g>
-<g id="part-coccygeal-cornua" class="part" data-label="Coccygeal cornua" data-info="Two small horns on the first coccygeal segment that project upward to meet the sacral cornua."><path d="M374 410 L372 388 L382 388 L384 410 Z" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><path d="M426 410 L428 388 L418 388 L416 410 Z" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/></g>
-<rect x="640" y="100" width="230" height="440" rx="10" fill="none" stroke="#cbbfd8" stroke-width="1" stroke-dasharray="5 4"/><text x="755" y="124" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2" fill-opacity="0.8">Lateral view</text><g id="part-sacrum-lateral" class="part" data-label="Sacrum (lateral view)" data-info="Seen from the side, the sacrum curves forward with a concave front surface and a convex back surface."><path d="M720 160 C760 150 800 155 812 170 C800 200 790 240 780 290 C770 340 745 390 720 420 C705 435 690 440 685 432 C700 400 712 360 716 320 C720 280 712 220 700 190 C695 175 705 163 720 160 Z" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/></g>
-<g id="part-auricular-surface" class="part" data-label="Auricular surface" data-info="An ear-shaped surface on each side of the sacrum that forms the sacroiliac joint with the ilium."><path d="M735 178 C770 172 795 180 790 205 C785 228 765 228 758 248 C752 268 735 272 728 255 C722 232 724 200 735 178 Z" fill="#a5f3fc" fill-opacity="0.45" stroke="#a5f3fc" stroke-width="1.2"/></g>
-<g id="part-coccyx-lateral" class="part" data-label="Coccyx (lateral view)" data-info="The coccyx continues the forward curve of the sacrum to end in a point."><rect x="676" y="434" width="10" height="5" rx="2" fill="#fbbf24"/><ellipse cx="678" cy="450" rx="10" ry="8.0" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="681" cy="470" rx="8" ry="6.4" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="687" cy="486" rx="6" ry="4.800000000000001" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/><ellipse cx="694" cy="498" rx="4.5" ry="3.6" fill="#e7e5e4" fill-opacity="0.55" stroke="#ece6f2" stroke-width="1.2"/></g>
-<g class="labels">
+<defs>
+  <filter id="as-sacrum-coccyx-soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="3.0"/>
+  </filter>
+  <filter id="as-sacrum-coccyx-glow-sm" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="1.6"/>
+  </filter>
+
+  <!-- Main bone volume gradients (top-left light source) -->
+  <linearGradient id="as-sacrum-coccyx-sacrum-body" x1="12%" y1="6%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#fcf8f2"/>
+    <stop offset="22%" stop-color="#ece3d7"/>
+    <stop offset="52%" stop-color="#cfc2b3"/>
+    <stop offset="78%" stop-color="#9b8d7f"/>
+    <stop offset="93%" stop-color="#6e6157"/>
+    <stop offset="100%" stop-color="#8f8379"/>
+  </linearGradient>
+  <radialGradient id="as-sacrum-coccyx-ala-left-light" cx="25%" cy="22%" r="48%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+    <stop offset="55%" stop-color="#f7efe4" stop-opacity="0.16"/>
+    <stop offset="100%" stop-color="#d6c8b8" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="as-sacrum-coccyx-sacral-groove-L" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#87786b" stop-opacity="0"/>
+    <stop offset="50%" stop-color="#6e5f53" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#87786b" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="as-sacrum-coccyx-sacral-groove-R" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#5e5147" stop-opacity="0.34"/>
+    <stop offset="55%" stop-color="#4e433b" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#5e5147" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="as-sacrum-coccyx-base-grad" x1="15%" y1="0%" x2="85%" y2="100%">
+    <stop offset="0%" stop-color="#fffdf9"/>
+    <stop offset="38%" stop-color="#e8dfd3"/>
+    <stop offset="76%" stop-color="#a89a8b"/>
+    <stop offset="100%" stop-color="#76695e"/>
+  </linearGradient>
+  <linearGradient id="as-sacrum-coccyx-crest-ridge" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#fffdf9"/>
+    <stop offset="45%" stop-color="#e3d9cc"/>
+    <stop offset="100%" stop-color="#7a6d62"/>
+  </linearGradient>
+  <radialGradient id="as-sacrum-coccyx-tubercle-grad" cx="30%" cy="26%" r="72%">
+    <stop offset="0%" stop-color="#fffdf9"/>
+    <stop offset="36%" stop-color="#ece3d7"/>
+    <stop offset="75%" stop-color="#a69788"/>
+    <stop offset="100%" stop-color="#695c52"/>
+  </radialGradient>
+  <linearGradient id="as-sacrum-coccyx-coccyx-grad" x1="12%" y1="0%" x2="88%" y2="100%">
+    <stop offset="0%" stop-color="#fbf7f0"/>
+    <stop offset="35%" stop-color="#e5dbce"/>
+    <stop offset="75%" stop-color="#a19385"/>
+    <stop offset="94%" stop-color="#6c5f55"/>
+    <stop offset="100%" stop-color="#8f8277"/>
+  </linearGradient>
+
+  <!-- Foramina & Hiatus cavity gradients -->
+  <linearGradient id="as-sacrum-coccyx-foramen-bevel" x1="15%" y1="15%" x2="85%" y2="85%">
+    <stop offset="0%" stop-color="#615348"/>
+    <stop offset="55%" stop-color="#998a7c" stop-opacity="0.3"/>
+    <stop offset="100%" stop-color="#faf4ec"/>
+  </linearGradient>
+  <radialGradient id="as-sacrum-coccyx-foramen-hole" cx="62%" cy="62%" r="65%">
+    <stop offset="0%" stop-color="#2c242e"/>
+    <stop offset="55%" stop-color="#19141c"/>
+    <stop offset="100%" stop-color="#0b080d"/>
+  </radialGradient>
+  <linearGradient id="as-sacrum-coccyx-hiatus-grad" x1="20%" y1="10%" x2="85%" y2="90%">
+    <stop offset="0%" stop-color="#0b080e"/>
+    <stop offset="48%" stop-color="#1d1822"/>
+    <stop offset="86%" stop-color="#352d3a"/>
+    <stop offset="100%" stop-color="#221c26"/>
+  </linearGradient>
+
+  <!-- Joint fibrocartilage gradient -->
+  <linearGradient id="as-sacrum-coccyx-joint-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fef3c7"/>
+    <stop offset="35%" stop-color="#fbbf24"/>
+    <stop offset="78%" stop-color="#d97706"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </linearGradient>
+
+  <!-- Lateral view gradients -->
+  <linearGradient id="as-sacrum-coccyx-inset-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#24202b" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#141118" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="as-sacrum-coccyx-lat-bone" x1="8%" y1="10%" x2="92%" y2="88%">
+    <stop offset="0%" stop-color="#fbf7f0"/>
+    <stop offset="30%" stop-color="#e6dcd0"/>
+    <stop offset="68%" stop-color="#ae9f90"/>
+    <stop offset="92%" stop-color="#706358"/>
+    <stop offset="100%" stop-color="#93877d"/>
+  </linearGradient>
+  <radialGradient id="as-sacrum-coccyx-auricular" cx="32%" cy="28%" r="74%">
+    <stop offset="0%" stop-color="#ecfeff" stop-opacity="0.88"/>
+    <stop offset="38%" stop-color="#67e8f9" stop-opacity="0.76"/>
+    <stop offset="76%" stop-color="#0891b2" stop-opacity="0.72"/>
+    <stop offset="100%" stop-color="#164e63" stop-opacity="0.82"/>
+  </radialGradient>
+
+  <clipPath id="as-sacrum-coccyx-sacrum-clip">
+    <path d="M260 112 C298 100 358 104 400 108 C442 104 502 100 540 112 C550 148 541 188 512 238 C488 286 462 338 436 392 L364 392 C338 338 312 286 288 238 C259 188 250 148 260 112 Z"/>
+  </clipPath>
+</defs>
+
+<!-- Posterior view: Sacrum body -->
+<g id="part-sacrum-body" class="part" data-label="Sacrum" data-info="A triangular bone formed by five fused sacral vertebrae that wedges between the two hip bones.">
+  <!-- Soft ambient drop shadow -->
+  <path d="M263 116 C301 104 361 108 403 112 C445 108 505 104 543 116 C553 152 544 192 515 242 C491 290 465 342 439 396 L367 396 C341 342 315 290 291 242 C262 192 253 152 263 116 Z" fill="#09070c" fill-opacity="0.48" filter="url(#as-sacrum-coccyx-soft-shadow)"/>
+  <!-- Main triangular sacrum with subtly scalloped lateral sacral crests (fused transverse processes) -->
+  <path d="M260 112 C298 100 358 104 400 108 C442 104 502 100 540 112 C547 136 546 160 537 183 C539 194 527 215 513 238 C514 249 501 268 487 290 C486 300 473 322 460 345 C456 356 446 374 436 392 L364 392 C354 374 344 356 340 345 C327 322 314 300 313 290 C299 268 286 249 287 238 C273 215 261 194 263 183 C254 160 253 136 260 112 Z" fill="url(#as-sacrum-coccyx-sacrum-body)" stroke="#62554c" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Surface modeling inside sacrum -->
+  <g clip-path="url(#as-sacrum-coccyx-sacrum-clip)">
+    <!-- Broad top-left light bloom over left ala (same path keeps bbox exact!) -->
+    <path d="M260 112 C298 100 358 104 400 108 C442 104 502 100 540 112 C550 148 541 188 512 238 C488 286 462 338 436 392 L364 392 C338 338 312 286 288 238 C259 188 250 148 260 112 Z" fill="url(#as-sacrum-coccyx-ala-left-light)"/>
+    <!-- Shallow anatomical sacral grooves flanking the median crest -->
+    <path d="M356 128 C362 205 370 280 379 360 L394 360 C392 280 390 205 388 128 Z" fill="url(#as-sacrum-coccyx-sacral-groove-L)"/>
+    <path d="M412 128 C410 205 408 280 406 360 L421 360 C430 280 438 205 444 128 Z" fill="url(#as-sacrum-coccyx-sacral-groove-R)"/>
+    <!-- Subtle undulating intermediate sacral crest tubercles (medial to foramina) -->
+    <path d="M360 156 C364 176 365 196 368 218 C371 242 374 268 378 294 C381 314 383 332 385 348" fill="none" stroke="#faf5ee" stroke-width="2.0" stroke-opacity="0.26" stroke-linecap="round"/>
+    <path d="M440 156 C436 176 435 196 432 218 C429 242 426 268 422 294 C419 314 417 332 415 348" fill="none" stroke="#62554b" stroke-width="1.8" stroke-opacity="0.24" stroke-linecap="round"/>
+    <!-- Subtle lateral sacral crest ridges (lateral to foramina) -->
+    <path d="M292 146 C304 195 321 252 341 310 C348 328 355 346 362 364" fill="none" stroke="#fffdf9" stroke-width="2.8" stroke-opacity="0.34" stroke-linecap="round"/>
+    <path d="M508 146 C496 195 479 252 459 310 C452 328 445 346 438 364" fill="none" stroke="#5b4e45" stroke-width="2.8" stroke-opacity="0.30" stroke-linecap="round"/>
+    <!-- Sculpted dorsal fusion ridges between S1-S5 -->
+      <path d="M296 164 Q334 169 376 165 M424 165 Q466 169 504 164" fill="none" stroke="#6c5f54" stroke-width="1.15" stroke-opacity="0.30" stroke-linecap="round"/>  <path d="M296 164 Q334 169 376 165 M424 165 Q466 169 504 164" transform="translate(0,1.2)" fill="none" stroke="#faf5ee" stroke-width="0.8" stroke-opacity="0.26" stroke-linecap="round"/>  <path d="M318 224 Q350 229 382 225 M418 225 Q450 229 482 224" fill="none" stroke="#6c5f54" stroke-width="1.15" stroke-opacity="0.30" stroke-linecap="round"/>  <path d="M318 224 Q350 229 382 225 M418 225 Q450 229 482 224" transform="translate(0,1.2)" fill="none" stroke="#faf5ee" stroke-width="0.8" stroke-opacity="0.26" stroke-linecap="round"/>  <path d="M340 280 Q366 285 386 282 M414 282 Q434 285 460 280" fill="none" stroke="#6c5f54" stroke-width="1.15" stroke-opacity="0.30" stroke-linecap="round"/>  <path d="M340 280 Q366 285 386 282 M414 282 Q434 285 460 280" transform="translate(0,1.2)" fill="none" stroke="#faf5ee" stroke-width="0.8" stroke-opacity="0.26" stroke-linecap="round"/>  <path d="M358 334 Q375 338 386 335 M414 335 Q425 338 442 334" fill="none" stroke="#6c5f54" stroke-width="1.15" stroke-opacity="0.30" stroke-linecap="round"/>  <path d="M358 334 Q375 338 386 335 M414 335 Q425 338 442 334" transform="translate(0,1.2)" fill="none" stroke="#faf5ee" stroke-width="0.8" stroke-opacity="0.26" stroke-linecap="round"/>
+    <!-- Subtle bone cortical grain contours -->
+    <path d="M276 132 C286 150 296 172 308 198 M524 132 C514 150 504 172 492 198 M315 248 C326 274 338 302 350 330 M485 248 C474 274 462 302 450 330" fill="none" stroke="#7d6f63" stroke-width="0.65" stroke-opacity="0.22" stroke-linecap="round"/>
+    <!-- Right-side subtle reflected rim light -->
+    <path d="M538 118 C545 148 538 184 510 236 C485 284 460 336 435 388" fill="none" stroke="#ede6f2" stroke-width="1.6" stroke-opacity="0.32" stroke-linecap="round"/>
+    <!-- Left-side crisp top-left highlight edge -->
+    <path d="M262 116 C255 148 262 186 290 238 C314 285 340 336 365 388" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-opacity="0.52" stroke-linecap="round"/>
+  </g>
+</g>
+
+<!-- Base of sacrum (S1 promontory rim, superior articular processes, sacral canal opening, alar rims) -->
+<g id="part-sacral-base" class="part" data-label="Base of sacrum" data-info="The broad upper end of the sacrum that articulates with the fifth lumbar vertebra.">
+  <!-- Main S1 vertebral base arch & superior endplate -->
+  <path d="M338 112 C348 97 372 94 400 94 C428 94 452 97 462 112 C446 116 426 117 400 117 C374 117 354 116 338 112 Z" fill="url(#as-sacrum-coccyx-base-grad)" stroke="#62554c" stroke-width="1.25" stroke-linejoin="round"/>
+  <!-- Left & right superior articular processes -->
+  <path d="M336 110 C335 101 342 95 352 97 C358 98 361 104 358 111 C352 113 342 113 336 110 Z" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.1"/>
+  <path d="M464 110 C465 101 458 95 448 97 C442 98 439 104 442 111 C448 113 458 113 464 110 Z" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.1"/>
+  <!-- Triangular superior opening of the sacral canal -->
+  <path d="M382 112 C386 102 394 100 400 100 C406 100 414 102 418 112 Q400 115 382 112 Z" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#6b5e53" stroke-width="0.95"/>
+  <!-- Superior highlight rim across base -->
+  <path d="M346 101 C364 96 382 95 400 95 C418 95 436 96 454 101" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.65" stroke-linecap="round"/>
+  <!-- Sculpted left & right alar crests (softly integrated bony rim contours) -->
+  <path d="M280 118 C298 107 319 107 331 122" fill="none" stroke="#7c6e62" stroke-width="2.2" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M280 117 C298 106 319 106 331 121" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M520 118 C502 107 481 107 469 122" fill="none" stroke="#6c5f54" stroke-width="2.2" stroke-opacity="0.48" stroke-linecap="round"/>
+  <path d="M520 117 C502 106 481 106 469 121" fill="none" stroke="#efe7dc" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+</g>
+
+<!-- Posterior sacral foramina (4 pairs) -->
+<g id="part-sacral-foramina" class="part" data-label="Posterior sacral foramina" data-info="Four pairs of openings through which the dorsal branches of the sacral spinal nerves pass.">
+  <g transform="rotate(10 338 185)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="338" cy="185" rx="11.9" ry="9.5" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="338" cy="185" rx="9.5" ry="7.4" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M330.0 186.0 A8.7 6.6 0 0 1 346.0 183.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M330.7 189.8 A10.1 8.0 0 0 0 346.7 182.4" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-10 462 185)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="462" cy="185" rx="11.9" ry="9.5" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="462" cy="185" rx="9.5" ry="7.4" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M454.0 186.0 A8.7 6.6 0 0 1 470.0 183.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M454.7 189.8 A10.1 8.0 0 0 0 470.7 182.4" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(8 350 245)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="350" cy="245" rx="11.5" ry="9.2" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="350" cy="245" rx="9.1" ry="7.1" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M342.4 246.0 A8.3 6.3 0 0 1 357.6 243.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M343.1 249.6 A9.7 7.7 0 0 0 358.3 242.5" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-8 450 245)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="450" cy="245" rx="11.5" ry="9.2" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="450" cy="245" rx="9.1" ry="7.1" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M442.4 246.0 A8.3 6.3 0 0 1 457.6 243.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M443.1 249.6 A9.7 7.7 0 0 0 458.3 242.5" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(6 360 298)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="360" cy="298" rx="11.0" ry="8.8" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="360" cy="298" rx="8.6" ry="6.7" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M352.9 299.0 A7.8 5.9 0 0 1 367.1 296.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M353.6 302.4 A9.2 7.3 0 0 0 367.8 295.7" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-6 440 298)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="440" cy="298" rx="11.0" ry="8.8" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="440" cy="298" rx="8.6" ry="6.7" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M432.9 299.0 A7.8 5.9 0 0 1 447.1 296.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M433.6 302.4 A9.2 7.3 0 0 0 447.8 295.7" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(5 370 345)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="370" cy="345" rx="10.4" ry="8.4" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="370" cy="345" rx="8.0" ry="6.3" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M363.5 346.0 A7.2 5.5 0 0 1 376.5 343.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M364.2 349.1 A8.6 6.9 0 0 0 377.2 342.8" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-5 430 345)">
+    <!-- Outer beveled bone funnel depression -->
+    <ellipse cx="430" cy="345" rx="10.4" ry="8.4" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.85"/>
+    <!-- Dark deep canal opening -->
+    <ellipse cx="430" cy="345" rx="8.0" ry="6.3" fill="url(#as-sacrum-coccyx-foramen-hole)" stroke="#5e5249" stroke-width="1.1"/>
+    <!-- Inverted lighting: shaded upper-left inner wall, lit lower-right bone lip -->
+    <path d="M423.5 346.0 A7.2 5.5 0 0 1 436.5 343.5" fill="none" stroke="#0d0a10" stroke-width="1.6" stroke-opacity="0.8"/>
+    <path d="M424.2 349.1 A8.6 6.9 0 0 0 437.2 342.8" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+</g>
+
+<!-- Median sacral crest -->
+<g id="part-median-sacral-crest" class="part" data-label="Median sacral crest" data-info="A midline ridge of small tubercles formed by the fused spinous processes of the sacral vertebrae.">
+  <!-- Soft rightward cast shadow from midline ridge -->
+  <path d="M402.5 120 L402.5 322" stroke="#2c231f" stroke-width="7.5" stroke-linecap="round" stroke-opacity="0.38" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <!-- Continuous sculpted bony ridge -->
+  <path d="M400 118 L400 321" stroke="#685b51" stroke-width="7.2" stroke-linecap="round"/>
+  <path d="M400 118 L400 321" stroke="url(#as-sacrum-coccyx-crest-ridge)" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M398.5 119 L398.5 319" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.65" stroke-linecap="round"/>
+  <!-- 4 fused spinous tubercles (S1-S4) -->
+  <ellipse cx="402.2" cy="142.0" rx="7.5" ry="10.5" fill="#302723" fill-opacity="0.45" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <ellipse cx="400" cy="140" rx="7.5" ry="10.5" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#695c51" stroke-width="1.05"/>
+  <ellipse cx="397.9" cy="137.6" rx="3.1" ry="4.8" transform="rotate(-15 397.9 137.6)" fill="#ffffff" fill-opacity="0.58"/>
+  <ellipse cx="402.2" cy="197.0" rx="7.2" ry="10.0" fill="#302723" fill-opacity="0.45" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <ellipse cx="400" cy="195" rx="7.2" ry="10.0" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#695c51" stroke-width="1.05"/>
+  <ellipse cx="397.9" cy="192.6" rx="3.0" ry="4.6" transform="rotate(-15 397.9 192.6)" fill="#ffffff" fill-opacity="0.58"/>
+  <ellipse cx="402.2" cy="252.0" rx="6.8" ry="9.5" fill="#302723" fill-opacity="0.45" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <ellipse cx="400" cy="250" rx="6.8" ry="9.5" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#695c51" stroke-width="1.05"/>
+  <ellipse cx="397.9" cy="247.6" rx="2.9" ry="4.4" transform="rotate(-15 397.9 247.6)" fill="#ffffff" fill-opacity="0.58"/>
+  <ellipse cx="402.2" cy="302.0" rx="6.2" ry="8.8" fill="#302723" fill-opacity="0.45" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <ellipse cx="400" cy="300" rx="6.2" ry="8.8" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#695c51" stroke-width="1.05"/>
+  <ellipse cx="397.9" cy="297.6" rx="2.6" ry="4.0" transform="rotate(-15 397.9 297.6)" fill="#ffffff" fill-opacity="0.58"/>
+</g>
+
+<!-- Sacral hiatus -->
+<g id="part-sacral-hiatus" class="part" data-label="Sacral hiatus" data-info="A gap at the lower end of the sacral canal where the laminae of the fifth sacral vertebra fail to meet.">
+  <!-- Outer beveled bony arch lip -->
+  <path d="M381.5 390 L381.5 352 Q400 322 418.5 352 L418.5 390 Z" fill="url(#as-sacrum-coccyx-foramen-bevel)" fill-opacity="0.68"/>
+  <!-- Deep inverted-U hiatus opening -->
+  <path d="M384 390 L384 352 Q400 326 416 352 L416 390 Z" fill="url(#as-sacrum-coccyx-hiatus-grad)" stroke="#5f5249" stroke-width="1.25" stroke-linejoin="round"/>
+  <!-- Inner shadowed roof & faintly visible anterior canal wall -->
+  <path d="M386.5 388 L386.5 353 Q400 331 413.5 353 L413.5 388" fill="none" stroke="#09070c" stroke-width="2.2" stroke-opacity="0.72"/>
+  <path d="M394 388 L394 358 Q400 347 406 358 L406 388" fill="#3a303f" fill-opacity="0.28"/>
+  <!-- Subtle right-edge lit bone rim -->
+  <path d="M416.5 352 L416.5 389" fill="none" stroke="#f5eee6" stroke-width="1.15" stroke-opacity="0.52" stroke-linecap="round"/>
+</g>
+
+<!-- Apex of sacrum -->
+<g id="part-sacral-apex" class="part" data-label="Apex of sacrum" data-info="The narrow lower end of the sacrum that joins the coccyx.">
+  <path d="M364 392 L436 392 L430 400.5 L370 400.5 Z" fill="url(#as-sacrum-coccyx-coccyx-grad)" stroke="#62554c" stroke-width="1.2" stroke-linejoin="round"/>
+  <line x1="368" y1="393.8" x2="432" y2="393.8" stroke="#fffdf9" stroke-width="1.15" stroke-opacity="0.6" stroke-linecap="round"/>
+  <line x1="371" y1="399" x2="429" y2="399" stroke="#5b4e45" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+</g>
+
+<!-- Sacrococcygeal joint -->
+<g id="part-sacrococcygeal-joint" class="part" data-label="Sacrococcygeal joint" data-info="A slightly movable cartilaginous joint between the apex of the sacrum and the first coccygeal segment.">
+  <rect x="369.5" y="399.5" width="61" height="8" rx="3.8" fill="url(#as-sacrum-coccyx-joint-amber)" stroke="#92400e" stroke-width="0.95"/>
+  <!-- Top specular sheen & vertical ligament striations -->
+  <line x1="374" y1="401.6" x2="425" y2="401.6" stroke="#fef9c3" stroke-width="1.1" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M382 400.5 L382 406.5 M394 400.5 L394 406.5 M406 400.5 L406 406.5 M418 400.5 L418 406.5" stroke="#78350f" stroke-width="0.65" stroke-opacity="0.4"/>
+</g>
+
+<!-- Coccyx (4 fused segments Co1 to Co4) -->
+<g id="part-coccyx" class="part" data-label="Coccyx" data-info="The small tailbone made of four fused coccygeal segments (Co1 to Co4) below the sacrum.">
+  <!-- Soft drop shadow -->
+  <g fill="#09070c" fill-opacity="0.45" filter="url(#as-sacrum-coccyx-glow-sm)">
+    <path d="M372 411 C382 408 422 408 432 411 C436 418 436 429 430 436 C418 440 386 440 374 436 C368 429 368 418 372 411 Z"/>
+    <rect x="379" y="442" width="46" height="22" rx="9"/>
+    <rect x="385" y="467" width="33" height="18" rx="7.5"/>
+    <rect x="391" y="488" width="21" height="14" rx="6"/>
+  </g>
+  <!-- Co1 (with subtle rudimentary transverse processes) -->
+  <path d="M376 408 C388 406.5 412 406.5 424 408 C429 410 432 415 432 421 C432 428 428 435 421 437 C410 438.5 390 438.5 379 437 C372 435 368 428 368 421 C368 415 371 410 376 408 Z" fill="url(#as-sacrum-coccyx-coccyx-grad)" stroke="#62554c" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M376 412 C387 410 403 410 416 411" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.6" stroke-linecap="round"/>
+  <ellipse cx="388" cy="419" rx="11" ry="4.5" fill="#ffffff" fill-opacity="0.22"/>
+  <!-- Co2 -->
+  <path d="M382 440.5 C391 439.2 409 439.2 418 440.5 C422 442.5 424 446.5 423.5 452 C423 457.5 420 461.5 415 462.5 C407 463.5 393 463.5 385 462.5 C380 461.5 377 457.5 376.5 452 C376 446.5 378 442.5 382 440.5 Z" fill="url(#as-sacrum-coccyx-coccyx-grad)" stroke="#62554c" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M383 444 C392 442.5 405 442.5 413 443.5" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-opacity="0.58" stroke-linecap="round"/>
+  <!-- Co3 -->
+  <path d="M388 465.5 C395 464.5 405 464.5 412 465.5 C415.5 467 417 470.5 416.5 474.5 C416 479 413.5 482.5 409.5 483.2 C404 484 396 484 390.5 483.2 C386.5 482.5 384 479 383.5 474.5 C383 470.5 384.5 467 388 465.5 Z" fill="url(#as-sacrum-coccyx-coccyx-grad)" stroke="#62554c" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M388 468.5 C394 467.5 403 467.5 409 468.5" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.55" stroke-linecap="round"/>
+  <!-- Co4 (terminal coccygeal nodule) -->
+  <path d="M393 486.5 C397 485.8 403 485.8 407 486.5 C410 488 411 491.5 410 495 C409 498.5 405 500.5 400 500.5 C395 500.5 391 498.5 390 495 C389 491.5 390 488 393 486.5 Z" fill="url(#as-sacrum-coccyx-coccyx-grad)" stroke="#62554c" stroke-width="1.15" stroke-linejoin="round"/>
+  <ellipse cx="397" cy="490.5" rx="3.8" ry="2.0" fill="#ffffff" fill-opacity="0.48"/>
+</g>
+
+<!-- Coccygeal cornua -->
+<g id="part-coccygeal-cornua" class="part" data-label="Coccygeal cornua" data-info="Two small horns on the first coccygeal segment that project upward to meet the sacral cornua.">
+  <!-- Soft contact shadows -->
+  <path d="M375.5 411 L374 391 C374 388 383 388 383.5 391 L385.5 411 Z" fill="#1e1714" fill-opacity="0.42" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <path d="M427.5 411 L429 391 C429 388 420 388 419.5 391 L417.5 411 Z" fill="#1e1714" fill-opacity="0.42" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <!-- Left cornu -->
+  <path d="M374 410.5 C372.5 402 371.8 394 372.5 389.5 C373 387 381 387 382 389.5 C383.2 394 383.8 402 384.5 410.5 C381 412 377 412 374 410.5 Z" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M375.2 390.5 C374.8 396 375.2 402 376 408" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-opacity="0.68" stroke-linecap="round"/>
+  <!-- Right cornu -->
+  <path d="M426 410.5 C427.5 402 428.2 394 427.5 389.5 C427 387 419 387 418 389.5 C416.8 394 416.2 402 415.5 410.5 C419 412 423 412 426 410.5 Z" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M419.8 390.5 C419.2 396 418.8 402 418.2 408" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-opacity="0.62" stroke-linecap="round"/>
+</g>
+
+<!-- Lateral view inset card -->
+<rect x="640" y="100" width="230" height="440" rx="10" fill="url(#as-sacrum-coccyx-inset-bg)" stroke="#9f92b3" stroke-width="1.1" stroke-dasharray="5 4"/>
+
+<!-- Lateral view: Sacrum -->
+<g id="part-sacrum-lateral" class="part" data-label="Sacrum (lateral view)" data-info="Seen from the side, the sacrum curves forward with a concave front surface and a convex back surface.">
+  <!-- Soft drop shadow -->
+  <path d="M723 164 C763 154 803 159 815 174 C803 204 793 244 783 294 C773 344 748 394 723 424 C708 439 693 444 688 436 C703 404 715 364 719 324 C723 284 715 224 703 194 C698 179 708 167 723 164 Z" fill="#09070c" fill-opacity="0.48" filter="url(#as-sacrum-coccyx-soft-shadow)"/>
+  <!-- Main sculpted lateral sacrum with dorsal crest undulations -->
+  <path d="M720 160 C758 150 798 155 812 170 C807 184 802 198 797 212 C801 218 797 228 792 238 C789 252 785 268 781 286 C784 292 780 303 775 312 C768 338 757 364 744 387 C736 401 728 412 720 420 C705 435 690 440 685 432 C700 400 712 360 716 320 C720 280 712 220 700 190 C695 175 705 163 720 160 Z" fill="url(#as-sacrum-coccyx-lat-bone)" stroke="#62554c" stroke-width="1.3" stroke-linejoin="round"/>
+  <!-- Concave anterior pelvic surface highlight -->
+  <path d="M703 184 C714 218 722 278 718 320 C714 358 703 396 689 427" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-opacity="0.58" stroke-linecap="round"/>
+  <!-- Superior promontory edge highlight -->
+  <path d="M718 162 C754 153 789 156 807 169" fill="none" stroke="#fffdf9" stroke-width="1.5" stroke-opacity="0.65" stroke-linecap="round"/>
+  <!-- Sacral tuberosity (roughened posterior area behind auricular surface) -->
+  <path d="M788 182 C795 198 790 222 778 248 C770 264 760 278 750 288" fill="none" stroke="#6c5e53" stroke-width="1.4" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M776 266 C766 296 751 334 735 368 C725 388 713 408 700 422" fill="none" stroke="#75685d" stroke-width="1.1" stroke-opacity="0.42" stroke-linecap="round"/>
+  <!-- Dorsal crest right rim highlight -->
+  <path d="M808 176 C798 206 788 246 778 292 C768 340 744 388 719 417" fill="none" stroke="#ede6f2" stroke-width="1.1" stroke-opacity="0.34" stroke-linecap="round"/>
+</g>
+
+<!-- Lateral view: Auricular surface -->
+<g id="part-auricular-surface" class="part" data-label="Auricular surface" data-info="An ear-shaped surface on each side of the sacrum that forms the sacroiliac joint with the ilium.">
+  <!-- Soft contact shadow seating the articular surface -->
+  <path d="M737 181 C772 175 797 183 792 208 C787 231 767 231 760 251 C754 271 737 275 730 258 C724 235 726 203 737 181 Z" fill="#1b151e" fill-opacity="0.36" filter="url(#as-sacrum-coccyx-glow-sm)"/>
+  <!-- Main ear-shaped hyaline cartilage facet -->
+  <path d="M735 178 C770 172 795 180 790 205 C785 228 765 228 758 248 C752 268 735 272 728 255 C722 232 724 200 735 178 Z" fill="url(#as-sacrum-coccyx-auricular)" stroke="#0e7490" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Characteristic sacroiliac articular undulations / grooves -->
+  <path d="M741 187 C762 183 780 189 778 205 C776 218 759 221 752 238 C748 249 740 256 735 247" fill="none" stroke="#ecfeff" stroke-width="1.6" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M746 196 C760 194 769 199 767 209 C765 217 752 222 746 235" fill="none" stroke="#155e75" stroke-width="1.2" stroke-opacity="0.45" stroke-linecap="round"/>
+  <!-- Specular cartilage sheen -->
+  <ellipse cx="748" cy="188" rx="11" ry="4.5" transform="rotate(-14 748 188)" fill="#ffffff" fill-opacity="0.48"/>
+</g>
+
+<!-- Lateral view: Coccyx -->
+<g id="part-coccyx-lateral" class="part" data-label="Coccyx (lateral view)" data-info="The coccyx continues the forward curve of the sacrum to end in a point.">
+  <!-- Sacrococcygeal disc -->
+  <rect x="675.5" y="433.5" width="11" height="6" rx="2.5" fill="url(#as-sacrum-coccyx-joint-amber)" stroke="#92400e" stroke-width="0.8"/>
+  <!-- Articulated intercoccygeal ligament connectors -->
+  <path d="M679 456 Q680 460 681 464 M683 475 Q685 479 686.5 482 M689.5 490 Q691.5 492.5 693 495" fill="none" stroke="#9e8f81" stroke-width="4.5" stroke-linecap="round" stroke-opacity="0.72"/>
+  <!-- Soft shadows under segments -->
+  <ellipse cx="679.5" cy="451.5" rx="10" ry="8" fill="#09070c" fill-opacity="0.4"/>
+  <ellipse cx="682.5" cy="471.5" rx="8.2" ry="6.6" fill="#09070c" fill-opacity="0.4"/>
+  <ellipse cx="688.5" cy="487.5" rx="6.2" ry="4.8" fill="#09070c" fill-opacity="0.4"/>
+  <ellipse cx="695.5" cy="499.5" rx="4.6" ry="3.7" fill="#09070c" fill-opacity="0.4"/>
+  <!-- Co1 lateral -->
+  <ellipse cx="678" cy="450" rx="10.2" ry="8.1" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.15"/>
+  <ellipse cx="675" cy="447" rx="4.2" ry="2.6" transform="rotate(-20 675 447)" fill="#ffffff" fill-opacity="0.52"/>
+  <!-- Co2 lateral -->
+  <ellipse cx="681" cy="470" rx="8.4" ry="6.8" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.15"/>
+  <ellipse cx="678.5" cy="467.5" rx="3.4" ry="2.1" transform="rotate(-20 678.5 467.5)" fill="#ffffff" fill-opacity="0.5"/>
+  <!-- Co3 lateral -->
+  <ellipse cx="687" cy="486" rx="6.2" ry="5.0" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.1"/>
+  <ellipse cx="685.2" cy="484.2" rx="2.5" ry="1.6" transform="rotate(-20 685.2 484.2)" fill="#ffffff" fill-opacity="0.48"/>
+  <!-- Co4 lateral -->
+  <ellipse cx="694" cy="498" rx="4.7" ry="3.7" fill="url(#as-sacrum-coccyx-tubercle-grad)" stroke="#62554c" stroke-width="1.05"/>
+  <ellipse cx="692.6" cy="496.6" rx="1.8" ry="1.1" transform="rotate(-20 692.6 496.6)" fill="#ffffff" fill-opacity="0.48"/>
+</g>
+
+<g class="labels"><text x="755" y="124" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2" fill-opacity="0.8">Lateral view</text>
 <line x1="340" y1="103" x2="250" y2="90" stroke="#cbbfd8" stroke-width="1" /><text x="244" y="95" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Base of sacrum</text>
 <circle cx="340" cy="103" r="2" fill="#cbbfd8" />
 <line x1="280" y1="170" x2="250" y2="150" stroke="#cbbfd8" stroke-width="1" /><text x="244" y="155" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Sacrum</text>
@@ -28,15 +393,15 @@
 <circle cx="375" cy="403" r="2" fill="#cbbfd8" />
 <line x1="378" y1="455" x2="250" y2="470" stroke="#cbbfd8" stroke-width="1" /><text x="244" y="475" text-anchor="end" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Coccyx</text>
 <circle cx="378" cy="455" r="2" fill="#cbbfd8" />
-<line x1="424" y1="390" x2="540" y2="370" stroke="#cbbfd8" stroke-width="1" /><text x="546" y="375" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Coccygeal cornua</text>
+<line x1="424" y1="390" x2="500" y2="362" stroke="#cbbfd8" stroke-width="1" /><text text-anchor="start" x="506" y="366" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Coccygeal cornua</text>
 <circle cx="424" cy="390" r="2" fill="#cbbfd8" />
 <line x1="440" y1="422" x2="460" y2="422" stroke="#cbbfd8" stroke-width="1"/><text x="466" y="427" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Co1</text>
 <line x1="440" y1="451" x2="460" y2="451" stroke="#cbbfd8" stroke-width="1"/><text x="466" y="456" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Co2</text>
 <line x1="440" y1="474" x2="460" y2="474" stroke="#cbbfd8" stroke-width="1"/><text x="466" y="479" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Co3</text>
 <line x1="440" y1="493" x2="460" y2="493" stroke="#cbbfd8" stroke-width="1"/><text x="466" y="498" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Co4</text>
-<line x1="760" y1="215" x2="825" y2="320" stroke="#cbbfd8" stroke-width="1" /><text x="831" y="325" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Auricular</text>
+<line x1="760" y1="215" x2="812" y2="304" stroke="#cbbfd8" stroke-width="1" /><text text-anchor="middle" x="825" y="322" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Auricular</text>
 <circle cx="760" cy="215" r="2" fill="#cbbfd8" />
-<text x="831" y="340" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">surface</text>
+<text text-anchor="middle" x="825" y="338" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">surface</text>
 <line x1="684" y1="466" x2="740" y2="470" stroke="#cbbfd8" stroke-width="1" /><text x="746" y="475" text-anchor="start" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2">Coccyx</text>
 <circle cx="684" cy="466" r="2" fill="#cbbfd8" />
 </g>

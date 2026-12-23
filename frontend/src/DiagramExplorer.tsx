@@ -2,7 +2,8 @@ import {useEffect,useMemo,useRef,useState,type PointerEvent as ReactPointerEvent
 import {createPortal} from 'react-dom';
 import {Dialog} from './Dialog';
 import {createExploder} from './explodeModel';
-import {DIAGRAMS,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
+import {DiagramThumb} from './DiagramThumb';
+import {DIAGRAMS,GROUP_ORDER,ORGANISMS,shortTitle,viewName,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
 
 export const webgl=()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch{return false;}};
 
@@ -27,10 +28,9 @@ function PartList({parts,active,hidden,onHover,onSelect,onToggle,onSetHidden}:{p
         return <button type="button" key={system} aria-pressed={on} onClick={()=>onSetHidden(on?new Set([...hidden,...own]):new Set([...hidden].filter(partId=>!own.includes(partId))))}>{system}</button>;})}</div>}
       {onSetHidden&&hidden&&<div className="parts-bulk" role="group" aria-label="Show or hide parts">
         <span className="parts-count">{visible}/{parts.length} shown</span>
-        <button type="button" onClick={()=>onSetHidden(new Set([...hidden].filter(id=>!shown.some(p=>p.id===id))))} disabled={!shown.some(p=>hidden.has(p.id))}>Show all</button>
-        <button type="button" onClick={()=>onSetHidden(new Set([...hidden,...ids(shown)]))} disabled={shown.every(p=>hidden.has(p.id))}>Hide all</button>
-        <button type="button" onClick={()=>onSetHidden(new Set(parts.filter(p=>p.id!==active).map(p=>p.id)))} disabled={!active} title="Hide everything except the selected part">Only selected</button>
-        <button type="button" onClick={()=>onSetHidden(new Set(parts.filter(p=>!hidden.has(p.id)).map(p=>p.id)))} title="Show what is hidden and hide what is shown">Invert</button>
+        <button type="button" onClick={()=>onSetHidden(new Set([...hidden].filter(id=>!shown.some(p=>p.id===id))))} disabled={!shown.some(p=>hidden.has(p.id))}>Show All</button>
+        <button type="button" onClick={()=>onSetHidden(new Set([...hidden,...ids(shown)]))} disabled={shown.every(p=>hidden.has(p.id))}>Hide All</button>
+        <button type="button" onClick={()=>onSetHidden(new Set(parts.filter(p=>p.id!==active).map(p=>p.id)))} disabled={!active} title="Hide everything except the selected part">Only Selected</button>
       </div>}
     </div>}
     <ul className="explorer-parts" aria-label="Parts">{shown.map(p=><li key={p.id} className={hidden?.has(p.id)?'is-hidden':''}>
@@ -46,7 +46,7 @@ function Info({part,onDetail}:{part:Part|undefined;onDetail?:(id:string)=>void})
   const detail=part?.detail?DIAGRAMS.find(d=>d.id===part.detail):undefined;
   return <div className="explorer-info" aria-live="polite">{part?<><strong>{part.label}</strong>{part.info&&<p>{part.info}</p>}
     {detail&&onDetail&&<button type="button" className="detail-link" onClick={()=>onDetail(detail.id)}>Explore the {part.label.toLowerCase()} in detail <i className="fas fa-arrow-right" aria-hidden="true"/></button>}</>
-    :<p className="muted">Hover a part to identify it; click it to zoom in.</p>}</div>;
+    :<p className="muted">Point at a part to see its name. Click it to zoom in.</p>}</div>;
 }
 
 export type Cut={mode:'off'|'ts'|'ls';t:number};
@@ -100,7 +100,7 @@ function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zo
   useEffect(()=>{if(ready&&focus&&!quizMode)requestAnimationFrame(()=>frame(focus));},[ready,focus,quizMode]);
   useEffect(()=>{if(ready&&zoomTo&&!quizMode)frame(zoomTo.id);},[zoomTo,quizMode]);
   const zoom=(factor:number,cx?:number,cy?:number)=>setView(v=>{const k=Math.max(.6,Math.min(8,v.k*factor));const r=stage.current?.getBoundingClientRect();const px=cx??(r?r.width/2:0),py=cy??(r?r.height/2:0);return {k,x:px-(px-v.x)*k/v.k,y:py-(py-v.y)*k/v.k,animate:false};});
-  const tools=<div className="explorer-tools"><button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>zoom(1.25)}><i className="fas fa-plus"/></button><button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>zoom(1/1.25)}><i className="fas fa-minus"/></button><button type="button" aria-label="Reset view" title="Reset view" onClick={()=>{setView({x:0,y:0,k:1,animate:true});setActive(null);}}><i className="fas fa-compress"/></button>{!quizMode&&<button type="button" className="text-tool" aria-pressed={labels} onClick={()=>setLabels(!labels)}>{labels?'Hide labels':'Show labels'}</button>}</div>;
+  const tools=<div className="explorer-tools"><button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>zoom(1.25)}><i className="fas fa-plus"/></button><button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>zoom(1/1.25)}><i className="fas fa-minus"/></button><button type="button" aria-label="Reset view" title="Reset view" onClick={()=>{setView({x:0,y:0,k:1,animate:true});setActive(null);}}><i className="fas fa-compress"/></button>{!quizMode&&<button type="button" className="text-tool" aria-pressed={labels} onClick={()=>setLabels(!labels)}>{labels?'Hide Labels':'Show Labels'}</button>}</div>;
   const pointerDown=(e:ReactPointerEvent)=>{drag.current={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};};
   const pointerMove=(e:ReactPointerEvent)=>{
     if(drag.current&&(e.buttons&1)){const dx=e.clientX-drag.current.x,dy=e.clientY-drag.current.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.current.moved=true;setView(v=>({...v,x:drag.current!.vx+dx,y:drag.current!.vy+dy,animate:false}));return;}
@@ -144,7 +144,7 @@ type ModelApi={expand:(amount:number,hidden?:ReadonlySet<string>)=>void;cut:(cut
 
 /** The whole body is drawn as a few large parts; expanding it swaps two of them for every single muscle and bone. */
 const BODY_DETAIL:Record<string,{model:string;system:string}>={muscles:{model:'human-muscles',system:'Muscles'},skeleton:{model:'human-skeleton',system:'Skeleton'}};
-const BODY_SYSTEMS:Record<string,string>={skin:'Skin',muscles:'Muscles',skeleton:'Skeleton',heart:'Heart and vessels','blood-vessels':'Heart and vessels'};
+const BODY_SYSTEMS:Record<string,string>={skin:'Skin',muscles:'Muscles',skeleton:'Skeleton',heart:'Heart and Vessels','blood-vessels':'Heart and Vessels'};
 const systemOf=(entry:string,part:string)=>entry==='human-body'?BODY_SYSTEMS[part]||'Organs':'';
 const stillMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -231,6 +231,8 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
             parts=[...parts.filter(p=>p.id!==lump),...wanted.map(p=>({...p,system}))];
           }
           exploder!.set({});exploder!.step(0);
+          // The layout just grew, so frame it again even if the camera had already settled on the first pieces.
+          if(exploder!.amount)follow=true;
           api.current?.hologram(holoOn);api.current?.highlight(selected);announce();setDetail('');
         }catch(error){console.error('Detailed body failed',error);if(live)setDetail('error');}
       };
@@ -365,7 +367,7 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
     {state==='ready'&&!quizMode&&!compact&&<p className="explorer-hint">{detail==='loading'?'Loading every bone and muscle…':detail==='error'?'The bones and muscles could not be loaded one by one.':expand>.8?'Drag to move · scroll to zoom · point at a piece for its name':'Drag to rotate · scroll to zoom · right-drag to pan · click a part to zoom to it'}</p>}
     <div className="piece-tip" ref={tip} hidden/>
     {state==='ready'&&!quizMode&&!compact&&setExpand&&<div className="expand-control">
-      <button type="button" onClick={()=>setExpand(expand?0:1)} aria-pressed={expand>0}>{expand?'Put together':'Expand'}</button>
+      <button type="button" onClick={()=>setExpand(expand?0:1)} aria-pressed={expand>0}>{expand?'Put Together':'Expand'}</button>
       <input type="range" min={0} max={1} step={0.01} value={expand} aria-label="Expand the model" aria-valuetext={`${Math.round(expand*100)}% expanded`} onChange={e=>setExpand(Number(e.target.value))}/>
     </div>}
     {state==='ready'&&!quizMode&&compact&&<p className="explorer-hint">Drag to rotate · Full view to zoom</p>}
@@ -440,7 +442,7 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
       {cutControl}
       <div className="diagram-inline-tools" ref={setToolsTarget}/>
       <span className="diagram-inline-status">{focusLabel&&<span className="diagram-focus-chip"><i className="fas fa-crosshairs" aria-hidden="true"/> {focusLabel}</span>}{active&&active!==focus&&<span className="diagram-focus-chip muted-chip">{parts.find(p=>p.id===active)?.label}</span>}</span>
-      {onExpand&&<button type="button" className="holo-toggle expand" onClick={onExpand}><i className="fas fa-expand" aria-hidden="true"/> Full view</button>}
+      {onExpand&&<button type="button" className="holo-toggle expand" onClick={onExpand}><i className="fas fa-expand" aria-hidden="true"/> Full View</button>}
     </div>
   </div>;
   return <><div className="explorer-layout">
@@ -488,22 +490,22 @@ export function FigureExplorer({svg,title,onClose}:{svg:string;title:string;onCl
 }
 
 /* ---------- Browse every built-in diagram ---------- */
-const ORGANISMS=['Human','Plants','Bacteria'];
-const GROUP_ORDER=['Whole body','Skeleton and muscles','Nervous system and senses','Circulatory system','Respiratory system','Digestive system','Urinary system','Immune and lymphatic system','Reproductive system','Skin','Roots','Stems','Leaves','Flowers and seeds','Cells'];
 export function DiagramLibrary({onClose}:{onClose:()=>void}){
-  const [open,setOpen]=useState<string|null>(null),[query,setQuery]=useState(''),[organism,setOrganism]=useState('Human');
+  const [open,setOpen]=useState<string|null>(null),[query,setQuery]=useState(''),[organism,setOrganism]=useState<string>('Human');
   const listed=DIAGRAMS.filter(d=>!d.hidden);
-  const shown=listed.filter(d=>query?(d.title+' '+d.keywords+' '+(d.organism||'')).toLowerCase().includes(query.toLowerCase()):(d.organism||'Human')===organism);
-  const rank=(group:string)=>{const i=GROUP_ORDER.indexOf(group.replace(/^.* · /,''));return i<0?GROUP_ORDER.length:i;};
+  const shown=listed.filter(d=>query?(d.title+' '+d.keywords+' '+(d.organism||'')+' '+viewName(d)).toLowerCase().includes(query.trim().toLowerCase()):(d.organism||'Human')===organism);
+  const rank=(group:string)=>{const i=GROUP_ORDER.indexOf(group);return i<0?GROUP_ORDER.length:i;};
   shown.sort((a,b)=>rank(a.group)-rank(b.group)||(a.kind==='model'?0:1)-(b.kind==='model'?0:1));
-  const groups=[...new Set(shown.map(d=>(query?`${d.organism} · `:'')+d.group))];
-  const card=(d:DiagramEntry)=><button type="button" key={d.id} className={'library-card'+(d.id==='human-body'?' feature':'')} onClick={()=>setOpen(d.id)}>
-    <span className="library-kind">{d.kind==='model'?'3D':d.section}</span><span>{d.title}</span>{d.id==='human-body'&&<small>Start here, then open any organ in detail</small>}</button>;
-  return <Dialog title="Diagram library" onClose={onClose} className="diagram-library">
-    <input className="library-search" type="search" placeholder="Search all diagrams (e.g. stem, kidney, eardrum)" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search diagrams"/>
-    {!query&&<div className="organism-tabs" role="tablist" aria-label="Organism">{ORGANISMS.map(o=><button type="button" role="tab" key={o} aria-selected={organism===o} onClick={()=>setOrganism(o)}>{o}<span>{listed.filter(d=>(d.organism||'Human')===o).length}</span></button>)}</div>}
-    {groups.map(group=><section key={group}><h3>{group}</h3><div className="library-grid">{shown.filter(d=>(query?`${d.organism} · `:'')+d.group===group).map(card)}</div></section>)}
-    {!shown.length&&<p className="muted">No diagram matches “{query}”.</p>}
+  // A short list needs no headings, only the pictures.
+  const groups=shown.length>10?[...new Set(shown.map(d=>d.group))]:shown.length?['']:[];
+  const card=(d:DiagramEntry)=><button type="button" key={d.id} className={'library-card'} onClick={()=>setOpen(d.id)} title={d.title}>
+    <DiagramThumb entry={d}/>
+    <span className="library-name">{shortTitle(d.title)}</span><span className="library-kind">{viewName(d)}</span></button>;
+  return <Dialog title="Diagram Library" onClose={onClose} className="diagram-library">
+    <input className="library-search" type="search" placeholder={`Search ${listed.length} diagrams, such as kidney, virus or flower`} value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search diagrams"/>
+    {!query&&<div className="organism-tabs" role="tablist" aria-label="Category">{ORGANISMS.map(o=><button type="button" role="tab" key={o} aria-selected={organism===o} onClick={()=>setOrganism(o)}>{o}<span>{listed.filter(d=>(d.organism||'Human')===o).length}</span></button>)}</div>}
+    <div className="library-results">{groups.map(group=><section key={group}>{group&&<h3>{group}</h3>}<div className="library-grid">{shown.filter(d=>!group||d.group===group).map(card)}</div></section>)}
+    {!shown.length&&<p className="muted">No diagram matches “{query}”.</p>}</div>
     {open&&<DiagramExplorer id={open} onClose={()=>setOpen(null)}/>}
   </Dialog>;
 }

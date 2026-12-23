@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="L.S. of a Hen’s Egg" data-section="L.S.">
+<defs>
+  <filter id="animal-hen-egg-soft-blur" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="4.0"/>
+  </filter>
+  <filter id="animal-hen-egg-micro-blur" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="1.6"/>
+  </filter>
+  <clipPath id="animal-hen-egg-shell-clip"><path d="M230 322C230 202 350 152 470 152C590.0 152 672 230.0 672 322C672 414.0 590.0 492 470 492C350 492 230 442 230 322Z"/></clipPath>
+  <clipPath id="animal-hen-egg-air-clip"><path d="M244 322C244 216 350 166 470 166C584.4 166 658 239.8 658 322C658 404.2 584.4 478 470 478C350 478 244 428 244 322Z"/></clipPath>
+  <clipPath id="animal-hen-egg-thin-clip"><path d="M252 322C252 224 360 174 470 174C534 174 586 196 616 234Q589 322 616 410C586 448 534 470 470 470C360 470 252 420 252 322Z"/></clipPath>
+  <clipPath id="animal-hen-egg-thick-clip"><ellipse cx="434" cy="322" rx="146" ry="112"/></clipPath>
+  <clipPath id="animal-hen-egg-yolk-clip"><ellipse cx="434" cy="322" rx="76" ry="74"/></clipPath>
+
+  <!-- Calcium carbonate shell 3D shading -->
+  <linearGradient id="animal-hen-egg-shell-grad" x1="0.14" y1="0.06" x2="0.86" y2="0.94">
+    <stop offset="0%" stop-color="#fff7ed"/>
+    <stop offset="28%" stop-color="#fed7aa"/>
+    <stop offset="62%" stop-color="#eab37c"/>
+    <stop offset="88%" stop-color="#9a5b32"/>
+    <stop offset="100%" stop-color="#c27a48"/>
+  </linearGradient>
+  <linearGradient id="animal-hen-egg-shell-stroke" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#fed7aa"/>
+    <stop offset="85%" stop-color="#7c3e1d"/>
+    <stop offset="100%" stop-color="#d69e6c"/>
+  </linearGradient>
+
+  <!-- Outer shell membrane (pink fibrous) -->
+  <linearGradient id="animal-hen-egg-outer-mem-grad" x1="0.15" y1="0.08" x2="0.88" y2="0.92">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="35%" stop-color="#f472b6"/>
+    <stop offset="78%" stop-color="#be185d"/>
+    <stop offset="100%" stop-color="#831843"/>
+  </linearGradient>
+
+  <!-- Air space concave 3D hollow -->
+  <radialGradient id="animal-hen-egg-air-grad" cx="0.94" cy="0.54" r="0.22" fx="0.95" fy="0.55">
+    <stop offset="0%" stop-color="#3c315e"/>
+    <stop offset="52%" stop-color="#211838"/>
+    <stop offset="85%" stop-color="#110c21"/>
+    <stop offset="100%" stop-color="#0b0817"/>
+  </radialGradient>
+
+  <!-- Inner shell membrane (lavender-violet) -->
+  <linearGradient id="animal-hen-egg-inner-mem-grad" x1="0.15" y1="0.08" x2="0.88" y2="0.92">
+    <stop offset="0%" stop-color="#f3e8ff"/>
+    <stop offset="35%" stop-color="#c084fc"/>
+    <stop offset="76%" stop-color="#7e22ce"/>
+    <stop offset="100%" stop-color="#4c1d95"/>
+  </linearGradient>
+
+  <!-- Thin albumen watery depth -->
+  <radialGradient id="animal-hen-egg-thin-alb-grad" cx="0.34" cy="0.28" r="0.72">
+    <stop offset="0%" stop-color="#4e749e"/>
+    <stop offset="42%" stop-color="#35506f"/>
+    <stop offset="82%" stop-color="#1e3148"/>
+    <stop offset="100%" stop-color="#132133"/>
+  </radialGradient>
+
+  <!-- Thick albumen gelatinous translucent cushion -->
+  <radialGradient id="animal-hen-egg-thick-alb-grad" cx="0.32" cy="0.28" r="0.72">
+    <stop offset="0%" stop-color="#ecfeff" stop-opacity="0.58"/>
+    <stop offset="38%" stop-color="#67e8f9" stop-opacity="0.44"/>
+    <stop offset="76%" stop-color="#22d3ee" stop-opacity="0.30"/>
+    <stop offset="100%" stop-color="#0e7490" stop-opacity="0.42"/>
+  </radialGradient>
+  <linearGradient id="animal-hen-egg-thick-alb-stroke" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+    <stop offset="0%" stop-color="#ecfeff" stop-opacity="0.85"/>
+    <stop offset="55%" stop-color="#67e8f9" stop-opacity="0.48"/>
+    <stop offset="100%" stop-color="#0891b2" stop-opacity="0.65"/>
+  </linearGradient>
+
+  <!-- Vitelline membrane -->
+  <linearGradient id="animal-hen-egg-vitelline-grad" x1="0.2" y1="0.12" x2="0.84" y2="0.88">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="35%" stop-color="#fff7ed"/>
+    <stop offset="72%" stop-color="#fde68a"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+
+  <!-- Yolk 3D spherical golden-amber shading -->
+  <radialGradient id="animal-hen-egg-yolk-grad" cx="0.33" cy="0.30" r="0.72" fx="0.28" fy="0.26">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="28%" stop-color="#fcd34d"/>
+    <stop offset="60%" stop-color="#f59e0b"/>
+    <stop offset="86%" stop-color="#c2410c"/>
+    <stop offset="96%" stop-color="#9a3412"/>
+    <stop offset="100%" stop-color="#d97706"/>
+  </radialGradient>
+  <radialGradient id="animal-hen-egg-latebra-grad" cx="0.45" cy="0.38" r="0.6">
+    <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.68"/>
+    <stop offset="60%" stop-color="#fde047" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+  </radialGradient>
+
+  <!-- Germinal disc (blastodisc) -->
+  <radialGradient id="animal-hen-egg-disc-grad" cx="0.38" cy="0.32" r="0.68">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="55%" stop-color="#fef3c7"/>
+    <stop offset="100%" stop-color="#d97706"/>
+  </radialGradient>
+</defs>
+<g id="part-shell" class="part" data-label="Shell" data-info="Calcium carbonate with thousands of pores for gas exchange.">
+  <path d="M230 322C230 202 350 152 470 152C590.0 152 672 230.0 672 322C672 414.0 590.0 492 470 492C350 492 230 442 230 322Z" fill="url(#animal-hen-egg-shell-grad)"/>
+  <g clip-path="url(#animal-hen-egg-shell-clip)">
+    <!-- Subtle sunlit top-left bevel highlight on shell cross-section -->
+    <path d="M233 322C233 205 352 155 470 155C542 155 602 184 638 228" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.65" stroke-linecap="round"/>
+    <!-- Porous calcium carbonate pore canals & mineral specks -->
+    <path d="M231.8 315.0L237.5 315.3M232.7 303.1L238.4 304.0M234.1 293.3L239.8 294.6M237.9 277.6L243.3 279.6M240.3 270.2L245.6 272.6M246.4 255.9L251.5 258.9M250.6 248.1L255.5 251.3M257.4 237.5L262.1 241.1M264.9 227.9L269.2 231.9M271.0 221.1L275.1 225.3M282.0 210.7L285.7 215.2M287.9 205.8L291.4 210.5M300.7 196.6L303.8 201.6M308.5 191.8L311.3 196.9M320.4 185.3L322.8 190.5M332.1 179.7L334.2 185.1M341.5 175.8L343.4 181.3M357.1 170.2L358.6 175.8M365.2 167.7L366.5 173.3M382.2 163.3L383.1 168.9M391.9 161.2L392.6 166.9M406.8 158.5L407.3 164.2M420.6 156.5L420.9 162.3M431.8 155.3L432.0 161.1M449.5 154.1L449.5 159.9M458.5 153.8L458.5 159.5M477.1 153.7L477.0 159.5M487.0 154.2L486.7 159.9M501.7 155.5L501.0 161.2M514.9 157.5L513.9 163.1M525.0 159.5L523.8 165.1M540.4 163.5L538.8 169.0M547.9 165.9L546.2 171.3M562.8 171.5L560.6 176.8M570.6 175.0L568.2 180.2M582.2 180.9L579.5 185.9M592.1 186.7L589.1 191.6M599.8 191.8L596.5 196.6M610.9 200.3L607.3 204.8M616.3 204.9L612.5 209.3M626.6 214.9L622.5 218.9M631.8 220.6L627.5 224.5M639.3 229.9L634.7 233.5M645.3 238.5L640.5 241.7M649.9 245.9L644.9 248.9M655.9 257.5L650.7 260.1M658.6 263.6L653.3 266.0M663.4 276.5L657.9 278.4M665.4 283.5L659.9 285.1M668.0 295.2L662.3 296.3M669.4 305.2L663.7 305.9M670.2 314.1L664.4 314.5M670.3 327.4L664.5 327.2M669.9 334.2L664.2 333.6M668.1 347.9L662.5 346.8M666.7 355.2L661.1 353.8M663.7 366.6L658.2 364.7M660.3 376.2L655.0 374.0M657.0 384.2L651.7 381.7M651.1 395.8L646.1 392.9M647.7 401.7L642.8 398.6M639.9 413.3L635.3 409.7M635.3 419.2L630.9 415.4M627.2 428.4L623.1 424.4M619.9 435.8L616.0 431.5M612.9 442.0L609.2 437.6M602.1 450.5L598.8 445.8M596.1 454.7L593.0 449.9M583.2 462.6L580.5 457.5M576.1 466.4L573.6 461.2M563.7 472.2L561.5 466.9M553.1 476.3L551.2 470.9M543.0 479.7L541.4 474.2M528.3 483.7L527.0 478.1M520.1 485.5L519.0 479.9M503.0 488.3L502.4 482.6M494.0 489.3L493.5 483.6M478.0 490.3L477.8 484.5M462.8 490.3L462.8 484.6M452.7 490.0L452.7 484.3M435.5 489.0L435.6 483.2M426.4 488.1L426.6 482.4M408.2 485.8L408.6 480.0M398.8 484.2L399.4 478.5M383.3 481.0L384.1 475.3M371.0 477.9L372.2 472.3M359.9 474.7L361.3 469.1M344.8 469.5L346.6 464.0M336.9 466.3L338.8 460.9M321.6 459.3L324.0 454.1M314.0 455.4L316.7 450.2M301.5 447.9L304.6 442.9M292.3 441.5L295.7 436.8M283.9 434.9L287.6 430.3M273.4 425.3L277.4 421.0M268.0 419.6L272.2 415.5M258.2 407.6L262.8 403.9M253.8 401.1L258.5 397.6M246.8 388.9L251.9 385.9M242.3 379.1L247.6 376.5M238.6 368.7L244.0 366.6M234.8 354.4L240.4 352.9M233.3 345.9L239.0 344.8M231.8 329.0L237.5 328.7" fill="none" stroke="#7c3e1d" stroke-width="0.75" stroke-opacity="0.28" stroke-linecap="round"/>
+    <g fill="#6b3410" fill-opacity="0.30"><circle cx="235.7" cy="315.2" r="0.75"/><circle cx="234.4" cy="303.4" r="1.10"/><circle cx="236.8" cy="293.9" r="0.75"/><circle cx="241.2" cy="278.8" r="1.10"/><circle cx="241.6" cy="270.8" r="0.75"/><circle cx="249.7" cy="257.8" r="1.10"/><circle cx="252.7" cy="249.5" r="0.75"/><circle cx="259.0" cy="238.8" r="1.10"/><circle cx="267.9" cy="230.6" r="0.75"/><circle cx="272.2" cy="222.3" r="1.10"/><circle cx="284.0" cy="213.1" r="0.75"/><circle cx="289.9" cy="208.5" r="1.10"/><circle cx="301.5" cy="197.9" r="0.75"/><circle cx="310.3" cy="195.2" r="1.10"/><circle cx="321.3" cy="187.3" r="0.75"/><circle cx="332.9" cy="181.8" r="1.10"/><circle cx="342.7" cy="179.4" r="0.75"/><circle cx="357.5" cy="171.7" r="1.10"/><circle cx="365.9" cy="170.9" r="0.75"/><circle cx="382.7" cy="166.3" r="1.10"/><circle cx="392.1" cy="162.8" r="0.75"/><circle cx="407.1" cy="162.4" r="1.10"/><circle cx="420.7" cy="158.5" r="0.75"/><circle cx="431.9" cy="157.8" r="1.10"/><circle cx="449.5" cy="157.8" r="0.75"/><circle cx="458.5" cy="155.2" r="1.10"/><circle cx="477.1" cy="156.2" r="1.10"/><circle cx="486.8" cy="157.8" r="0.75"/><circle cx="501.5" cy="156.9" r="1.10"/><circle cx="514.3" cy="161.0" r="0.75"/><circle cx="524.4" cy="162.1" r="1.10"/><circle cx="539.9" cy="165.2" r="0.75"/><circle cx="546.7" cy="169.6" r="1.10"/><circle cx="562.1" cy="173.1" r="0.75"/><circle cx="569.5" cy="177.5" r="1.10"/><circle cx="580.6" cy="183.9" r="0.75"/><circle cx="591.3" cy="187.9" r="1.10"/><circle cx="597.7" cy="194.9" r="0.75"/><circle cx="609.4" cy="202.3" r="1.10"/><circle cx="615.0" cy="206.5" r="0.75"/><circle cx="623.8" cy="217.7" r="1.10"/><circle cx="630.6" cy="221.7" r="0.75"/><circle cx="636.9" cy="231.8" r="1.10"/><circle cx="642.6" cy="240.3" r="0.75"/><circle cx="648.5" cy="246.7" r="1.10"/><circle cx="652.4" cy="259.2" r="0.75"/><circle cx="656.6" cy="264.5" r="1.10"/><circle cx="661.2" cy="277.2" r="0.75"/><circle cx="661.7" cy="284.6" r="1.10"/><circle cx="666.5" cy="295.5" r="0.75"/><circle cx="666.1" cy="305.6" r="1.10"/><circle cx="667.2" cy="314.3" r="0.75"/><circle cx="668.8" cy="327.4" r="0.75"/><circle cx="666.5" cy="333.9" r="1.10"/><circle cx="665.2" cy="347.3" r="0.75"/><circle cx="665.1" cy="354.8" r="1.10"/><circle cx="659.9" cy="365.3" r="0.75"/><circle cx="658.5" cy="375.5" r="1.10"/><circle cx="654.6" cy="383.1" r="0.75"/><circle cx="648.0" cy="394.0" r="1.10"/><circle cx="646.5" cy="400.9" r="0.75"/><circle cx="637.1" cy="411.1" r="1.10"/><circle cx="633.3" cy="417.4" r="0.75"/><circle cx="625.9" cy="427.1" r="1.10"/><circle cx="617.2" cy="432.9" r="0.75"/><circle cx="611.8" cy="440.7" r="1.10"/><circle cx="600.5" cy="448.1" r="0.75"/><circle cx="594.2" cy="451.8" r="1.10"/><circle cx="582.5" cy="461.3" r="0.75"/><circle cx="574.5" cy="463.0" r="1.10"/><circle cx="562.8" cy="469.9" r="0.75"/><circle cx="552.4" cy="474.4" r="1.10"/><circle cx="541.9" cy="476.0" r="0.75"/><circle cx="527.9" cy="482.2" r="1.10"/><circle cx="519.5" cy="482.5" r="0.75"/><circle cx="502.7" cy="485.1" r="1.10"/><circle cx="493.9" cy="487.8" r="0.75"/><circle cx="477.9" cy="486.4" r="1.10"/><circle cx="462.8" cy="487.1" r="1.10"/><circle cx="452.7" cy="488.5" r="0.75"/><circle cx="435.6" cy="485.1" r="1.10"/><circle cx="426.5" cy="486.0" r="0.75"/><circle cx="408.4" cy="483.4" r="1.10"/><circle cx="399.2" cy="480.4" r="0.75"/><circle cx="383.5" cy="479.5" r="1.10"/><circle cx="371.7" cy="474.6" r="0.75"/><circle cx="360.6" cy="471.8" r="1.10"/><circle cx="345.3" cy="467.9" r="0.75"/><circle cx="338.2" cy="462.6" r="1.10"/><circle cx="322.4" cy="457.6" r="0.75"/><circle cx="315.2" cy="453.0" r="1.10"/><circle cx="303.4" cy="444.8" r="0.75"/><circle cx="293.2" cy="440.3" r="1.10"/><circle cx="286.2" cy="432.1" r="0.75"/><circle cx="275.2" cy="423.4" r="1.10"/><circle cx="269.4" cy="418.3" r="0.75"/><circle cx="261.4" cy="405.1" r="1.10"/><circle cx="255.2" cy="400.1" r="0.75"/><circle cx="249.3" cy="387.4" r="1.10"/><circle cx="245.4" cy="377.6" r="0.75"/><circle cx="240.0" cy="368.2" r="1.10"/><circle cx="238.5" cy="353.4" r="0.75"/><circle cx="235.7" cy="345.4" r="1.10"/><circle cx="233.9" cy="328.9" r="0.75"/></g>
+    <!-- Inner shell bevel shadow next to outer membrane -->
+    <path d="M239 322C239 211 350 161 470 161C586.4 161 663 236.3 663 322C663 407.7 586.4 483 470 483C350 483 239 433 239 322Z" fill="none" stroke="#5c2a0e" stroke-width="2.2" stroke-opacity="0.42"/>
+  </g>
+  <path d="M230 322C230 202 350 152 470 152C590.0 152 672 230.0 672 322C672 414.0 590.0 492 470 492C350 492 230 442 230 322Z" fill="none" stroke="url(#animal-hen-egg-shell-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+</g>
+<g id="part-outer-membrane" class="part" data-label="Outer shell membrane" data-info="Lies against the shell and helps keep out bacteria.">
+  <path d="M239 322C239 211 350 161 470 161C586.4 161 663 236.3 663 322C663 407.7 586.4 483 470 483C350 483 239 433 239 322Z" fill="url(#animal-hen-egg-outer-mem-grad)"/>
+  <path d="M241.2 320.2L242.1 309.0M242.4 302.5L244.6 292.1M245.5 286.0L248.8 276.2M250.5 270.6L254.9 261.5M257.2 256.2L262.6 247.9M265.4 243.0L271.8 235.3M275.2 230.8L282.5 223.8M286.4 219.6L294.5 213.4M298.9 209.5L307.7 203.9M312.6 200.5L322.0 195.6M327.3 192.4L337.4 188.2M343.1 185.4L353.7 181.8M359.7 179.4L370.7 176.4M377.0 174.3L388.5 172.0M395.1 170.2L406.8 168.5M413.6 167.1L425.6 166.0M432.7 164.9L444.9 164.3M452.1 163.6L464.4 163.6M471.6 163.2L483.4 163.9M490.3 164.0L501.6 165.5M508.3 166.0L519.0 168.3M525.4 169.3L535.6 172.4M541.8 173.8L551.4 177.5M557.2 179.4L566.2 183.8M571.7 186.1L580.1 191.0M585.3 193.7L593.1 199.2M597.9 202.2L605.0 208.3M609.5 211.6L615.9 218.1M620.0 221.8L625.6 228.7M629.3 232.7L634.3 240.0M637.6 244.2L641.8 251.9M644.6 256.3L648.1 264.4M650.5 269.0L653.1 277.3M655.0 282.1L656.8 290.6M658.3 295.6L659.3 304.3M660.2 309.4L660.3 318.2M660.8 323.4L660.0 332.2M660.0 337.4L658.3 346.1M657.8 351.2L655.3 359.6M654.2 364.6L650.9 372.7M649.4 377.6L645.3 385.4M643.3 390.1L638.5 397.6M636.0 402.1L630.5 409.2M627.5 413.6L621.3 420.2M617.9 424.3L611.0 430.5M607.2 434.3L599.6 440.0M595.5 443.6L587.2 448.7M582.7 451.9L573.8 456.4M568.9 459.4L559.5 463.2M554.2 465.8L544.2 469.0M538.6 471.2L528.1 473.6M522.1 475.4L511.1 477.1M504.8 478.5L493.3 479.4M486.7 480.3L474.8 480.4M467.8 480.8L455.4 480.2M448.1 480.2L436.0 479.0M428.8 478.8L416.9 477.0M409.9 476.4L398.3 474.0M391.4 473.0L380.2 470.1M373.5 468.8L362.8 465.2M356.3 463.5L346.1 459.4M339.8 457.3L330.2 452.5M324.3 450.1L315.3 444.7M309.8 441.8L301.5 435.9M296.3 432.5L288.8 426.0M284.1 422.2L277.4 415.0M273.2 410.9L267.4 403.0M263.7 398.5L258.8 390.0M255.7 385.0L251.9 375.8M249.4 370.4L246.6 360.6M244.8 354.8L243.2 344.3M242.0 338.0L241.7 326.9" fill="none" stroke="#831843" stroke-width="0.85" stroke-opacity="0.52" stroke-linecap="round"/>
+  <path d="M239 322C239 211 350 161 470 161C586.4 161 663 236.3 663 322C663 407.7 586.4 483 470 483C350 483 239 433 239 322Z" fill="none" stroke="#fbcfe8" stroke-width="0.85" stroke-opacity="0.55"/>
+</g>
+<g id="part-air-cell" class="part" data-label="Air space" data-info="Forms at the blunt end as the egg cools. The chick takes its first breaths here.">
+  <path d="M244 322C244 216 350 166 470 166C584.4 166 658 239.8 658 322C658 404.2 584.4 478 470 478C350 478 244 428 244 322Z" fill="url(#animal-hen-egg-air-grad)"/>
+  <g clip-path="url(#animal-hen-egg-air-clip)">
+    <!-- Concave inner chamber depth shadow cast along left septum wall -->
+    <path d="M622 232Q596 322 622 412L634 410Q610 322 634 234Z" fill="#06040d" fill-opacity="0.72" filter="url(#animal-hen-egg-soft-blur)"/>
+    <!-- Subtle inner dome sheen on right curved wall of air cell -->
+    <path d="M636 244C654 274 657 322 652 362C648 380 642 392 634 404" fill="none" stroke="#8b7cb8" stroke-width="2.0" stroke-opacity="0.34" filter="url(#animal-hen-egg-micro-blur)"/>
+    <ellipse cx="639" cy="322" rx="14" ry="52" fill="#4c3f73" fill-opacity="0.22" filter="url(#animal-hen-egg-soft-blur)"/>
+  </g>
+</g>
+<g id="part-inner-membrane" class="part" data-label="Inner shell membrane" data-info="Encloses the egg white and separates from the outer membrane at the air space.">
+  <path d="M247 322C247 220 356 169 470 169C536 169 590 192 622 232Q594 322 622 412C590 452 536 475 470 475C356 475 247 424 247 322Z" fill="url(#animal-hen-egg-inner-mem-grad)" stroke="#6b21a8" stroke-width="1.0" stroke-linejoin="round"/>
+  <!-- Crisp luminous rim along the air-cell septum curve -->
+  <path d="M621 233Q593.5 322 621 411" fill="none" stroke="#f5d0fe" stroke-width="1.5" stroke-opacity="0.82" stroke-linecap="round"/>
+  <path d="M248.5 322C248.5 222 356 171 470 171C534 171 587 193 619 232" fill="none" stroke="#f3e8ff" stroke-width="0.95" stroke-opacity="0.62" stroke-linecap="round"/>
+</g>
+<g id="part-thin-albumen" class="part" data-label="Thin albumen" data-info="Watery egg white that supplies water and protein.">
+  <path d="M252 322C252 224 360 174 470 174C534 174 586 196 616 234Q589 322 616 410C586 448 534 470 470 470C360 470 252 420 252 322Z" fill="url(#animal-hen-egg-thin-alb-grad)"/>
+  <g clip-path="url(#animal-hen-egg-thin-clip)">
+    <!-- Subtle watery fluid meniscus & internal caustic ribbons -->
+    <path d="M266 306C282 232 368 188 474 186C522 185 564 198 594 224C562 206 518 197 468 199C372 202 296 244 278 312Z" fill="#93c5fd" fill-opacity="0.16" filter="url(#animal-hen-egg-soft-blur)"/>
+    <path d="M286 382C334 432 412 456 492 452C542 450 582 434 606 408" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-opacity="0.14" filter="url(#animal-hen-egg-micro-blur)"/>
+    <!-- Inner perimeter ambient occlusion shadow -->
+    <path d="M252 322C252 224 360 174 470 174C534 174 586 196 616 234Q589 322 616 410C586 448 534 470 470 470C360 470 252 420 252 322Z" fill="none" stroke="#0c1929" stroke-width="8" stroke-opacity="0.38" filter="url(#animal-hen-egg-soft-blur)"/>
+    <!-- Soft shadow cast by thick albumen mass toward bottom-right -->
+    <ellipse cx="442" cy="330" rx="146" ry="112" fill="#091524" fill-opacity="0.36" filter="url(#animal-hen-egg-soft-blur)"/>
+  </g>
+</g>
+<g id="part-thick-albumen" class="part" data-label="Thick albumen" data-info="Firmer egg white that cushions the yolk.">
+  <ellipse cx="434" cy="322" rx="146" ry="112" fill="url(#animal-hen-egg-thick-alb-grad)" stroke="url(#animal-hen-egg-thick-alb-stroke)" stroke-width="1.35"/>
+  <g clip-path="url(#animal-hen-egg-thick-clip)">
+    <!-- Gelatinous inner translucent sheen crescent (top-left) -->
+    <path d="M304 300C318 248 378 216 446 218C486 219 518 232 540 252C510 236 472 228 434 230C374 232 328 262 314 306Z" fill="#ecfeff" fill-opacity="0.28" filter="url(#animal-hen-egg-soft-blur)"/>
+    <!-- Subtle inner chalaziferous albumen contour -->
+    <ellipse cx="434" cy="322" rx="116" ry="90" fill="none" stroke="#a5f3fc" stroke-width="1.1" stroke-opacity="0.24"/>
+    <!-- Soft contact shadow cast by suspended yolk onto lower-right albumen -->
+    <ellipse cx="444" cy="332" rx="80" ry="77" fill="#082f49" fill-opacity="0.38" filter="url(#animal-hen-egg-soft-blur)"/>
+    <!-- Subtle lower-right cool rim reflection -->
+    <path d="M352 414C412 434 494 426 548 386" fill="none" stroke="#67e8f9" stroke-width="1.8" stroke-opacity="0.32" filter="url(#animal-hen-egg-micro-blur)"/>
+  </g>
+</g>
+<g id="part-chalaza" class="part" data-label="Chalaza" data-info="Twisted cords that hold the yolk in the centre.">
+
+    <!-- Soft shadow cast into thick albumen -->
+    <path d="M293.0 324.6L294.6 324.9L296.2 325.2L297.8 325.5L299.4 325.7L301.0 325.9L302.6 326.0L304.2 326.0L305.8 325.9L307.4 325.8L309.0 325.6L310.6 325.3L312.2 325.0L313.8 324.7L315.4 324.4L317.0 324.1L318.6 323.8L320.2 323.5L321.8 323.4L323.4 323.2L325.0 323.2L326.6 323.2L328.2 323.4L329.8 323.5L331.4 323.8L333.0 324.1L334.6 324.4L336.2 324.7L337.8 325.0L339.4 325.3L341.0 325.6L342.6 325.8L344.2 325.9L345.8 326.0L347.4 326.0L349.0 325.9L350.6 325.7L352.2 325.5L353.8 325.2L355.4 324.9L357.0 324.6" fill="none" stroke="#082f49" stroke-width="7.0" stroke-opacity="0.34" stroke-linecap="round" filter="url(#animal-hen-egg-micro-blur)"/>
+    <!-- Translucent fibrous core cord -->
+    <path d="M292.0 322.0L293.6 322.3L295.2 322.6L296.8 322.9L298.4 323.1L300.0 323.3L301.6 323.4L303.2 323.4L304.8 323.3L306.4 323.2L308.0 323.0L309.6 322.7L311.2 322.4L312.8 322.1L314.4 321.8L316.0 321.5L317.6 321.2L319.2 320.9L320.8 320.8L322.4 320.6L324.0 320.6L325.6 320.6L327.2 320.8L328.8 320.9L330.4 321.2L332.0 321.5L333.6 321.8L335.2 322.1L336.8 322.4L338.4 322.7L340.0 323.0L341.6 323.2L343.2 323.3L344.8 323.4L346.4 323.4L348.0 323.3L349.6 323.1L351.2 322.9L352.8 322.6L354.4 322.3L356.0 322.0" fill="none" stroke="#94a3b8" stroke-width="6.2" stroke-opacity="0.55" stroke-linecap="round"/>
+    <path d="M292.0 322.0L293.6 322.3L295.2 322.6L296.8 322.9L298.4 323.1L300.0 323.3L301.6 323.4L303.2 323.4L304.8 323.3L306.4 323.2L308.0 323.0L309.6 322.7L311.2 322.4L312.8 322.1L314.4 321.8L316.0 321.5L317.6 321.2L319.2 320.9L320.8 320.8L322.4 320.6L324.0 320.6L325.6 320.6L327.2 320.8L328.8 320.9L330.4 321.2L332.0 321.5L333.6 321.8L335.2 322.1L336.8 322.4L338.4 322.7L340.0 323.0L341.6 323.2L343.2 323.3L344.8 323.4L346.4 323.4L348.0 323.3L349.6 323.1L351.2 322.9L352.8 322.6L354.4 322.3L356.0 322.0" fill="none" stroke="#e2e8f0" stroke-width="3.6" stroke-opacity="0.72" stroke-linecap="round"/>
+    <!-- Overlapping twisted mucin rope coils -->
+    <path d="M292.2 320.2C295.7 319.7 298.3 323.3 301.0 325.4" fill="none" stroke="#64748b" stroke-width="3.2" stroke-opacity="0.62" stroke-linecap="round"/><path d="M292.2 320.2C295.7 319.8 298.3 323.2 301.0 325.4" fill="none" stroke="#f1f5f9" stroke-width="2.2" stroke-opacity="0.94" stroke-linecap="round"/><path d="M292.8 320.3C295.5 320.1 297.4 322.3 298.5 323.5" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M301.3 320.3C304.8 319.7 307.5 323.7 310.1 326.0" fill="none" stroke="#64748b" stroke-width="3.5" stroke-opacity="0.62" stroke-linecap="round"/><path d="M301.3 320.3C304.8 319.9 307.5 323.6 310.1 326.0" fill="none" stroke="#f1f5f9" stroke-width="2.5" stroke-opacity="0.94" stroke-linecap="round"/><path d="M302.0 320.4C304.6 320.2 306.6 322.6 307.7 323.9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M310.5 318.6C314.0 317.9 316.6 322.3 319.2 324.9" fill="none" stroke="#64748b" stroke-width="3.8" stroke-opacity="0.62" stroke-linecap="round"/><path d="M310.5 318.6C314.0 318.1 316.6 322.2 319.2 324.9" fill="none" stroke="#f1f5f9" stroke-width="2.7" stroke-opacity="0.94" stroke-linecap="round"/><path d="M311.1 318.7C313.8 318.4 315.7 321.1 316.8 322.5" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M319.6 317.3C323.1 316.6 325.8 321.4 328.4 324.1" fill="none" stroke="#64748b" stroke-width="4.1" stroke-opacity="0.62" stroke-linecap="round"/><path d="M319.6 317.3C323.1 316.8 325.8 321.2 328.4 324.1" fill="none" stroke="#f1f5f9" stroke-width="3.0" stroke-opacity="0.94" stroke-linecap="round"/><path d="M320.3 317.5C322.9 317.1 324.9 320.0 326.0 321.6" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M328.8 318.0C332.3 317.3 334.9 322.4 337.5 325.4" fill="none" stroke="#64748b" stroke-width="4.5" stroke-opacity="0.62" stroke-linecap="round"/><path d="M328.8 318.0C332.3 317.5 334.9 322.3 337.5 325.4" fill="none" stroke="#f1f5f9" stroke-width="3.2" stroke-opacity="0.94" stroke-linecap="round"/><path d="M329.4 318.2C332.0 317.8 334.0 321.0 335.1 322.6" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M337.9 319.2C341.4 318.4 344.0 324.0 346.7 327.1" fill="none" stroke="#64748b" stroke-width="4.8" stroke-opacity="0.62" stroke-linecap="round"/><path d="M337.9 319.2C341.4 318.6 344.0 323.8 346.7 327.1" fill="none" stroke="#f1f5f9" stroke-width="3.4" stroke-opacity="0.94" stroke-linecap="round"/><path d="M338.6 319.4C341.2 319.0 343.2 322.4 344.3 324.2" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M347.0 318.6C350.6 317.7 353.2 323.7 355.8 327.0" fill="none" stroke="#64748b" stroke-width="5.1" stroke-opacity="0.62" stroke-linecap="round"/><path d="M347.0 318.6C350.6 317.9 353.2 323.4 355.8 327.0" fill="none" stroke="#f1f5f9" stroke-width="3.7" stroke-opacity="0.94" stroke-linecap="round"/><path d="M347.7 318.8C350.3 318.4 352.3 322.0 353.4 323.9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/>
+    <!-- Frayed anchoring filaments -->
+    <path d="M346 319Q352 315 356 311M346 325Q352 329 356 333M292 321Q296 318.5 301 320.5M292 323.5Q297 325.5 302 323.5" fill="none" stroke="#f1f5f9" stroke-width="1.25" stroke-opacity="0.75" stroke-linecap="round"/>
+
+
+    <!-- Soft shadow cast into thick albumen -->
+    <path d="M513.0 324.6L514.6 324.9L516.2 325.2L517.8 325.5L519.4 325.7L521.0 325.9L522.6 326.0L524.2 326.0L525.8 325.9L527.4 325.8L529.0 325.6L530.6 325.3L532.2 325.0L533.8 324.7L535.4 324.4L537.0 324.1L538.6 323.8L540.2 323.5L541.8 323.4L543.4 323.2L545.0 323.2L546.6 323.2L548.2 323.4L549.8 323.5L551.4 323.8L553.0 324.1L554.6 324.4L556.2 324.7L557.8 325.0L559.4 325.3L561.0 325.6L562.6 325.8L564.2 325.9L565.8 326.0L567.4 326.0L569.0 325.9L570.6 325.7L572.2 325.5L573.8 325.2L575.4 324.9L577.0 324.6" fill="none" stroke="#082f49" stroke-width="7.0" stroke-opacity="0.34" stroke-linecap="round" filter="url(#animal-hen-egg-micro-blur)"/>
+    <!-- Translucent fibrous core cord -->
+    <path d="M512.0 322.0L513.6 322.3L515.2 322.6L516.8 322.9L518.4 323.1L520.0 323.3L521.6 323.4L523.2 323.4L524.8 323.3L526.4 323.2L528.0 323.0L529.6 322.7L531.2 322.4L532.8 322.1L534.4 321.8L536.0 321.5L537.6 321.2L539.2 320.9L540.8 320.8L542.4 320.6L544.0 320.6L545.6 320.6L547.2 320.8L548.8 320.9L550.4 321.2L552.0 321.5L553.6 321.8L555.2 322.1L556.8 322.4L558.4 322.7L560.0 323.0L561.6 323.2L563.2 323.3L564.8 323.4L566.4 323.4L568.0 323.3L569.6 323.1L571.2 322.9L572.8 322.6L574.4 322.3L576.0 322.0" fill="none" stroke="#94a3b8" stroke-width="6.2" stroke-opacity="0.55" stroke-linecap="round"/>
+    <path d="M512.0 322.0L513.6 322.3L515.2 322.6L516.8 322.9L518.4 323.1L520.0 323.3L521.6 323.4L523.2 323.4L524.8 323.3L526.4 323.2L528.0 323.0L529.6 322.7L531.2 322.4L532.8 322.1L534.4 321.8L536.0 321.5L537.6 321.2L539.2 320.9L540.8 320.8L542.4 320.6L544.0 320.6L545.6 320.6L547.2 320.8L548.8 320.9L550.4 321.2L552.0 321.5L553.6 321.8L555.2 322.1L556.8 322.4L558.4 322.7L560.0 323.0L561.6 323.2L563.2 323.3L564.8 323.4L566.4 323.4L568.0 323.3L569.6 323.1L571.2 322.9L572.8 322.6L574.4 322.3L576.0 322.0" fill="none" stroke="#e2e8f0" stroke-width="3.6" stroke-opacity="0.72" stroke-linecap="round"/>
+    <!-- Overlapping twisted mucin rope coils -->
+    <path d="M521.0 318.6C517.4 317.7 514.8 323.7 512.2 327.0" fill="none" stroke="#64748b" stroke-width="5.1" stroke-opacity="0.62" stroke-linecap="round"/><path d="M521.0 318.6C517.4 317.9 514.8 323.4 512.2 327.0" fill="none" stroke="#f1f5f9" stroke-width="3.7" stroke-opacity="0.94" stroke-linecap="round"/><path d="M520.3 318.8C517.7 318.4 515.7 322.0 514.6 323.9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M530.1 319.2C526.6 318.4 524.0 324.0 521.3 327.1" fill="none" stroke="#64748b" stroke-width="4.8" stroke-opacity="0.62" stroke-linecap="round"/><path d="M530.1 319.2C526.6 318.6 524.0 323.8 521.3 327.1" fill="none" stroke="#f1f5f9" stroke-width="3.4" stroke-opacity="0.94" stroke-linecap="round"/><path d="M529.4 319.4C526.8 319.0 524.8 322.4 523.7 324.2" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M539.2 318.0C535.7 317.3 533.1 322.4 530.5 325.4" fill="none" stroke="#64748b" stroke-width="4.5" stroke-opacity="0.62" stroke-linecap="round"/><path d="M539.2 318.0C535.7 317.5 533.1 322.3 530.5 325.4" fill="none" stroke="#f1f5f9" stroke-width="3.2" stroke-opacity="0.94" stroke-linecap="round"/><path d="M538.6 318.2C536.0 317.8 534.0 321.0 532.9 322.6" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M548.4 317.3C544.9 316.6 542.2 321.4 539.6 324.1" fill="none" stroke="#64748b" stroke-width="4.1" stroke-opacity="0.62" stroke-linecap="round"/><path d="M548.4 317.3C544.9 316.8 542.2 321.2 539.6 324.1" fill="none" stroke="#f1f5f9" stroke-width="3.0" stroke-opacity="0.94" stroke-linecap="round"/><path d="M547.7 317.5C545.1 317.1 543.1 320.0 542.0 321.6" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M557.5 318.6C554.0 317.9 551.4 322.3 548.8 324.9" fill="none" stroke="#64748b" stroke-width="3.8" stroke-opacity="0.62" stroke-linecap="round"/><path d="M557.5 318.6C554.0 318.1 551.4 322.2 548.8 324.9" fill="none" stroke="#f1f5f9" stroke-width="2.7" stroke-opacity="0.94" stroke-linecap="round"/><path d="M556.9 318.7C554.2 318.4 552.3 321.1 551.2 322.5" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M566.7 320.3C563.2 319.7 560.5 323.7 557.9 326.0" fill="none" stroke="#64748b" stroke-width="3.5" stroke-opacity="0.62" stroke-linecap="round"/><path d="M566.7 320.3C563.2 319.9 560.5 323.6 557.9 326.0" fill="none" stroke="#f1f5f9" stroke-width="2.5" stroke-opacity="0.94" stroke-linecap="round"/><path d="M566.0 320.4C563.4 320.2 561.4 322.6 560.3 323.9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/><path d="M575.8 320.2C572.3 319.7 569.7 323.3 567.0 325.4" fill="none" stroke="#64748b" stroke-width="3.2" stroke-opacity="0.62" stroke-linecap="round"/><path d="M575.8 320.2C572.3 319.8 569.7 323.2 567.0 325.4" fill="none" stroke="#f1f5f9" stroke-width="2.2" stroke-opacity="0.94" stroke-linecap="round"/><path d="M575.2 320.3C572.5 320.1 570.6 322.3 569.5 323.5" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.92" stroke-linecap="round"/>
+    <!-- Frayed anchoring filaments -->
+    <path d="M522 319Q516 315 512 311M522 325Q516 329 512 333M576 321Q572 318.5 567 320.5M576 323.5Q571 325.5 566 323.5" fill="none" stroke="#f1f5f9" stroke-width="1.25" stroke-opacity="0.75" stroke-linecap="round"/>
+
+</g>
+<g id="part-vitelline-membrane" class="part" data-label="Vitelline membrane" data-info="The thin membrane around the yolk.">
+  <ellipse cx="434" cy="322" rx="80" ry="78" fill="url(#animal-hen-egg-vitelline-grad)" stroke="#b45309" stroke-width="1.0" stroke-opacity="0.72"/>
+  <path d="M364 286A78 76 0 0 1 482 258" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.88" stroke-linecap="round"/>
+</g>
+<g id="part-yolk" class="part" data-label="Yolk" data-info="Food for the embryo: fats, proteins and vitamins.">
+  <ellipse cx="434" cy="322" rx="76" ry="74" fill="url(#animal-hen-egg-yolk-grad)"/>
+  <g clip-path="url(#animal-hen-egg-yolk-clip)">
+    <!-- Concentric alternating yellow & pale yolk layers (authentic avian yolk histology) -->
+    <ellipse cx="434" cy="324" rx="64" ry="62" fill="none" stroke="#fef08a" stroke-width="3.6" stroke-opacity="0.22"/>
+    <ellipse cx="434" cy="324" rx="58" ry="56" fill="none" stroke="#b45309" stroke-width="1.35" stroke-opacity="0.48"/>
+    <ellipse cx="434" cy="325" rx="48" ry="46" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-opacity="0.24"/>
+    <ellipse cx="434" cy="325" rx="40" ry="38" fill="none" stroke="#b45309" stroke-width="1.3" stroke-opacity="0.5"/>
+    <ellipse cx="434" cy="326" rx="30" ry="28" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-opacity="0.28"/>
+    <ellipse cx="434" cy="326" rx="22" ry="20" fill="none" stroke="#b45309" stroke-width="1.2" stroke-opacity="0.48"/>
+    <!-- Central pale latebra + neck rising to the germinal disc (Nucleus of Pander) -->
+    <path d="M434 256C439 258 441 274 441 292C441 302 452 310 452 325C452 336 444 344 434 344C424 344 416 336 416 325C416 310 427 302 427 292C427 274 429 258 434 256Z" fill="url(#animal-hen-egg-latebra-grad)"/>
+    <!-- Glossy top-left 3D sphere specular highlight -->
+    <ellipse cx="396" cy="284" rx="24" ry="13" transform="rotate(-32 396 284)" fill="#ffffff" fill-opacity="0.34" filter="url(#animal-hen-egg-soft-blur)"/>
+    <ellipse cx="392" cy="280" rx="11" ry="5.2" transform="rotate(-32 392 280)" fill="#ffffff" fill-opacity="0.48" filter="url(#animal-hen-egg-micro-blur)"/>
+    <!-- Warm amber bounce rim on lower-right -->
+    <path d="M404 388A72 70 0 0 0 502 346" fill="none" stroke="#fde68a" stroke-width="2.4" stroke-opacity="0.36" filter="url(#animal-hen-egg-micro-blur)"/>
+    <!-- Subtle contact shadow under germinal disc -->
+    <ellipse cx="434" cy="259" rx="18" ry="5.5" fill="#9a3412" fill-opacity="0.38" filter="url(#animal-hen-egg-micro-blur)"/>
+  </g>
+</g>
+<g id="part-germinal-disc" class="part" data-label="Germinal disc" data-info="The spot on the yolk that becomes the chick if the egg is fertilised.">
+  <ellipse cx="434" cy="254" rx="17" ry="6" fill="url(#animal-hen-egg-disc-grad)" stroke="#b45309" stroke-width="0.95" stroke-opacity="0.72"/>
+  <!-- Subtle blastoderm cellular granulation -->
+  <ellipse cx="434" cy="253.8" rx="11.5" ry="3.4" fill="#ffffff" fill-opacity="0.58"/>
+  <circle cx="429" cy="253.5" r="1.2" fill="#e2c290" fill-opacity="0.55"/>
+  <circle cx="434" cy="252.8" r="1.4" fill="#d97706" fill-opacity="0.38"/>
+  <circle cx="439" cy="254.2" r="1.1" fill="#e2c290" fill-opacity="0.55"/>
+  <path d="M422 252.2Q434 249.2 446 252.2" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-opacity="0.9" stroke-linecap="round"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="222" x2="270" y2="222" stroke="#cbbfd8" stroke-width="1"/><circle cx="270" cy="222" r="2.2" fill="#fff"/><text x="204" y="227" text-anchor="end">Shell</text><line x1="210" y1="253" x2="430" y2="253" stroke="#cbbfd8" stroke-width="1"/><circle cx="430" cy="253" r="2.2" fill="#fff"/><text x="204" y="258" text-anchor="end">Germinal disc</text><line x1="210" y1="320" x2="320" y2="320" stroke="#cbbfd8" stroke-width="1"/><circle cx="320" cy="320" r="2.2" fill="#fff"/><text x="204" y="325" text-anchor="end">Chalaza</text><line x1="210" y1="372" x2="330" y2="372" stroke="#cbbfd8" stroke-width="1"/><circle cx="330" cy="372" r="2.2" fill="#fff"/><text x="204" y="377" text-anchor="end">Thick albumen</text><line x1="210" y1="432" x2="294" y2="432" stroke="#cbbfd8" stroke-width="1"/><circle cx="294" cy="432" r="2.2" fill="#fff"/><text x="204" y="437" text-anchor="end">Outer shell membrane</text><line x1="690" y1="266" x2="490" y2="266" stroke="#cbbfd8" stroke-width="1"/><circle cx="490" cy="266" r="2.2" fill="#fff"/><text x="696" y="271" text-anchor="start">Vitelline membrane</text><line x1="690" y1="293" x2="609" y2="290" stroke="#cbbfd8" stroke-width="1"/><circle cx="609" cy="290" r="2.2" fill="#fff"/><text x="696" y="298" text-anchor="start">Inner shell membrane</text><line x1="690" y1="320" x2="644" y2="318" stroke="#cbbfd8" stroke-width="1"/><circle cx="644" cy="318" r="2.2" fill="#fff"/><text x="696" y="325" text-anchor="start">Air space</text><line x1="690" y1="350" x2="470" y2="350" stroke="#cbbfd8" stroke-width="1"/><circle cx="470" cy="350" r="2.2" fill="#fff"/><text x="696" y="355" text-anchor="start">Yolk</text><line x1="690" y1="420" x2="560" y2="420" stroke="#cbbfd8" stroke-width="1"/><circle cx="560" cy="420" r="2.2" fill="#fff"/><text x="696" y="425" text-anchor="start">Thin albumen</text></g>
+</svg>

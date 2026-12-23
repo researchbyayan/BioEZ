@@ -21,7 +21,7 @@ try{
  await page.evaluate(config=>window.bioez.request('saveConfig',config),{provider:'compatible',model:'mechanism-fixture',endpoint:`http://127.0.0.1:${server.address().port}/v1`,auth_mode:'none'});await page.reload();
  await mkdir(path.join(root,'tmp/mechanism-fixes/screenshots'),{recursive:true});
  for(const item of cases){
-  current=item;await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  current=item;await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await page.getByLabel('Answer style').selectOption(item.name==='sn2'?'mechanism':'balanced');
   await page.getByRole('textbox',{name:'Biology question'}).fill(item.question);await page.getByRole('button',{name:'Send question',exact:true}).click();
   await expect(page.locator('.answer-flow img').first()).toBeVisible({timeout:60000});

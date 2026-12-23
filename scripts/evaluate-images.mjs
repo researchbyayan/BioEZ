@@ -17,7 +17,7 @@ page.on('pageerror',e=>failures.push(e.message));page.on('crash',()=>failures.pu
 const fixture=name=>path.join(root,'evaluation','fixtures',name);
 async function reset(){
   while(await page.locator('.attachment button').count())await page.locator('.attachment button').first().click();
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill('');
 }
 async function drop(files,method='drop'){
@@ -41,7 +41,7 @@ try{
   await page.reload();await expect(page.getByRole('textbox',{name:'Biology question'})).toBeVisible();
   await test('I01','Native PNG picker retains attachment and explains text-only capability',async()=>{
     await instance.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture('ethanol.png'));
-    await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add image/}).click();
+    await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();
     await expect(page.getByLabel('Attached images')).toBeVisible();
     await expect(page.getByText('This model is text-only.')).toBeVisible();
     await page.getByRole('button',{name:'Send question'}).click();
@@ -57,7 +57,7 @@ try{
   await test('I08','Corrupt PNG is rejected without a renderer failure',async()=>{await drop(['corrupt.png']);await expect(page.getByRole('alert')).toContainText('not a readable');});
   await test('I09','140 megapixel PNG rejected before native decode',async()=>{
     await instance.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture('oversized-pixels.png'));
-    await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add image/}).click();await expect(page.getByRole('alert')).toContainText('24 megapixels');
+    await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();await expect(page.getByRole('alert')).toContainText('24 megapixels');
   });
   await test('I10','140 megapixel PNG rejected before clipboard decode',async()=>{await drop(['oversized-pixels.png'],'paste');await expect(page.getByRole('alert')).toContainText('24 megapixels');});
   await test('I11','Files above 15 MB are rejected',async()=>{

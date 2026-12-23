@@ -19,7 +19,7 @@ try{
  await expect(page.getByRole('textbox',{name:'Biology question'})).toBeVisible({timeout:60000});
  await mkdir(path.join(root,'tmp/biology-fixes/screenshots'),{recursive:true});
  for(const title of ['Butan-1-ol structure','Benzene resonance']){
-  await page.getByRole('button',{name:'New conversation',exact:true}).click();
+  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill(title);
   await page.getByRole('button',{name:'Send question',exact:true}).click();
   await expect(page.locator('.message.assistant .answer-flow img').first()).toBeVisible({timeout:45000});

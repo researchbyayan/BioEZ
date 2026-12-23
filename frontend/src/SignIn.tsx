@@ -20,7 +20,7 @@ function PublikLogo(){
   </svg>;
 }
 
-export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initialError=''}:{googleReady:boolean;onDone:(config?:ConfigState)=>void;onClose?:()=>void;onSignOut?:()=>Promise<void>|void;onOpenLegal?:(kind:'terms'|'privacy')=>void;initialError?:string}){
+export function SignIn({googleReady,onDone,onClose,onOpenLegal,initialError=''}:{googleReady:boolean;onDone:(config?:ConfigState)=>void;onClose?:()=>void;onOpenLegal?:(kind:'terms'|'privacy')=>void;initialError?:string}){
   const [busy,setBusy]=useState<'login'|'signup'|'reset'|'verify'|'google'|'publik'|null>(null);
   const [mode,setMode]=useState<'login'|'signup'>('login');
   const [email,setEmail]=useState('');
@@ -106,26 +106,27 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
     void submitEmail(mode);
   }
 
-  return <Dialog title="Sign in to BioEZ" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog sign-in-dialog">
+  return <Dialog title="Sign In to BioEZ" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog sign-in-dialog">
     <p className="level-intro">{mode==='login'?'Sign in or create an account to get started.':'Create your free BioEZ account.'}</p>
     <form className="sign-in-email-form" onSubmit={onSubmit} noValidate>
       <input className="sign-in-pill-input" type="email" name="email" aria-label="Email address" autoComplete="email" placeholder="Email address" value={email} onChange={e=>setEmail(e.target.value)} disabled={!!busy} required/>
       <input className="sign-in-pill-input" type="password" name="password" aria-label="Password" autoComplete={mode==='login'?'current-password':'new-password'} placeholder="Password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!!busy} required/>
       <button type="submit" className="sign-in-pill-primary" disabled={!!busy}>
-        {busy==='login'?'Logging in…':busy==='signup'?'Creating account…':mode==='login'?'Log in':'Sign up'}
+        {busy==='login'?'Signing in…':busy==='signup'?'Creating account…':mode==='login'?'Sign In':'Sign Up'}
       </button>
     </form>
     <p className="sign-in-switch">
       {mode==='login'
-        ?<>Don’t have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('signup');setMessage('');setErrorCode('');}}>Sign up</button> · <button type="button" disabled={!!busy} onClick={()=>void handleReset()}>{busy==='reset'?'Sending…':'Forgot or set password?'}</button></>
-        :<>Already have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('login');setMessage('');setErrorCode('');}}>Log in</button></>}
+        ?<>Don’t have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('signup');setMessage('');setErrorCode('');}}>Sign Up</button></>
+        :<>Already have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('login');setMessage('');setErrorCode('');}}>Sign In</button></>}
     </p>
-    {(errorCode==='EMAIL_NOT_VERIFIED'||errorCode==='VERIFY_EMAIL')&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void handleResendVerify()}>{busy==='verify'?'Sending…':'Resend confirmation email'}</button></p>}
+    {mode==='login'&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void handleReset()}>{busy==='reset'?'Sending…':'Forgot or Set Password'}</button></p>}
+    {(errorCode==='EMAIL_NOT_VERIFIED'||errorCode==='VERIFY_EMAIL')&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void handleResendVerify()}>{busy==='verify'?'Sending…':'Resend Confirmation Email'}</button></p>}
     <div className="sign-in-divider" aria-hidden="true"><span>OR</span></div>
     <div className="level-options sign-in-options">
       <button type="button" className="level-option" disabled={!!busy} aria-describedby="publik-blurb" onClick={()=>void choose('publik')}>
         <i aria-hidden="true"><PublikLogo/></i>
-        <span className="level-name">{busy==='publik'?'Signing in…':'Sign in with Publik'}</span>
+        <span className="level-name">{busy==='publik'?'Signing in…':'Sign In with Publik'}</span>
         <span className="level-blurb" id="publik-blurb">Use Publik’s AI. No API key needed.</span>
       </button>
       <button type="button" className="level-option" disabled={!!busy} aria-describedby="google-blurb" onClick={()=>void choose('google')}>
@@ -136,7 +137,6 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
     </div>
     <p className="level-note sign-in-status" role="status" aria-live="polite">{message||initialError}</p>
     {onOpenLegal&&<p className="sign-in-legal">By continuing you agree to the <button type="button" onClick={()=>onOpenLegal('terms')}>Terms</button> and <button type="button" onClick={()=>onOpenLegal('privacy')}>Privacy Policy</button>.</p>}
-    {onSignOut&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void onSignOut()}>Sign out of current account</button></p>}
     <footer className="sign-in-family"><a href="https://labezhq.github.io/" target="_blank" rel="noopener noreferrer" aria-label="Part of LabEZ" onClick={event=>{if(window.bioez.openReference){event.preventDefault();void window.bioez.openReference('https://labezhq.github.io/');}}}><span>Part of</span><span className="labez-wordmark" role="img" aria-label="LabEZ"><img src={import.meta.env.BASE_URL+'brand/labez-lab.png'} width="1197" height="552" alt=""/><img src={import.meta.env.BASE_URL+'brand/labez-ez.png'} width="793" height="552" alt=""/></span></a></footer>
   </Dialog>;
 }

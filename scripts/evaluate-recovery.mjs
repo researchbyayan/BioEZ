@@ -30,7 +30,7 @@ async function snapshot(id){
   await writeFile(path.join(output,id+'.png'),Buffer.from(data,'base64'));
  }else await page.screenshot({path:path.join(output,id+'.png')});
 }
-async function send(text){await page.getByRole('button',{name:'New conversation',exact:true}).click();await page.getByRole('textbox',{name:'Biology question'}).fill(text);await page.getByRole('button',{name:'Send question',exact:true}).click();}
+async function send(text){await page.getByRole('button',{name:'New Conversation',exact:true}).click();await page.getByRole('textbox',{name:'Biology question'}).fill(text);await page.getByRole('button',{name:'Send question',exact:true}).click();}
 async function test(id,title,fn){try{await fn();if(id!=='R07')await expect(page.getByRole('textbox',{name:'Biology question'})).toBeEditable();results.push({id,title,status:'passed'});}catch(e){results.push({id,title,status:'failed',error:String(e)});}await snapshot(id);await writeFile(path.join(output,'results.json'),JSON.stringify({kind:'native-controlled-failure-tests',results,requests},null,2));console.log(id,results.at(-1).status,title);}
 try{
  await page.evaluate(async endpoint=>{await window.bioez.request('saveConfig',{provider:'compatible',model:'recovery',endpoint,auth_mode:'none'});},`http://127.0.0.1:${server.address().port}/v1`);
@@ -66,7 +66,7 @@ c.commit()` ,profile,cid],{encoding:'utf8'});
   await page.getByRole('button',{name:'Stop generation'}).waitFor({state:'hidden'});
   const saved=await page.evaluate(async()=>{const chats=await window.bioez.request('listConversations');return window.bioez.request('getConversation',chats[0].id);});
   if(saved.messages.at(-1).response_style!=='concise')throw new Error('Selected mode was not saved.');
-  await page.reload();await page.getByRole('button',{name:'healthy mode persistence',exact:true}).click();await expect(page.locator('.answer-mode')).toHaveText('Quick answer');
+  await page.reload();await page.getByRole('button',{name:'healthy mode persistence',exact:true}).click();await expect(page.locator('.answer-mode')).toHaveText('Quick Answer');
  });
  await test('R08','Repeated structure explorer open/close releases its viewer and keeps local biology usable',async()=>{
   for(let i=0;i<4;i++){
@@ -86,7 +86,7 @@ c.commit()` ,profile,cid],{encoding:'utf8'});
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer());
   // Playwright marks the old renderer target as crashed. Query the recovered native
   // webContents rather than reusing that stale automation target.
-  await expect.poll(async()=>{try{return await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.querySelector(".answer-mode")?.textContent'));}catch{return null;}},{timeout:30000}).toBe('Quick answer');
+  await expect.poll(async()=>{try{return await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.querySelector(".answer-mode")?.textContent'));}catch{return null;}},{timeout:30000}).toBe('Quick Answer');
   const usable=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('!!document.querySelector("textarea:not([disabled])") && Array.from(document.querySelectorAll(".message.assistant img")).some(img => img.complete && img.naturalWidth > 0)'));
   if(!usable)throw new Error('The recovered renderer did not restore the answer and composer.');
  });

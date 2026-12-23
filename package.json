@@ -24,7 +24,7 @@
     "package:dir": "npm run setup:runtime && npm run build && npm run bundle:backend && npm run stage:app && node scripts/builder.mjs --dir --publish never",
     "smoke:study": "node scripts/smoke-study.mjs",
     "smoke:backend": "node scripts/smoke-backend.mjs",
-    "icons": "node scripts/generate-icons.mjs",
+    "icons": "node scripts/build-logo.mjs && node scripts/generate-icons.mjs",
     "setup:runtime": "node scripts/setup-runtime.mjs",
     "stage:app": "node scripts/stage-app.mjs",
     "release:preflight": "node scripts/release-gate.mjs --preflight",

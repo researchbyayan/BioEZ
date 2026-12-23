@@ -1,9 +1,19 @@
-/** Supplied white-ring BioEZ mark for dark interface surfaces. */
+import {useId} from 'react';
+import {LOGO} from './logoPaths';
+
+const BOX={x:-40,y:-40,width:520,height:520};
+
+/** The BioEZ mark for dark surfaces: a white double helix behind the bolt, with a clear gap between them. */
 export function Logo({mini=false}:{mini?:boolean}){
-  const gradientId=mini?'bioez-mini-gradient':'bioez-hero-gradient';
+  // Each copy needs its own ids: a gradient or mask shared with a hidden copy would not be drawn.
+  const id='logo'+useId().replace(/\W/g,'');
   return <svg viewBox="0 0 430 430" fill="none" aria-hidden="true" className={'logo-symbol '+(mini?'logo-symbol--mini':'logo-symbol--hero')}>
-    <defs><linearGradient id={gradientId} x1="165.217" y1="26" x2="365.028" y2="331.953" gradientUnits="userSpaceOnUse"><stop stopColor="#D094FF"/><stop offset=".48" stopColor="#B765F5"/><stop offset="1" stopColor="#7913A7"/></linearGradient></defs>
-    <path d="M103.956 53.53H209.6L188.9 103.47H128.93L70.44 199.701L124.99 293.93H181.3L161.6 345.873H100.023L13.5 199.701L103.956 53.53Z" fill="#fff"/>
-    <path d="M251.085 26H403.811L306.8 172.171H386.769L173.083 397L235.353 232.475H165.217L251.085 26Z" fill={`url(#${gradientId})`}/>
+    <defs>
+      <linearGradient id={id+'bolt'} x1="183.217" y1="26" x2="383.028" y2="331.953" gradientUnits="userSpaceOnUse"><stop stopColor="#D094FF"/><stop offset=".48" stopColor="#B765F5"/><stop offset="1" stopColor="#7913A7"/></linearGradient>
+      <mask id={id+'gap'} maskUnits="userSpaceOnUse" {...BOX}><rect {...BOX} fill="#fff"/><path d={LOGO.bolt} fill="#000" stroke="#000" strokeWidth={LOGO.gap*2} strokeMiterlimit="9"/><path d={LOGO.beyond} fill="#000"/></mask>
+      <mask id={id+'under'} maskUnits="userSpaceOnUse" {...BOX}><rect {...BOX} fill="#fff"/><path d={LOGO.crossing} stroke="#000" strokeWidth={LOGO.width+15}/></mask>
+    </defs>
+    <g mask={`url(#${id}gap)`} stroke="#fff"><path d={LOGO.rungs} strokeWidth={LOGO.rung}/><path d={LOGO.back} strokeWidth={LOGO.width} mask={`url(#${id}under)`}/><path d={LOGO.front} strokeWidth={LOGO.width}/></g>
+    <path d={LOGO.bolt} fill={`url(#${id}bolt)`}/>
   </svg>;
 }

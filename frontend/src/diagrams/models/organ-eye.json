@@ -54,12 +54,12 @@
   },
   {
    "id": "optic-choroid",
-   "label": "Optic choroid",
+   "label": "Choroid",
    "info": ""
   },
   {
    "id": "schlemms-canal",
-   "label": "Schlemms canal",
+   "label": "Schlemm’s canal",
    "info": ""
   },
   {
@@ -94,7 +94,7 @@
   },
   {
    "id": "corneo-scleral-junction",
-   "label": "Corneo scleral junction",
+   "label": "Corneoscleral junction",
    "info": ""
   },
   {

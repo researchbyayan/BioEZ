@@ -108,23 +108,6 @@ class Store:
             if len(results)>=50:
                 break
         return results
-    def diagrams(self):
-        results=[]
-        # Read assistant diagrams directly; image attachments in user turns can
-        # be large and are never needed to populate this panel.
-        rows=self.db.execute('SELECT m.id,m.conversation_id,c.title,m.content FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE m.role=? ORDER BY m.rowid DESC',('assistant',))
-        for mid,cid,title,raw in rows:
-            content=json.loads(raw)
-            if not isinstance(content,list):
-                continue
-            for block in content:
-                drawn = block.get('type') in {'molecule','reaction','mechanism','resonance'} and (block.get('svg') or any(step.get('svg') for step in block.get('steps',[])+block.get('contributors',[])))
-                # Proteins with a PDB structure and built-in diagrams are explorable too, so they belong here as well.
-                if drawn or (block.get('type') == 'protein' and block.get('pdb')) or block.get('type') == 'diagram':
-                    results.append({'id':mid+':'+str(block.get('id','')),'conversation_id':cid,'title':title,'block':block})
-                if len(results)>=120:
-                    return results
-        return results
     def rewind_to(self, cid, message_id):
         """Remove a question and everything after it, so Retry and Edit continue the same chat."""
         history=self.messages(cid)

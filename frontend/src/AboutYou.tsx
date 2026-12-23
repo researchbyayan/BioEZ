@@ -121,7 +121,7 @@ export function AboutYou({initialName='',initialLevel='undergraduate',initialPro
     }
   }
 
-  return <Dialog title="About you" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog about-you-dialog">
+  return <Dialog title="About You" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog about-you-dialog">
     <p className="level-intro">A few quick details so BioEZ can tailor answers to your study level.</p>
     <form className="about-you-form" onSubmit={event=>void submit(event)} noValidate>
       <label className="about-you-field">

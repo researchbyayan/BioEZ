@@ -1,4 +1,4 @@
-// publik.cjs — Sign in with Publik, usage counting, and publik API as one provider option.
+// publik.cjs: Sign in with Publik, usage counting, and publik API as one provider option.
 // CommonJS port of the reference module at https://publikhq.com/sdk/publik.ts.md (Electron main process only;
 // the install key never reaches the renderer). At start-up, before the app's own screens: `await ensureSignedIn(ui)`.
 //   1. loads or provisions this computer's publik key (POST /api/v1/installs);

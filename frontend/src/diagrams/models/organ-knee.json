@@ -39,7 +39,7 @@
   },
   {
    "id": "distal-most-point-of-medial-condyle-of-femur",
-   "label": "Distal most point of medial condyle of femur",
+   "label": "Distalmost point of medial condyle of femur",
    "info": ""
   },
   {
@@ -54,17 +54,17 @@
   },
   {
    "id": "lateral-condyle-of-femur-sup",
-   "label": "Lateral condyle of femur sup",
+   "label": "Lateral condyle of femur (superior)",
    "info": ""
   },
   {
    "id": "lateral-condyle-of-femur-inf",
-   "label": "Lateral condyle of femur inf",
+   "label": "Lateral condyle of femur (inferior)",
    "info": ""
   },
   {
    "id": "lateral-condyle-of-femur-frontal",
-   "label": "Lateral condyle of femur frontal",
+   "label": "Lateral condyle of femur (frontal)",
    "info": ""
   },
   {

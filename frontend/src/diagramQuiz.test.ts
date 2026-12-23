@@ -51,8 +51,8 @@ describe('diagramQuiz catalog & filtering', () => {
     expect(femurSearch.some(d => d.id === 'human-skeleton')).toBe(true);
 
     const grouped = groupDiagramsBySystem(diagrams);
-    expect(grouped[0].group).toBe('Whole body');
-    expect(grouped.some(g => g.group === 'Skeleton and muscles')).toBe(true);
+    expect(grouped[0].group).toBe('Whole Body');
+    expect(grouped.some(g => g.group === 'Bones and Joints')).toBe(true);
   });
 });
 

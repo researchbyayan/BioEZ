@@ -150,9 +150,8 @@ export default function ProgressPage({
     <section className="progress-page" aria-label="Study progress and mastery">
       <header className="progress-header">
         <div className="progress-heading">
-          <span className="eyebrow">Mastery</span>
           <h2>Topic Progress</h2>
-          <p className="progress-subtitle">
+          <p className="progress-subtitle" hidden={!hasAnyHistory}>
             Recent quizzes weigh more. Topics show &ldquo;Just started&rdquo; until you answer at least 3 questions.
           </p>
         </div>
@@ -221,10 +220,9 @@ export default function ProgressPage({
           <div className="progress-empty-icon" aria-hidden="true">
             <i className="fas fa-chart-line" />
           </div>
-          <h3>No study progress yet</h3>
+          <h3>No Study Progress Yet</h3>
           <p>
-            Complete flashcards, quizzes, or click-the-structure diagram challenges to track your mastery by biology
-            topic.
+            Review flashcards or finish a quiz, and BioEZ shows how well you know each topic.
           </p>
           {onPracticeTopic && (
             <div className="progress-empty-actions">
@@ -234,15 +232,7 @@ export default function ProgressPage({
                 onClick={() => onPracticeTopic('', 'quiz')}
               >
                 <i className="fas fa-layer-group" aria-hidden="true" />
-                <span>Start practicing</span>
-              </button>
-              <button
-                type="button"
-                className="progress-ghost-btn"
-                onClick={() => onPracticeTopic('', 'diagram_quiz')}
-              >
-                <i className="fas fa-cubes" aria-hidden="true" />
-                <span>Try a diagram quiz</span>
+                <span>Start Practicing</span>
               </button>
             </div>
           )}
@@ -251,7 +241,7 @@ export default function ProgressPage({
         <>
           <div className="progress-stats" aria-label="Overall mastery summary">
             <div className="progress-stat-card highlight">
-              <span className="progress-stat-label">Overall mastery</span>
+              <span className="progress-stat-label">Overall Mastery</span>
               <span className="progress-stat-value">{formatPercent(filtered.overall.mastery)}</span>
               <span className="progress-stat-meta">{filtered.overall.tier_label}</span>
             </div>
@@ -318,7 +308,7 @@ export default function ProgressPage({
 
           <div className="progress-section">
             <div className="progress-section-head">
-              <h3>Mastery by topic</h3>
+              <h3>Mastery by Topic</h3>
               <span>
                 {sortedTopics.length} {sortedTopics.length === 1 ? 'topic' : 'topics'}
               </span>
@@ -394,7 +384,7 @@ export default function ProgressPage({
                             onClick={() => onPracticeTopic(topic.topic, recommendedSource)}
                           >
                             <i className="fas fa-play" aria-hidden="true" />
-                            <span>Practice topic</span>
+                            <span>Practice Topic</span>
                           </button>
                         )}
                       </div>
@@ -408,7 +398,7 @@ export default function ProgressPage({
           {filtered.recent.length > 0 && (
             <div className="progress-section">
               <div className="progress-section-head">
-                <h3>Recent activity</h3>
+                <h3>Recent Activity</h3>
                 <span>Latest {filtered.recent.length}</span>
               </div>
               <div className="progress-history-list">

@@ -92,7 +92,7 @@ try{
     const started=Date.now(),errorStart=pageErrors.length;
     let result={...test,started:new Date().toISOString(),status:'running'};
     try{
-      await page.getByRole('button',{name:'New conversation',exact:true}).click();
+      await page.getByRole('button',{name:'New Conversation',exact:true}).click();
       await page.getByRole('combobox',{name:'Answer style'}).selectOption(test.mode);
       await page.getByRole('textbox',{name:'Biology question'}).fill(test.prompt);
       if(test.image_files){

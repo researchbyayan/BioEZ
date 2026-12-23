@@ -28,7 +28,7 @@ export interface TutorBarProps {
 
 /**
  * Displays "Step X of Y", current step title, classification pill, wrong-tries indicator,
- * progress bar, and Hint / Show solution / Go back (+ Next step when revealed) buttons.
+ * progress bar, and Hint / Show solution / Go back (+ Next Step when revealed) buttons.
  */
 export function TutorBar({session, busy = false, onAction}: TutorBarProps) {
   const currentStep = session.steps[session.step - 1];
@@ -110,7 +110,7 @@ export function TutorBar({session, busy = false, onAction}: TutorBarProps) {
           onClick={() => onAction('go_back')}
         >
           <i className="fas fa-arrow-left" aria-hidden="true" />
-          <span>Go back</span>
+          <span>Go Back</span>
         </button>
 
         <button
@@ -132,7 +132,7 @@ export function TutorBar({session, busy = false, onAction}: TutorBarProps) {
           onClick={() => onAction('show_solution')}
         >
           <i className="fas fa-eye" aria-hidden="true" />
-          <span>Show solution</span>
+          <span>Show Solution</span>
         </button>
 
         {availability.canAdvance ? (
@@ -141,7 +141,7 @@ export function TutorBar({session, busy = false, onAction}: TutorBarProps) {
             className="tutor-action-btn is-primary"
             onClick={() => onAction('next')}
           >
-            <span>Next step</span>
+            <span>Next Step</span>
             <i className="fas fa-arrow-right" aria-hidden="true" />
           </button>
         ) : null}
@@ -281,11 +281,10 @@ export function GuideMePanel({
     return (
       <div className="tutor-panel">
         <div className="tutor-panel-intro">
-          <span className="eyebrow">Socratic step-by-step tutor</span>
-          <h3>Guide me</h3>
+          <h3>Guide Me</h3>
           <p>
             Ask any biology question. BioEZ breaks it into guided steps, checks each answer,
-            gives hints when you get stuck, and holds back the solution until 3 tries.
+            gives hints when you get stuck, and shows the solution after three tries or when you ask.
           </p>
         </div>
 
@@ -300,15 +299,12 @@ export function GuideMePanel({
             disabled={busy}
           />
           <div className="tutor-start-footer">
-            <span className="tutor-hint-note">
-              Score each step once: 100% unaided · 50% with help · 0% if revealed
-            </span>
             <button
               type="submit"
               className="tutor-action-btn is-primary"
               disabled={busy || !question.trim()}
             >
-              {busy ? 'Planning steps…' : 'Start Guide me'}
+              {busy ? 'Planning steps…' : 'Start'}
             </button>
           </div>
         </form>
@@ -376,7 +372,7 @@ export function GuideMePanel({
           }}
         >
           <i className="fas fa-plus" aria-hidden="true" />
-          <span>New question</span>
+          <span>New Question</span>
         </button>
       </div>
 
@@ -450,7 +446,7 @@ export function GuideMePanel({
               disabled={busy}
               onClick={() => setSession(null)}
             >
-              <span>Ask another</span>
+              <span>Ask Another</span>
             </button>
           </div>
         </div>
@@ -462,7 +458,7 @@ export function GuideMePanel({
             onChange={(e) => setReply(e.target.value)}
             placeholder={
               session.state === 'revealed'
-                ? 'Click Next step or type to continue…'
+                ? 'Click Next Step or type to continue…'
                 : 'Type your answer for this step…'
             }
             disabled={!availability.canReply}

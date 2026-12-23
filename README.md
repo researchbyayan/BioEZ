@@ -60,14 +60,13 @@ Choose **Quick answer**, **Explain** or **Mechanism** for the amount of detail y
 
 ### Study
 
-- **Practice.** Flashcards and quizzes made from a topic or one of your chats. Flashcards come back when you are due to review them.
+- **Practice.** Flashcards and quizzes made from a topic or one of your chats. Flashcards come back when you are due to review them. Diagram Quiz asks you to click structures on the built-in models and drawings.
 - **Guide me.** Works through a question step by step, with hints before the answer.
-- **Diagrams.** Click-the-structure quizzes on the built-in models and sections.
 - **Progress.** Shows how you are doing in each topic, with recent results counting more.
 
 ### What makes the answers useful
 
-- **51 built-in diagrams.** 30 3D models and 21 labelled sections of the human body, organs, plants and cells, all available offline.
+- **70 built-in diagrams.** 30 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
 - **Expandable 3D models.** Slide **Expand** to pull a model apart until every piece is laid out flat. The whole body separates into its systems, then into 381 named parts.
 - **Calculated, not guessed.** Sequence results come from Biopython, RNA folding from ViennaRNA and primer checks from Primer3. Gene and protein records come from NCBI, UniProt and the Protein Data Bank.
 - **Checked structures.** RDKit validates supported molecules, formulas, charge and stereochemistry before they are drawn.

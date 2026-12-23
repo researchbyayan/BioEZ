@@ -70,4 +70,13 @@ def test_title_only_and_linked_references_can_coexist():
     assert result[1]['url']=='https://example.org/article'
 
 def test_html_entities_cannot_bypass_em_dash_prose_rule():
-    assert prose('A&mdash;B &#8212; C &#x2014; D') == 'A, B ,  C ,  D'
+    assert prose('A&mdash;B &#8212; C &#x2014; D') == 'A, B, C, D'
+
+
+def test_saved_and_generated_study_text_never_shows_an_em_dash():
+    from bioez.study import _row_to_flashcard, extract_json_object
+    assert extract_json_object('{"cards":[{"front":"Osmosis \u2014 what is it?","back":"Water moves&mdash;down its gradient"}]}') == {
+        'cards': [{'front': 'Osmosis, what is it?', 'back': 'Water moves, down its gradient'}]}
+    row = ('1', 'Cells', 'A \u2014 B', 'C\u2014D', None, None, '2026-01-01T00:00:00+00:00', None, 0, 0, 0, None, 'x', 'x')
+    card = _row_to_flashcard(row)
+    assert (card['front'], card['back']) == ('A, B', 'C, D')

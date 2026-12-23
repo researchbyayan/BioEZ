@@ -53,13 +53,13 @@ try{
   const welcome=page.getByRole('dialog',{name:'Welcome to BioEZ'});
   if(await welcome.waitFor({timeout:15000}).then(()=>true,()=>false))await welcome.getByRole('radio',{name:/University/}).click();
   const custom=page.getByRole('radio',{name:/Custom/});
-  if(!await custom.waitFor({timeout:4000}).then(()=>true,()=>false))await page.getByRole('button',{name:/Model settings/}).click();
+  await page.getByRole('button',{name:/Model settings/}).click();
   await custom.click();
   await page.getByLabel('API base URL').fill(`http://127.0.0.1:${server.address().port}/v1`);
   await page.getByLabel('API key',{exact:true}).fill('smoke-test-key');
   await page.getByLabel('Model',{exact:true}).selectOption('smoke-model',{timeout:30000});
-  await page.getByRole('button',{name:'Save & connect'}).click();
-  await page.getByRole('button',{name:'Start chatting'}).click({timeout:30000});
+  await page.getByRole('button',{name:'Save and Connect'}).click();
+  await page.getByRole('button',{name:'Start Chatting'}).click({timeout:30000});
 
   const failed=[];
   const part=async(name,run)=>{if(!runs(name))return;try{await run();console.log('ok',name);}catch(error){failed.push(name);await shot('failed-'+name);console.error('FAILED',name,String(error.message).split('\n').slice(0,4).join(' '));}};
@@ -69,7 +69,7 @@ try{
   await part('guide',async()=>{
   await study.getByRole('tab',{name:'Guide me'}).click();
   await study.getByRole('textbox').fill('How does photosynthesis work?');
-  await study.getByRole('button',{name:'Start Guide me'}).click();
+  await study.getByRole('button',{name:'Start',exact:true}).click();
   await expect(study.getByText('Step 1 of 2').first()).toBeVisible();
   const say=async text=>{await study.getByRole('textbox').fill(text);await study.getByRole('textbox').press('Enter');};
   for(const n of [1,2]){
@@ -82,11 +82,11 @@ try{
   if(/chlorophyll|oxygen/i.test(JSON.stringify(hidden)))throw new Error('An unrevealed answer reached the window.');
   await shot('guide');
   await say('guess 3');await expect(study.locator('.tutor-transcript')).toContainText(/chlorophyll/i);
-  await study.getByRole('button',{name:'Next step'}).click();
+  await study.getByRole('button',{name:'Next Step'}).click();
   await expect(study.getByText('Step 2 of 2').first()).toBeVisible();
   await study.getByRole('button',{name:'Go back'}).click();
   await expect(study.getByText('Step 1 of 2').first()).toBeVisible();
-  await study.getByRole('button',{name:'Next step'}).click();
+  await study.getByRole('button',{name:'Next Step'}).click();
   await say('RIGHTREPLY');
   await expect(study.getByText('Session complete · 50%')).toBeVisible();
   });
@@ -94,19 +94,18 @@ try{
   await part('practice',async()=>{
   // Flashcards.
   await study.getByRole('tab',{name:'Practice'}).click();
-  await study.getByRole('tab',{name:'Generate'}).click();
+  await study.getByRole('button',{name:/^Create/}).first().click();
   await shot('generate');
-  await study.getByRole('radiogroup',{name:'Study material type'}).getByRole('button',{name:'Flashcards'}).click();
   await study.locator('#study-topic-input').fill('Photosynthesis');
   await study.locator('form').first().locator('button[type=submit]').click();
-  await study.getByRole('button',{name:'Show answer'}).click({timeout:15000});
+  await study.getByRole('button',{name:'Show Answer'}).click({timeout:15000});
   await shot('card');
   await study.getByRole('group',{name:'Rate recall'}).getByRole('button',{name:/Good/}).click();
   await expect.poll(async()=>(await ask('listFlashcards',{})).due_count).toBe(2);
 
   // Quiz: one right, one wrong, one short answer graded by the model.
-  await study.getByRole('tab',{name:'Generate'}).click();
-  await study.getByRole('radiogroup',{name:'Study material type'}).getByRole('button',{name:'Quiz'}).click();
+  await study.getByRole('tab',{name:'Quizzes'}).click();
+  await study.getByRole('button',{name:/^Create/}).first().click();
   await study.locator('#study-topic-input').fill('Photosynthesis');
   await study.locator('form').first().locator('button[type=submit]').click();
   const choices=study.getByRole('radiogroup',{name:'Answer choices'});
@@ -120,16 +119,16 @@ try{
   await expect(study.getByText('Good answer.')).toBeVisible();
   await next();
   await expect.poll(async()=>(await ask('getMastery',{})).recent.filter(r=>r.source==='quiz').length).toBe(1);
-  await shot('quiz-done');
+  await shot('quiz-done');await study.getByRole('tab',{name:'Flashcards'}).click();await page.waitForTimeout(300);await shot('flashcards');await study.getByRole('tab',{name:'Quizzes'}).click();await page.waitForTimeout(300);await study.getByRole('button',{name:'All Quizzes'}).click();await page.waitForTimeout(300);await shot('quizzes');
   await study.getByRole('tab',{name:'Progress'}).click();await expect(study.getByText('Photosynthesis').first()).toBeVisible();await shot('progress');
   console.log('MASTERY',JSON.stringify(await ask('getMastery',{})).slice(0,1500));
   });
 
   await part('diagram',async()=>{
   // Click the structure, on a drawing: find each part's own pixels and click them.
-  await study.getByRole('tab',{name:'Diagrams'}).click();
+  await study.getByRole('tab',{name:'Practice'}).click();await study.getByRole('tab',{name:'Diagram Quiz'}).click();
   await shot('diagrams');
-  await study.getByRole('button',{name:/2D/}).first().click();
+  await study.getByRole('tab',{name:/Plants/}).click();
   await study.locator('.dq-grid button, .dq-card, .dq-diagram-card').first().click();
   await expect(study.locator('.explorer-svg svg')).toBeVisible({timeout:15000});
   await page.waitForTimeout(600);await shot('diagram-quiz');
@@ -153,9 +152,8 @@ try{
   await part('model',async()=>{
   // On a 3D model: clicks across the middle must register, and two misses must highlight the answer.
   await study.getByRole('tab',{name:'Progress'}).click();
-  await study.getByRole('tab',{name:'Diagrams'}).click();
+  await study.getByRole('tab',{name:'Practice'}).click();await study.getByRole('tab',{name:'Diagram Quiz'}).click();
   await study.getByRole('searchbox').or(study.getByLabel('Search quizzable diagrams')).first().fill('skeleton');
-  await study.getByRole('button',{name:/3D/}).first().click();
   await study.locator('.dq-grid button, .dq-card, .dq-diagram-card').first().click();
   const canvas=study.locator('canvas.model-canvas.shown');await canvas.waitFor({timeout:30000});
   await page.waitForTimeout(1200);await shot('model-quiz');
@@ -167,13 +165,13 @@ try{
   await part('expand',async()=>{
   // The whole body swaps in every bone and muscle, lays them out flat, names them, and goes back together.
   await page.getByRole('button',{name:'Close',exact:false}).first().click().catch(()=>{});await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Diagram library'}).click();await page.locator('.library-card.feature').click();
+  await page.getByRole('button',{name:'Diagram Library'}).click();await page.locator('.library-card').first().click();
   const slider=page.getByLabel('Expand the model');await slider.waitFor({timeout:30000});
-  await slider.fill('1');await expect(page.locator('.parts-count')).toHaveText('381/381 shown',{timeout:40000});await page.waitForTimeout(3500);await shot('expanded');
+  await slider.fill('1');await expect(page.locator('.parts-count')).toHaveText('381/381 shown',{timeout:40000});await page.waitForTimeout(8000);await shot('expanded');
   const box=await page.locator('canvas.model-canvas.shown').last().boundingBox();
   await page.mouse.move(box.x+box.width*.2,box.y+box.height*.3);await expect(page.locator('.piece-tip')).toHaveText('Skin');
   await page.getByRole('button',{name:'Muscles',exact:true}).click();await expect(page.locator('.parts-count')).toHaveText('212/381 shown');
-  await page.getByRole('button',{name:'Put together'}).click();await expect(slider).toHaveValue('0');await page.waitForTimeout(1500);await shot('together');
+  await page.getByRole('button',{name:'Put Together'}).click();await expect(slider).toHaveValue('0');await page.waitForTimeout(1500);await shot('together');
   await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   });
   await part('signin',async()=>{
@@ -189,7 +187,7 @@ try{
   const only=await services();if(only!=='publik')throw new Error('A Publik account sees: '+only);
   await stop();await rm(path.join(profile,'account.json'));
   await start({BIOEZ_TEST_SIGN_IN:'1',BIOEZ_TEST_SKIP_PUBLIK:'1'});
-  const login=page.getByRole('dialog',{name:'Sign in to BioEZ'});await login.waitFor({timeout:20000});
+  const login=page.getByRole('dialog',{name:'Sign In to BioEZ'});await login.waitFor({timeout:20000});
   await expect(login.getByRole('img',{name:'LabEZ'})).toBeVisible();await expect(login.getByText('Coming soon')).toHaveCount(0);await page.waitForTimeout(800);await shot('signin');
   });
   await part('accounts',async()=>{

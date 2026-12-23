@@ -1,0 +1,360 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="Bacteriophage (T4)" data-section="Structure">
+<defs>
+  <linearGradient id="virus-bacteriophage-fibre-lit" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#cffafe"/>
+    <stop offset="42%" stop-color="#22d3ee"/>
+    <stop offset="100%" stop-color="#0e7490"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-fibre-back" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#67e8f9"/>
+    <stop offset="50%" stop-color="#0891b2"/>
+    <stop offset="100%" stop-color="#155e75"/>
+  </linearGradient>
+  <radialGradient id="virus-bacteriophage-joint-grad" cx="35%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="45%" stop-color="#22d3ee"/>
+    <stop offset="100%" stop-color="#155e75"/>
+  </radialGradient>
+  <radialGradient id="virus-bacteriophage-capsid-core" cx="36%" cy="30%" r="72%">
+    <stop offset="0%" stop-color="#4c2c85" stop-opacity="0.58"/>
+    <stop offset="65%" stop-color="#2d1954" stop-opacity="0.72"/>
+    <stop offset="100%" stop-color="#1c0e38" stop-opacity="0.84"/>
+  </radialGradient>
+  <clipPath id="virus-bacteriophage-capsid-clip"><path d="M450 48L528 94L528 204L450 252L372 204L372 94Z"/></clipPath>
+  <linearGradient id="virus-bacteriophage-facet-ul" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ede9fe"/>
+    <stop offset="55%" stop-color="#c4b5fd"/>
+    <stop offset="100%" stop-color="#8b5cf6"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-ur" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#c4b5fd"/>
+    <stop offset="100%" stop-color="#7c3aed"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-ml" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ddd6fe"/>
+    <stop offset="100%" stop-color="#7c3aed"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-cl" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#a78bfa"/>
+    <stop offset="100%" stop-color="#6d28d9"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-cr" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7c3aed"/>
+    <stop offset="100%" stop-color="#4c1d95"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-mr" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#6d28d9"/>
+    <stop offset="100%" stop-color="#3b0764"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-ll" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#8b5cf6"/>
+    <stop offset="100%" stop-color="#4c1d95"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-facet-lr" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#4c1d95"/>
+    <stop offset="100%" stop-color="#240845"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-dna-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="45%" stop-color="#f472b6"/>
+    <stop offset="100%" stop-color="#db2777"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-collar-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#fde68a"/>
+    <stop offset="28%" stop-color="#fef08a"/>
+    <stop offset="58%" stop-color="#f59e0b"/>
+    <stop offset="88%" stop-color="#92400e"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-core-wall" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#ede9fe"/>
+    <stop offset="30%" stop-color="#ddd6fe"/>
+    <stop offset="72%" stop-color="#8b7ab8"/>
+    <stop offset="100%" stop-color="#524470"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-core-lumen" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#22173d"/>
+    <stop offset="55%" stop-color="#43326b"/>
+    <stop offset="100%" stop-color="#6b5899"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-collar-shadow" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#19102e" stop-opacity="0.72"/>
+    <stop offset="100%" stop-color="#19102e" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-sheath-left" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#a7f3d0"/>
+    <stop offset="38%" stop-color="#34d399"/>
+    <stop offset="85%" stop-color="#059669"/>
+    <stop offset="100%" stop-color="#065f46"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-sheath-right" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#6ee7b7"/>
+    <stop offset="35%" stop-color="#10b981"/>
+    <stop offset="82%" stop-color="#047857"/>
+    <stop offset="100%" stop-color="#022c22"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-baseplate-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#fed7aa"/>
+    <stop offset="28%" stop-color="#fb923c"/>
+    <stop offset="68%" stop-color="#ea580c"/>
+    <stop offset="92%" stop-color="#9a3412"/>
+    <stop offset="100%" stop-color="#c2410c"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-baseplate-top" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#ffedd5"/>
+    <stop offset="45%" stop-color="#fdba74"/>
+    <stop offset="100%" stop-color="#ea580c"/>
+  </linearGradient>
+  <radialGradient id="virus-bacteriophage-baseplate-hub" cx="35%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#fdba74"/>
+    <stop offset="60%" stop-color="#c2410c"/>
+    <stop offset="100%" stop-color="#7c2d12"/>
+  </radialGradient>
+  <linearGradient id="virus-bacteriophage-pin-lit" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fecaca"/>
+    <stop offset="50%" stop-color="#f87171"/>
+    <stop offset="100%" stop-color="#dc2626"/>
+  </linearGradient>
+  <linearGradient id="virus-bacteriophage-pin-shade" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#dc2626"/>
+    <stop offset="100%" stop-color="#7f1d1d"/>
+  </linearGradient>
+</defs>
+<g id="part-fibres" class="part" data-label="Tail fibres" data-info="Long, jointed legs that recognise and attach to receptors on the bacterium.">
+  <g opacity="0.85">
+    <path d="M434 470L380 400L346 556" fill="none" stroke="#0c3547" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L380 400L346 556" fill="none" stroke="url(#virus-bacteriophage-fibre-back)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L380 400L346 556" fill="none" stroke="#a5f3fc" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="380" cy="400" r="4.0" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="378.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="346" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g><g opacity="0.85">
+    <path d="M466 470L520 400L554 556" fill="none" stroke="#0c3547" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L520 400L554 556" fill="none" stroke="url(#virus-bacteriophage-fibre-back)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L520 400L554 556" fill="none" stroke="#a5f3fc" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="520" cy="400" r="4.0" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="518.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="554" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g><g opacity="1.0">
+    <path d="M434 470L338 400L282 556" fill="none" stroke="#155e75" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L338 400L282 556" fill="none" stroke="url(#virus-bacteriophage-fibre-lit)" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L338 400L282 556" fill="none" stroke="#ecfeff" stroke-width="1.4" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="338" cy="400" r="4.5" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="336.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="282" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g><g opacity="1.0">
+    <path d="M434 470L300 400L244 556" fill="none" stroke="#155e75" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L300 400L244 556" fill="none" stroke="url(#virus-bacteriophage-fibre-lit)" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M434 470L300 400L244 556" fill="none" stroke="#ecfeff" stroke-width="1.4" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="300" cy="400" r="4.5" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="298.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="244" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g><g opacity="1.0">
+    <path d="M466 470L562 400L618 556" fill="none" stroke="#155e75" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L562 400L618 556" fill="none" stroke="url(#virus-bacteriophage-fibre-lit)" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L562 400L618 556" fill="none" stroke="#ecfeff" stroke-width="1.4" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="562" cy="400" r="4.5" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="560.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="618" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g><g opacity="1.0">
+    <path d="M466 470L600 400L656 556" fill="none" stroke="#155e75" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L600 400L656 556" fill="none" stroke="url(#virus-bacteriophage-fibre-lit)" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 470L600 400L656 556" fill="none" stroke="#ecfeff" stroke-width="1.4" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.0,-0.6)"/>
+    <circle cx="600" cy="400" r="4.5" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="1.0"/>
+    <circle cx="598.8" cy="398.8" r="1.2" fill="#ecfeff" opacity="0.8"/>
+    <ellipse cx="656" cy="556" rx="4.0" ry="2.6" fill="url(#virus-bacteriophage-joint-grad)" stroke="#155e75" stroke-width="0.9"/>
+  </g>
+</g>
+<g id="part-capsid" class="part" data-label="Capsid (head)" data-info="A protein shell, shaped like a stretched icosahedron, that protects the DNA.">
+  <path d="M450 48L528 94L528 204L450 252L372 204L372 94Z" fill="url(#virus-bacteriophage-capsid-core)" stroke="#3b0764" stroke-width="2.2" stroke-linejoin="round"/>
+  <polygon points="450,48 372,94 450,132" fill="url(#virus-bacteriophage-facet-ul)" fill-opacity="0.72" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="450,48 528,94 450,132" fill="url(#virus-bacteriophage-facet-ur)" fill-opacity="0.65" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="372,94 450,132 372,204" fill="url(#virus-bacteriophage-facet-ml)" fill-opacity="0.64" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="450,132 372,204 450,172" fill="url(#virus-bacteriophage-facet-cl)" fill-opacity="0.56" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="450,132 528,204 450,172" fill="url(#virus-bacteriophage-facet-cr)" fill-opacity="0.62" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="528,94 450,132 528,204" fill="url(#virus-bacteriophage-facet-mr)" fill-opacity="0.74" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="372,204 450,172 450,252" fill="url(#virus-bacteriophage-facet-ll)" fill-opacity="0.68" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/><polygon points="528,204 450,172 450,252" fill="url(#virus-bacteriophage-facet-lr)" fill-opacity="0.78" stroke="#4c1d95" stroke-width="0.9" stroke-linejoin="round"/>
+  <g clip-path="url(#virus-bacteriophage-capsid-clip)">
+    <circle cx="435.0" cy="70.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="70.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="70.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="427.5" cy="86.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="442.5" cy="86.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="457.5" cy="86.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="472.5" cy="86.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="487.5" cy="86.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="390.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="405.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="420.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="435.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="480.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="495.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="510.0" cy="102.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="382.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="397.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="412.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="427.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="442.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="457.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="472.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="487.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="502.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="517.5" cy="118.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="390.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="405.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="420.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="435.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="480.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="495.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="510.0" cy="134.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="382.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="397.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="412.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="427.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="442.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="457.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="472.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="487.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="502.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="517.5" cy="151.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="390.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="405.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="420.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="435.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="480.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="495.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="510.0" cy="167.2" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="382.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="397.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="412.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="427.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="442.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="457.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="472.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="487.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="502.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="517.5" cy="183.4" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="390.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="405.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="420.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="435.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="480.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="495.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="510.0" cy="199.6" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="427.5" cy="215.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="442.5" cy="215.8" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="457.5" cy="215.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="472.5" cy="215.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="487.5" cy="215.8" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="435.0" cy="232.0" r="1.4" fill="#ede9fe" opacity="0.26"/><circle cx="450.0" cy="232.0" r="1.4" fill="#ede9fe" opacity="0.16"/><circle cx="465.0" cy="232.0" r="1.4" fill="#ede9fe" opacity="0.16"/>
+  </g>
+  <path d="M450 48L372 94L372 204M372 94L450 132L450 48M450 132L372 204" fill="none" stroke="#f5f3ff" stroke-width="1.5" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M450 132L528 94M450 132L528 204M450 132L450 172M372 204L450 172L528 204M450 172L450 252" fill="none" stroke="#c4b5fd" stroke-width="1.15" stroke-opacity="0.52" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M526 98L526 202L452 249" fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M450 48L528 94L528 204L450 252L372 204L372 94Z" fill="none" stroke="#6d28d9" stroke-width="1.4" stroke-linejoin="round"/>
+</g>
+<g id="part-dna" class="part" data-label="Double-stranded DNA" data-info="The viral genome. It is injected into the bacterium while the capsid stays outside.">
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="#3b0724" stroke-width="6.4" stroke-opacity="0.48" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.2,2.0)"/>
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="#9d174d" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="url(#virus-bacteriophage-dna-grad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="#fbcfe8" stroke-width="2.1" stroke-opacity="0.82" stroke-dasharray="6 4" stroke-linecap="round" transform="translate(0,-1.4)"/>
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="#f9a8d4" stroke-width="1.6" stroke-opacity="0.72" stroke-dasharray="4 6" stroke-dashoffset="3" stroke-linecap="round" transform="translate(0,1.4)"/>
+  <path d="M400 116C416 114.7 495.3 105 496 108C496.7 111 403.3 128.7 404 134C404.7 139.3 501 136 500 140C499 144 397.7 153.3 398 158C398.3 162.7 501.3 163.7 502 168C502.7 172.3 403.3 179.3 402 184C400.7 188.7 491 192 494 196C497 200 427.3 202.7 420 208C412.7 213.3 445 224.7 450 228" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round" transform="translate(-0.4,-1.0)"/>
+</g>
+<g id="part-collar" class="part" data-label="Collar" data-info="Joins the head to the tail.">
+  <rect x="424" y="252" width="52" height="11" rx="4.5" fill="url(#virus-bacteriophage-collar-grad)" stroke="#78350f" stroke-width="1.3"/>
+  <path d="M428 254.2H472" stroke="#fef9c3" stroke-width="1.6" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M432 252.5Q450 256.5 468 252.5" fill="none" stroke="#451a03" stroke-width="2.2" stroke-opacity="0.42" stroke-linecap="round"/>
+  <line x1="436" y1="253" x2="436" y2="262" stroke="#92400e" stroke-width="0.8" stroke-opacity="0.45"/>
+  <line x1="450" y1="253" x2="450" y2="262" stroke="#92400e" stroke-width="0.8" stroke-opacity="0.45"/>
+  <line x1="464" y1="253" x2="464" y2="262" stroke="#92400e" stroke-width="0.8" stroke-opacity="0.45"/>
+</g>
+<g id="part-core" class="part" data-label="Tail tube (core)" data-info="The hollow tube through which DNA passes into the host cell.">
+  <rect x="442" y="263" width="16" height="190" rx="3" fill="url(#virus-bacteriophage-core-wall)" stroke="#4c3f6b" stroke-width="1.2"/>
+  <rect x="446.5" y="266" width="7" height="184" rx="2" fill="url(#virus-bacteriophage-core-lumen)"/>
+  <line x1="444.2" y1="266" x2="444.2" y2="450" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+  <line x1="447.2" y1="268" x2="447.2" y2="448" stroke="#1e1538" stroke-width="1.0" stroke-opacity="0.65"/>
+  <rect x="442" y="263" width="16" height="14" rx="2" fill="url(#virus-bacteriophage-collar-shadow)"/>
+</g>
+<g id="part-sheath" class="part" data-label="Contractile sheath" data-info="Contracts like a spring and drives the tail tube through the cell wall.">
+  <g>
+    <rect x="428" y="280.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 283.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 290.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="286.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="280.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 283.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 290.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="286.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="295.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 298.7H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 306.3H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="302.2" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="295.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 298.7H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 306.3H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="302.2" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="311.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 314.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 321.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="317.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="311.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 314.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 321.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="317.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="326.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 329.7H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 337.3H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="333.2" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="326.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 329.7H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 337.3H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="333.2" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="342.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 345.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 352.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="348.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="342.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 345.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 352.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="348.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="357.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 360.7H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 368.3H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="364.2" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="357.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 360.7H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 368.3H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="364.2" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="373.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 376.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 383.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="379.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="373.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 376.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 383.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="379.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="388.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 391.7H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 399.3H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="395.2" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="388.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 391.7H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 399.3H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="395.2" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="404.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 407.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 414.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="410.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="404.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 407.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 414.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="410.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="419.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 422.7H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 430.3H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="426.2" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="419.5" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 422.7H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 430.3H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="426.2" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g><g>
+    <rect x="428" y="435.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-left)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M430 438.2H437.5" stroke="#d1fae5" stroke-width="1.7" stroke-opacity="0.68" stroke-linecap="round"/>
+    <path d="M429.5 445.8H438.5" stroke="#064e3b" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <ellipse cx="439.2" cy="441.8" rx="1.6" ry="4.8" fill="#047857" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.72"/>
+  </g><g>
+    <rect x="460" y="435.0" width="12" height="13.5" rx="3.8" fill="url(#virus-bacteriophage-sheath-right)" stroke="#064e3b" stroke-width="1.15"/>
+    <path d="M462 438.2H469.5" stroke="#a7f3d0" stroke-width="1.3" stroke-opacity="0.48" stroke-linecap="round"/>
+    <path d="M461.5 445.8H470.5" stroke="#022c22" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round"/>
+    <ellipse cx="460.8" cy="441.8" rx="1.6" ry="4.8" fill="#065f46" stroke="#6ee7b7" stroke-width="0.55" stroke-opacity="0.65"/>
+  </g>
+</g>
+<g id="part-baseplate" class="part" data-label="Base plate" data-info="The hexagonal plate that controls attachment and injection.">
+  <path d="M412 452L488 452L500 466L488 480L412 480L400 466Z" fill="url(#virus-bacteriophage-baseplate-grad)" stroke="#7c2d12" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="412,452 488,452 496,462 404,462" fill="url(#virus-bacteriophage-baseplate-top)" opacity="0.88"/>
+  <polygon points="400,466 412,480 488,480 500,466 492,469 408,469" fill="#7c2d12" opacity="0.55"/>
+  <ellipse cx="450" cy="466" rx="14" ry="7" fill="url(#virus-bacteriophage-baseplate-hub)" stroke="#7c2d12" stroke-width="1.0"/>
+  <ellipse cx="450" cy="466" rx="6.5" ry="3.2" fill="#431407" stroke="#fdba74" stroke-width="0.6" stroke-opacity="0.55"/>
+  <circle cx="416" cy="466" r="3.2" fill="#fed7aa" stroke="#9a3412" stroke-width="0.8"/>
+  <circle cx="430" cy="466" r="2.8" fill="#fdba74" stroke="#9a3412" stroke-width="0.8"/>
+  <circle cx="470" cy="466" r="2.8" fill="#fb923c" stroke="#7c2d12" stroke-width="0.8"/>
+  <circle cx="484" cy="466" r="3.2" fill="#ea580c" stroke="#7c2d12" stroke-width="0.8"/>
+  <path d="M412 453.5H488" stroke="#ffedd5" stroke-width="1.4" stroke-opacity="0.72" stroke-linecap="round"/>
+</g>
+<g id="part-pins" class="part" data-label="Tail pins" data-info="Short spikes that lock the virus onto the surface.">
+  <g>
+    <polygon points="409,480 414,480 414,502" fill="url(#virus-bacteriophage-pin-lit)"/>
+    <polygon points="414,480 419,480 414,502" fill="url(#virus-bacteriophage-pin-shade)"/>
+    <polygon points="409,480 419,480 414,502" fill="none" stroke="#7f1d1d" stroke-width="1.0" stroke-linejoin="round"/>
+    <line x1="410" y1="481" x2="418" y2="481" stroke="#450a0a" stroke-width="1.5" stroke-opacity="0.55"/>
+    <line x1="412.8" y1="483" x2="414" y2="499" stroke="#fef2f2" stroke-width="0.8" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g><g>
+    <polygon points="427,480 432,480 432,502" fill="url(#virus-bacteriophage-pin-lit)"/>
+    <polygon points="432,480 437,480 432,502" fill="url(#virus-bacteriophage-pin-shade)"/>
+    <polygon points="427,480 437,480 432,502" fill="none" stroke="#7f1d1d" stroke-width="1.0" stroke-linejoin="round"/>
+    <line x1="428" y1="481" x2="436" y2="481" stroke="#450a0a" stroke-width="1.5" stroke-opacity="0.55"/>
+    <line x1="430.8" y1="483" x2="432" y2="499" stroke="#fef2f2" stroke-width="0.8" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g><g>
+    <polygon points="445,480 450,480 450,502" fill="url(#virus-bacteriophage-pin-lit)"/>
+    <polygon points="450,480 455,480 450,502" fill="url(#virus-bacteriophage-pin-shade)"/>
+    <polygon points="445,480 455,480 450,502" fill="none" stroke="#7f1d1d" stroke-width="1.0" stroke-linejoin="round"/>
+    <line x1="446" y1="481" x2="454" y2="481" stroke="#450a0a" stroke-width="1.5" stroke-opacity="0.55"/>
+    <line x1="448.8" y1="483" x2="450" y2="499" stroke="#fef2f2" stroke-width="0.8" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g><g>
+    <polygon points="463,480 468,480 468,502" fill="url(#virus-bacteriophage-pin-lit)"/>
+    <polygon points="468,480 473,480 468,502" fill="url(#virus-bacteriophage-pin-shade)"/>
+    <polygon points="463,480 473,480 468,502" fill="none" stroke="#7f1d1d" stroke-width="1.0" stroke-linejoin="round"/>
+    <line x1="464" y1="481" x2="472" y2="481" stroke="#450a0a" stroke-width="1.5" stroke-opacity="0.55"/>
+    <line x1="466.8" y1="483" x2="468" y2="499" stroke="#fef2f2" stroke-width="0.8" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g><g>
+    <polygon points="481,480 486,480 486,502" fill="url(#virus-bacteriophage-pin-lit)"/>
+    <polygon points="486,480 491,480 486,502" fill="url(#virus-bacteriophage-pin-shade)"/>
+    <polygon points="481,480 491,480 486,502" fill="none" stroke="#7f1d1d" stroke-width="1.0" stroke-linejoin="round"/>
+    <line x1="482" y1="481" x2="490" y2="481" stroke="#450a0a" stroke-width="1.5" stroke-opacity="0.55"/>
+    <line x1="484.8" y1="483" x2="486" y2="499" stroke="#fef2f2" stroke-width="0.8" stroke-opacity="0.65" stroke-linecap="round"/>
+  </g>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="100" x2="384" y2="100" stroke="#cbbfd8" stroke-width="1"/><circle cx="384" cy="100" r="2.2" fill="#fff"/><text x="204" y="105" text-anchor="end">Capsid (head)</text><line x1="210" y1="272" x2="450" y2="272" stroke="#cbbfd8" stroke-width="1"/><circle cx="450" cy="272" r="2.2" fill="#fff"/><text x="204" y="277" text-anchor="end">Tail tube (core)</text><line x1="210" y1="500" x2="264" y2="500" stroke="#cbbfd8" stroke-width="1"/><circle cx="264" cy="500" r="2.2" fill="#fff"/><text x="204" y="505" text-anchor="end">Tail fibres</text><line x1="690" y1="140" x2="496" y2="140" stroke="#cbbfd8" stroke-width="1"/><circle cx="496" cy="140" r="2.2" fill="#fff"/><text x="696" y="145" text-anchor="start">Double-stranded DNA</text><line x1="690" y1="257" x2="470" y2="257" stroke="#cbbfd8" stroke-width="1"/><circle cx="470" cy="257" r="2.2" fill="#fff"/><text x="696" y="262" text-anchor="start">Collar</text><line x1="690" y1="350" x2="468" y2="350" stroke="#cbbfd8" stroke-width="1"/><circle cx="468" cy="350" r="2.2" fill="#fff"/><text x="696" y="355" text-anchor="start">Contractile sheath</text><line x1="690" y1="466" x2="494" y2="466" stroke="#cbbfd8" stroke-width="1"/><circle cx="494" cy="466" r="2.2" fill="#fff"/><text x="696" y="471" text-anchor="start">Base plate</text><line x1="690" y1="494" x2="486" y2="494" stroke="#cbbfd8" stroke-width="1"/><circle cx="486" cy="494" r="2.2" fill="#fff"/><text x="696" y="499" text-anchor="start">Tail pins</text></g></svg>

@@ -1,0 +1,402 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="L.S. of a Chloroplast" data-section="L.S.">
+<defs>
+  <filter id="ls-chloroplast-shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="3.2"/>
+  </filter>
+  <filter id="ls-chloroplast-soft" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="1.4"/>
+  </filter>
+
+  <!-- Outer membrane: sculpted 3D double-envelope shell (top-left lit) -->
+  <radialGradient id="ls-chloroplast-outer-grad" cx="30%" cy="22%" r="78%" fx="26%" fy="18%">
+    <stop offset="0%" stop-color="#dcfce7"/>
+    <stop offset="22%" stop-color="#86efac"/>
+    <stop offset="58%" stop-color="#22c55e"/>
+    <stop offset="86%" stop-color="#15803d"/>
+    <stop offset="100%" stop-color="#052e16"/>
+  </radialGradient>
+
+  <!-- Intermembrane recessed groove -->
+  <radialGradient id="ls-chloroplast-inter-groove" cx="55%" cy="58%" r="65%">
+    <stop offset="0%" stop-color="#064e3b"/>
+    <stop offset="75%" stop-color="#052e16"/>
+    <stop offset="100%" stop-color="#022c22"/>
+  </radialGradient>
+
+  <!-- Inner membrane cutaway lip -->
+  <linearGradient id="ls-chloroplast-inner-grad" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0%" stop-color="#a7f3d0"/>
+    <stop offset="28%" stop-color="#34d399"/>
+    <stop offset="70%" stop-color="#059669"/>
+    <stop offset="100%" stop-color="#064e3b"/>
+  </linearGradient>
+
+  <!-- Stroma concave recessed interior fluid -->
+  <radialGradient id="ls-chloroplast-stroma-grad" cx="42%" cy="38%" r="68%" fx="38%" fy="34%">
+    <stop offset="0%" stop-color="#1b6b3a"/>
+    <stop offset="48%" stop-color="#14532d"/>
+    <stop offset="82%" stop-color="#0d3b20"/>
+    <stop offset="100%" stop-color="#062312"/>
+  </radialGradient>
+  <radialGradient id="ls-chloroplast-stroma-wall-sh" cx="52%" cy="54%" r="54%">
+    <stop offset="68%" stop-color="#052e16" stop-opacity="0"/>
+    <stop offset="92%" stop-color="#031a0d" stop-opacity="0.52"/>
+    <stop offset="100%" stop-color="#021108" stop-opacity="0.72"/>
+  </radialGradient>
+
+  <!-- Stroma lamella tubular membrane bridges -->
+  <linearGradient id="ls-chloroplast-lamella-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#dcfce7"/>
+    <stop offset="35%" stop-color="#86efac"/>
+    <stop offset="80%" stop-color="#22c55e"/>
+    <stop offset="100%" stop-color="#14532d"/>
+  </linearGradient>
+
+  <!-- Thylakoid disc cylindrical 3D body (granum stack) -->
+  <linearGradient id="ls-chloroplast-granum-disc" x1="0" y1="0" x2="1" y2="0.2">
+    <stop offset="0%" stop-color="#bbf7d0"/>
+    <stop offset="22%" stop-color="#4ade80"/>
+    <stop offset="62%" stop-color="#22c55e"/>
+    <stop offset="88%" stop-color="#15803d"/>
+    <stop offset="100%" stop-color="#166534"/>
+  </linearGradient>
+  <linearGradient id="ls-chloroplast-granum-top" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#dcfce7" stop-opacity="0.55"/>
+    <stop offset="55%" stop-color="#4ade80" stop-opacity="0.1"/>
+    <stop offset="100%" stop-color="#052e16" stop-opacity="0.35"/>
+  </linearGradient>
+
+  <!-- Highlighted top Thylakoid disc (lime-mint luminous membrane) -->
+  <linearGradient id="ls-chloroplast-thylakoid-disc" x1="0" y1="0" x2="1" y2="0.25">
+    <stop offset="0%" stop-color="#fefce8"/>
+    <stop offset="22%" stop-color="#ecfccb"/>
+    <stop offset="58%" stop-color="#bef264"/>
+    <stop offset="88%" stop-color="#65a30d"/>
+    <stop offset="100%" stop-color="#3f6212"/>
+  </linearGradient>
+
+  <!-- Starch grain pearlescent lavender with growth rings -->
+  <radialGradient id="ls-chloroplast-starch-grad" cx="32%" cy="28%" r="72%" fx="28%" fy="24%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="28%" stop-color="#f3f0ff"/>
+    <stop offset="62%" stop-color="#ddd6fe"/>
+    <stop offset="88%" stop-color="#a78bfa"/>
+    <stop offset="100%" stop-color="#6d28d9"/>
+  </radialGradient>
+
+  <!-- Lipid plastoglobule droplet -->
+  <radialGradient id="ls-chloroplast-lipid-grad" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="28%" stop-color="#fde047"/>
+    <stop offset="68%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </radialGradient>
+
+  <!-- Chloroplast DNA plasmid -->
+  <linearGradient id="ls-chloroplast-dna-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="45%" stop-color="#f472b6"/>
+    <stop offset="100%" stop-color="#9d174d"/>
+  </linearGradient>
+
+  <!-- 70S Ribosome subunits -->
+  <radialGradient id="ls-chloroplast-ribo-grad" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="35%" stop-color="#67e8f9"/>
+    <stop offset="78%" stop-color="#0891b2"/>
+    <stop offset="100%" stop-color="#164e63"/>
+  </radialGradient>
+
+  <clipPath id="ls-chloroplast-stroma-clip">
+    <ellipse cx="450" cy="320" rx="205.5" ry="118.5"/>
+  </clipPath>
+</defs>
+<g id="part-outer-membrane" class="part" data-label="Outer membrane" data-info="The smooth outer boundary, permeable to small molecules.">
+  <ellipse cx="452" cy="323" rx="225" ry="137" fill="#030d07" fill-opacity="0.62" filter="url(#ls-chloroplast-shadow)"/>
+  <ellipse cx="450" cy="320" rx="226" ry="138" fill="url(#ls-chloroplast-outer-grad)" stroke="#14532d" stroke-width="1.6"/>
+  <path d="M242 288 A222 134 0 0 1 560 202" fill="none" stroke="#f0fdf4" stroke-width="2.4" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M510 451 A222 134 0 0 0 666 355" fill="none" stroke="#86efac" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round"/>
+  <ellipse cx="450" cy="320" rx="219" ry="131.5" fill="url(#ls-chloroplast-inter-groove)" stroke="#052e16" stroke-width="0.9"/>
+</g>
+<g id="part-inner-membrane" class="part" data-label="Inner membrane" data-info="Controls what enters and leaves the stroma.">
+  <ellipse cx="450" cy="320" rx="214" ry="127" fill="url(#ls-chloroplast-inner-grad)" stroke="#065f46" stroke-width="1.2"/>
+  <path d="M254 292 A211 124 0 0 1 552 211" fill="none" stroke="#d1fae5" stroke-width="1.8" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M505 441 A211 124 0 0 0 656 350" fill="none" stroke="#6ee7b7" stroke-width="1.2" stroke-opacity="0.4" stroke-linecap="round"/>
+</g>
+<g id="part-stroma" class="part" data-label="Stroma" data-info="The fluid where the Calvin cycle uses ATP and NADPH to make sugar from carbon dioxide.">
+  <ellipse cx="450" cy="320" rx="206" ry="119" fill="url(#ls-chloroplast-stroma-grad)"/>
+  <g clip-path="url(#ls-chloroplast-stroma-clip)" opacity="0.22">
+    <path d="M250 286 C320 250 420 248 500 264 C560 276 618 258 660 274 L660 302 C600 288 540 304 475 292 C390 276 310 296 250 318 Z" fill="#4ade80" filter="url(#ls-chloroplast-shadow)"/>
+    <path d="M256 368 C335 344 430 356 515 344 C575 335 615 352 658 342 L658 378 C600 392 530 374 460 384 C385 394 315 382 256 396 Z" fill="#052e16" filter="url(#ls-chloroplast-shadow)"/>
+  </g>
+  <ellipse cx="450" cy="320" rx="206" ry="119" fill="url(#ls-chloroplast-stroma-wall-sh)"/>
+  <path d="M250 302 A205 118 0 0 1 560 220" fill="none" stroke="#02170b" stroke-width="2.6" stroke-opacity="0.52" stroke-linecap="round"/>
+</g>
+<g id="part-lamella" class="part" data-label="Stroma lamella" data-info="Membranes that connect the grana and share the light-harvesting work.">
+  <path d="M330 306 C355 304 388 308 412 306" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M330 306 C355 304 388 308 412 306" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M330 306 C355 304 388 308 412 306" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M330 304.8 C355 302.8 388 306.8 412 304.8" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M412 288 C440 286 472 290 500 288" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M412 288 C440 286 472 290 500 288" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M412 288 C440 286 472 290 500 288" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M412 286.8 C440 284.8 472 288.8 500 286.8" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M500 308 C524 307.5 554 308.5 578 308" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M500 308 C524 307.5 554 308.5 578 308" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M500 308 C524 307.5 554 308.5 578 308" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M500 306.8 C524 306.3 554 307.3 578 306.8" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M372 384 C402 381.5 432 386.5 462 384" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M372 384 C402 381.5 432 386.5 462 384" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M372 384 C402 381.5 432 386.5 462 384" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M372 382.8 C402 380.3 432 385.3 462 382.8" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M330 318 C345 338 358 354 372 372" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M330 318 C345 338 358 354 372 372" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M330 318 C345 338 358 354 372 372" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M329 317 C344 337 357 353 371 371" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M462 372 C502 359 540 346 578 332" fill="none" stroke="#031a0d" stroke-width="6.4" stroke-opacity="0.52" stroke-linecap="round" transform="translate(1.5 2.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M462 372 C502 359 540 346 578 332" fill="none" stroke="#064e3b" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M462 372 C502 359 540 346 578 332" fill="none" stroke="url(#ls-chloroplast-lamella-grad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M462 370.8 C502 357.8 540 344.8 578 330.8" fill="none" stroke="#f0fdf4" stroke-width="1.0" stroke-opacity="0.62" stroke-linecap="round"/>
+</g>
+<g id="part-granum" class="part" data-label="Granum" data-info="A stack of thylakoids, seen as a dark green spot under a light microscope.">
+  <ellipse cx="332.0" cy="338.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="303.8" y="329.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="303" y="328" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="303.6" y="328.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="308.0" y1="330.2" x2="331.0" y2="330.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="347.0" y1="334.6" x2="353.0" y2="334.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="303.8" y="319.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="303" y="318" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="303.6" y="318.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="308.0" y1="320.2" x2="331.0" y2="320.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="347.0" y1="324.6" x2="353.0" y2="324.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="303.8" y="309.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="303" y="308" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="303.6" y="308.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="308.0" y1="310.2" x2="331.0" y2="310.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="347.0" y1="314.6" x2="353.0" y2="314.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="303.8" y="299.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="303" y="298" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="303.6" y="298.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="308.0" y1="300.2" x2="331.0" y2="300.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="347.0" y1="304.6" x2="353.0" y2="304.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="303.8" y="289.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="303" y="288" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="303.6" y="288.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="308.0" y1="290.2" x2="331.0" y2="290.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="347.0" y1="294.6" x2="353.0" y2="294.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <ellipse cx="414.0" cy="332.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="385.8" y="323.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="322" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="322.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="324.2" x2="413.0" y2="324.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="328.6" x2="435.0" y2="328.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="313.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="312" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="312.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="314.2" x2="413.0" y2="314.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="318.6" x2="435.0" y2="318.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="303.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="302" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="302.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="304.2" x2="413.0" y2="304.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="308.6" x2="435.0" y2="308.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="293.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="292" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="292.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="294.2" x2="413.0" y2="294.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="298.6" x2="435.0" y2="298.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="283.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="282" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="282.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="284.2" x2="413.0" y2="284.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="288.6" x2="435.0" y2="288.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="273.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="272" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="272.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="274.2" x2="413.0" y2="274.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="278.6" x2="435.0" y2="278.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="385.8" y="263.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="385" y="262" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="385.6" y="262.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="390.0" y1="264.2" x2="413.0" y2="264.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="429.0" y1="268.6" x2="435.0" y2="268.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <ellipse cx="502.0" cy="328.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="473.8" y="319.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="318" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="318.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="320.2" x2="501.0" y2="320.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="324.6" x2="523.0" y2="324.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="473.8" y="309.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="308" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="308.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="310.2" x2="501.0" y2="310.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="314.6" x2="523.0" y2="314.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="473.8" y="299.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="298" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="298.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="300.2" x2="501.0" y2="300.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="304.6" x2="523.0" y2="304.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="473.8" y="289.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="288" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="288.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="290.2" x2="501.0" y2="290.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="294.6" x2="523.0" y2="294.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="473.8" y="279.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="278" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="278.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="280.2" x2="501.0" y2="280.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="284.6" x2="523.0" y2="284.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="473.8" y="269.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="473" y="268" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="473.6" y="268.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="478.0" y1="270.2" x2="501.0" y2="270.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="517.0" y1="274.6" x2="523.0" y2="274.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <ellipse cx="580.0" cy="350.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="551.8" y="341.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="551" y="340" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="551.6" y="340.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="556.0" y1="342.2" x2="579.0" y2="342.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="595.0" y1="346.6" x2="601.0" y2="346.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="551.8" y="331.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="551" y="330" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="551.6" y="330.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="556.0" y1="332.2" x2="579.0" y2="332.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="595.0" y1="336.6" x2="601.0" y2="336.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="551.8" y="321.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="551" y="320" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="551.6" y="320.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="556.0" y1="322.2" x2="579.0" y2="322.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="595.0" y1="326.6" x2="601.0" y2="326.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="551.8" y="311.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="551" y="310" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="551.6" y="310.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="556.0" y1="312.2" x2="579.0" y2="312.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="595.0" y1="316.6" x2="601.0" y2="316.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="551.8" y="301.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="551" y="300" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="551.6" y="300.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="556.0" y1="302.2" x2="579.0" y2="302.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="595.0" y1="306.6" x2="601.0" y2="306.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <ellipse cx="374.0" cy="426.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="345.8" y="417.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="416" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="416.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="418.2" x2="373.0" y2="418.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="422.6" x2="395.0" y2="422.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="345.8" y="407.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="406" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="406.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="408.2" x2="373.0" y2="408.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="412.6" x2="395.0" y2="412.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="345.8" y="397.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="396" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="396.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="398.2" x2="373.0" y2="398.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="402.6" x2="395.0" y2="402.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="345.8" y="387.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="386" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="386.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="388.2" x2="373.0" y2="388.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="392.6" x2="395.0" y2="392.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="345.8" y="377.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="376" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="376.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="378.2" x2="373.0" y2="378.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="382.6" x2="395.0" y2="382.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="345.8" y="367.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="345" y="366" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="345.6" y="366.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="350.0" y1="368.2" x2="373.0" y2="368.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="389.0" y1="372.6" x2="395.0" y2="372.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <ellipse cx="464.0" cy="428.5" rx="28" ry="5.5" fill="#02140a" fill-opacity="0.58" filter="url(#ls-chloroplast-soft)"/>
+  <rect x="435.8" y="419.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="418" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="418.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="420.2" x2="463.0" y2="420.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="424.6" x2="485.0" y2="424.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="409.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="408" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="408.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="410.2" x2="463.0" y2="410.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="414.6" x2="485.0" y2="414.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="399.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="398" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="398.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="400.2" x2="463.0" y2="400.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="404.6" x2="485.0" y2="404.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="389.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="388" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="388.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="390.2" x2="463.0" y2="390.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="394.6" x2="485.0" y2="394.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="379.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="378" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="378.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="380.2" x2="463.0" y2="380.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="384.6" x2="485.0" y2="384.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="369.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="368" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="368.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="370.2" x2="463.0" y2="370.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="374.6" x2="485.0" y2="374.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+  <rect x="435.8" y="359.4" width="53.4" height="8.8" rx="4.4" fill="#031a0c" fill-opacity="0.45"/>
+  <rect x="435" y="358" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-granum-disc)" stroke="#14532d" stroke-width="0.9"/>
+  <rect x="435.6" y="358.5" width="52.8" height="8.0" rx="4.0" fill="url(#ls-chloroplast-granum-top)"/>
+  <line x1="440.0" y1="360.2" x2="463.0" y2="360.2" stroke="#dcfce7" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round"/>
+  <line x1="479.0" y1="364.6" x2="485.0" y2="364.6" stroke="#86efac" stroke-width="0.75" stroke-opacity="0.42" stroke-linecap="round"/>
+</g>
+<g id="part-thylakoid" class="part" data-label="Thylakoid" data-info="One flattened disc. Its membrane holds chlorophyll and carries out the light-dependent reactions.">
+  <rect x="303.6" y="289.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="303" y="288" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="330.0" cy="291.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="308.0" y1="290.1" x2="333.0" y2="290.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="385.6" y="263.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="385" y="262" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="412.0" cy="265.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="390.0" y1="264.1" x2="415.0" y2="264.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="473.6" y="269.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="473" y="268" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="500.0" cy="271.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="478.0" y1="270.1" x2="503.0" y2="270.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="551.6" y="301.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="551" y="300" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="578.0" cy="303.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="556.0" y1="302.1" x2="581.0" y2="302.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="345.6" y="367.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="345" y="366" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="372.0" cy="369.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="350.0" y1="368.1" x2="375.0" y2="368.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+  <rect x="435.6" y="359.3" width="53.4" height="8.8" rx="4.4" fill="#052e16" fill-opacity="0.48"/>
+  <rect x="435" y="358" width="54" height="9" rx="4.5" fill="url(#ls-chloroplast-thylakoid-disc)" stroke="#3f6212" stroke-width="0.95"/>
+  <ellipse cx="462.0" cy="361.3" rx="23.5" ry="2.2" fill="#fefce8" fill-opacity="0.42"/>
+  <line x1="440.0" y1="360.1" x2="465.0" y2="360.1" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.78" stroke-linecap="round"/>
+</g>
+<g id="part-starch" class="part" data-label="Starch grain" data-info="Glucose made in photosynthesis, stored as starch.">
+  <g transform="rotate(-12 545 372)"><ellipse cx="547" cy="374.6" rx="30" ry="16" fill="#02170c" fill-opacity="0.52" filter="url(#ls-chloroplast-soft)"/><ellipse cx="545" cy="372" rx="30" ry="16" fill="url(#ls-chloroplast-starch-grad)" stroke="#5b21b6" stroke-width="1.05"/><ellipse cx="539.6" cy="370.7" rx="19.2" ry="9.3" fill="none" stroke="#6d28d9" stroke-width="0.7" stroke-opacity="0.28"/><ellipse cx="537.8" cy="370.1" rx="10.2" ry="4.8" fill="none" stroke="#6d28d9" stroke-width="0.65" stroke-opacity="0.26"/><ellipse cx="535.4" cy="366.6" rx="10.2" ry="3.5" fill="#ffffff" fill-opacity="0.65"/><path d="M549.5 385.4 A27.0 14.4 0 0 0 570.8 374.4" fill="none" stroke="#ede9fe" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/></g>
+  <g transform="rotate(20 300 340)"><ellipse cx="302" cy="342.6" rx="17" ry="10" fill="#02170c" fill-opacity="0.52" filter="url(#ls-chloroplast-soft)"/><ellipse cx="300" cy="340" rx="17" ry="10" fill="url(#ls-chloroplast-starch-grad)" stroke="#5b21b6" stroke-width="1.05"/><ellipse cx="296.9" cy="339.2" rx="10.9" ry="5.8" fill="none" stroke="#6d28d9" stroke-width="0.7" stroke-opacity="0.28"/><ellipse cx="295.9" cy="338.8" rx="5.8" ry="3.0" fill="none" stroke="#6d28d9" stroke-width="0.65" stroke-opacity="0.26"/><ellipse cx="294.6" cy="336.6" rx="5.8" ry="2.2" fill="#ffffff" fill-opacity="0.65"/><path d="M302.6 348.4 A15.3 9.0 0 0 0 314.6 341.5" fill="none" stroke="#ede9fe" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/></g>
+</g>
+<g id="part-lipid" class="part" data-label="Lipid droplet (plastoglobule)" data-info="Stores lipids and pigments.">
+  <circle cx="456.2" cy="237.6" r="6.2" fill="#031a0d" fill-opacity="0.52"/><circle cx="455" cy="236" r="6.0" fill="url(#ls-chloroplast-lipid-grad)" stroke="#92400e" stroke-width="0.8"/><ellipse cx="453.2" cy="234.0" rx="2.0" ry="1.3" transform="rotate(-30 453.2 234.0)" fill="#ffffff" fill-opacity="0.85"/><path d="M456.0 240.5 A4.6 4.6 0 0 0 459.5 237.0" fill="none" stroke="#fef08a" stroke-width="0.85" stroke-opacity="0.65" stroke-linecap="round"/>
+  <circle cx="421.2" cy="419.6" r="6.2" fill="#031a0d" fill-opacity="0.52"/><circle cx="420" cy="418" r="6.0" fill="url(#ls-chloroplast-lipid-grad)" stroke="#92400e" stroke-width="0.8"/><ellipse cx="418.2" cy="416.0" rx="2.0" ry="1.3" transform="rotate(-30 418.2 416.0)" fill="#ffffff" fill-opacity="0.85"/><path d="M421.0 422.5 A4.6 4.6 0 0 0 424.5 419.0" fill="none" stroke="#fef08a" stroke-width="0.85" stroke-opacity="0.65" stroke-linecap="round"/>
+  <circle cx="623.2" cy="331.6" r="6.2" fill="#031a0d" fill-opacity="0.52"/><circle cx="622" cy="330" r="6.0" fill="url(#ls-chloroplast-lipid-grad)" stroke="#92400e" stroke-width="0.8"/><ellipse cx="620.2" cy="328.0" rx="2.0" ry="1.3" transform="rotate(-30 620.2 328.0)" fill="#ffffff" fill-opacity="0.85"/><path d="M623.0 334.5 A4.6 4.6 0 0 0 626.5 331.0" fill="none" stroke="#fef08a" stroke-width="0.85" stroke-opacity="0.65" stroke-linecap="round"/>
+</g>
+<g id="part-dna" class="part" data-label="Chloroplast DNA" data-info="Circular DNA that codes for some of the chloroplast’s own proteins.">
+  <path d="M296 372C296.7 368.3 306.3 365 310 366C313.7 367 314.3 375.7 318 378C321.7 380.3 331.3 377.3 332 380C332.7 382.7 326.3 392.7 322 394C317.7 395.3 310.3 391.7 306 388C301.7 384.3 295.3 375.7 296 372Z" fill="none" stroke="#031a0d" stroke-width="5.2" stroke-opacity="0.55" transform="translate(1.2 1.8)" filter="url(#ls-chloroplast-soft)"/>
+  <path d="M296 372C296.7 368.3 306.3 365 310 366C313.7 367 314.3 375.7 318 378C321.7 380.3 331.3 377.3 332 380C332.7 382.7 326.3 392.7 322 394C317.7 395.3 310.3 391.7 306 388C301.7 384.3 295.3 375.7 296 372Z" fill="none" stroke="#831843" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M296 372C296.7 368.3 306.3 365 310 366C313.7 367 314.3 375.7 318 378C321.7 380.3 331.3 377.3 332 380C332.7 382.7 326.3 392.7 322 394C317.7 395.3 310.3 391.7 306 388C301.7 384.3 295.3 375.7 296 372Z" fill="none" stroke="url(#ls-chloroplast-dna-grad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M298.5 370.5C301.5 366.2 308.5 367.2 311.5 369.5C314.5 371.8 313.5 377.8 317.5 379.5C321.5 381.2 329.5 375.5 330.8 379.2C332 383 324.5 391 320.5 392.2C316.5 393.5 311 389.5 307.2 386.2C303.4 382.9 295.8 374.8 298.5 370.5Z" fill="none" stroke="#fbcfe8" stroke-width="1.1" stroke-opacity="0.82" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="part-ribosomes" class="part" data-label="70S ribosomes" data-info="Small ribosomes that make chloroplast proteins.">
+  <circle cx="620.8" cy="297.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="620.0" cy="296.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="621.3" cy="296.0" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="619.1" cy="295.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="632.8" cy="315.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="632.0" cy="314.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="632.9" cy="315.0" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="631.1" cy="313.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="612.8" cy="353.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="612.0" cy="352.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="611.9" cy="353.3" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="611.1" cy="351.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="516.8" cy="415.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="516.0" cy="414.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="515.0" cy="414.8" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="515.1" cy="413.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="492.8" cy="225.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="492.0" cy="224.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="490.7" cy="223.8" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="491.1" cy="223.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="366.8" cy="247.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="366.0" cy="246.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="365.3" cy="244.9" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="365.1" cy="245.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="284.8" cy="313.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="284.0" cy="312.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="284.3" cy="310.7" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="283.1" cy="311.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="352.8" cy="409.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="352.0" cy="408.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="353.1" cy="407.3" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="351.1" cy="407.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="470.8" cy="429.0" r="3.4" fill="#02170c" fill-opacity="0.5"/><circle cx="470.0" cy="428.0" r="3.0" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.55"/><circle cx="471.2" cy="428.4" r="1.9" fill="url(#ls-chloroplast-ribo-grad)" stroke="#155e75" stroke-width="0.45"/><circle cx="469.1" cy="427.0" r="0.85" fill="#ffffff" fill-opacity="0.85"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="224" x2="288" y2="224" stroke="#cbbfd8" stroke-width="1"/><circle cx="288" cy="224" r="2.2" fill="#fff"/><text x="204" y="229" text-anchor="end">Outer membrane</text><line x1="210" y1="266" x2="412" y2="266" stroke="#cbbfd8" stroke-width="1"/><circle cx="412" cy="266" r="2.2" fill="#fff"/><text x="204" y="271" text-anchor="end">Thylakoid</text><line x1="210" y1="303" x2="318" y2="303" stroke="#cbbfd8" stroke-width="1"/><circle cx="318" cy="303" r="2.2" fill="#fff"/><text x="204" y="308" text-anchor="end">Granum</text><line x1="210" y1="388" x2="306" y2="388" stroke="#cbbfd8" stroke-width="1"/><circle cx="306" cy="388" r="2.2" fill="#fff"/><text x="204" y="393" text-anchor="end">Chloroplast DNA</text><line x1="690" y1="230" x2="600" y2="230" stroke="#cbbfd8" stroke-width="1"/><circle cx="600" cy="230" r="2.2" fill="#fff"/><text x="696" y="235" text-anchor="start">Inner membrane</text><line x1="690" y1="257" x2="455" y2="236" stroke="#cbbfd8" stroke-width="1"/><circle cx="455" cy="236" r="2.2" fill="#fff"/><text x="696" y="262" text-anchor="start" font-size="13.5">Lipid droplet (plastoglobule)</text><line x1="690" y1="308" x2="540" y2="308" stroke="#cbbfd8" stroke-width="1"/><circle cx="540" cy="308" r="2.2" fill="#fff"/><text x="696" y="313" text-anchor="start">Stroma lamella</text><line x1="690" y1="370" x2="556" y2="370" stroke="#cbbfd8" stroke-width="1"/><circle cx="556" cy="370" r="2.2" fill="#fff"/><text x="696" y="375" text-anchor="start">Starch grain</text><line x1="690" y1="398" x2="560" y2="398" stroke="#cbbfd8" stroke-width="1"/><circle cx="560" cy="398" r="2.2" fill="#fff"/><text x="696" y="403" text-anchor="start">Stroma</text><line x1="690" y1="425" x2="516" y2="414" stroke="#cbbfd8" stroke-width="1"/><circle cx="516" cy="414" r="2.2" fill="#fff"/><text x="696" y="430" text-anchor="start">70S ribosomes</text></g>
+</svg>

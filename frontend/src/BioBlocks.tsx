@@ -133,7 +133,7 @@ function ProteinCanvas({pdb,compact,style,colour}:{pdb:string;compact?:boolean;s
 function ProteinControls({style,setStyle,colour,setColour}:{style:ProteinStyle;setStyle:(s:ProteinStyle)=>void;colour:'spectrum'|'chain';setColour:(c:'spectrum'|'chain')=>void}){
   return <>
     <div className="cut-control" role="group" aria-label="Display">{PROTEIN_STYLES.map(([k,l])=><button type="button" key={k} className="cut-mode" aria-pressed={style===k} onClick={()=>setStyle(k)}>{l}</button>)}</div>
-    {style!=='sticks'&&<div className="dimension-switch" role="group" aria-label="Colour"><button type="button" className="cut-mode" aria-pressed={colour==='spectrum'} onClick={()=>setColour('spectrum')} title="N-terminus blue to C-terminus red">Rainbow</button><button type="button" className="cut-mode" aria-pressed={colour==='chain'} onClick={()=>setColour('chain')}>By chain</button></div>}
+    {style!=='sticks'&&<div className="dimension-switch" role="group" aria-label="Colour"><button type="button" className="cut-mode" aria-pressed={colour==='spectrum'} onClick={()=>setColour('spectrum')} title="N-terminus blue to C-terminus red">Rainbow</button><button type="button" className="cut-mode" aria-pressed={colour==='chain'} onClick={()=>setColour('chain')}>By Chain</button></div>}
   </>;
 }
 
@@ -151,7 +151,7 @@ export function ProteinView({block:b}:{block:Of<'protein'>}){
     {b.pdb&&<div className="diagram-inline protein-inline">
       {open?<div className="diagram-inline paused" aria-hidden="true"/>:<ProteinCanvas pdb={b.pdb} compact style={style} colour={colour}/>}
       <div className="diagram-inline-bar">{controls}<span className="diagram-inline-status">{b.pdb_title&&<span className="protein-caption">{b.pdb_title.charAt(0)+b.pdb_title.slice(1).toLowerCase()}</span>}</span>
-        <button type="button" className="holo-toggle expand" onClick={()=>setOpen(true)}><i className="fas fa-expand" aria-hidden="true"/> Full view</button></div>
+        <button type="button" className="holo-toggle expand" onClick={()=>setOpen(true)}><i className="fas fa-expand" aria-hidden="true"/> Full View</button></div>
     </div>}
     <Facts rows={rows}/>
     {b.function&&<p className="bio-function"><strong>Function.</strong> {b.function}</p>}

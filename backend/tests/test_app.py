@@ -76,19 +76,12 @@ async def test_search_archive_restore_and_rewind(client,tmp_path):
     assert (await client.patch('/conversations/'+cid,json={'title':'Study notes','pinned':True,'archived':False})).status_code==200
     assert Store(tmp_path).conversations()[0]['archived'] is False
 
-async def test_structure_library_and_response_styles(client):
+async def test_response_styles(client):
     await configure(client)
-    assert (await client.get('/diagrams')).json()==[]
     assert (await client.post('/chat',json={'text':'Explain ethanol','response_style':'concise'})).status_code==200
     assert 'Quick answer mode' in FakeProvider.last_system
     # The step-by-step tutor style was removed.
     assert (await client.post('/chat',json={'text':'Explain ethanol','response_style':'tutor'})).status_code==422
-    diagrams=(await client.get('/diagrams')).json()
-    assert len(diagrams)==1
-    assert diagrams[0]['block']['label']=='Ethanol'
-    assert diagrams[0]['block']['smiles']=='CCO'
-    assert '<svg' in diagrams[0]['block']['svg']
-    assert diagrams[0]['conversation_id']
     assert (await client.post('/chat',json={'text':'Explain ethanol','response_style':'concise'})).status_code==200
     assert 'short, not curt' in FakeProvider.last_system
     assert (await client.post('/chat',json={'text':'Hello','response_style':'unsupported'})).status_code==422

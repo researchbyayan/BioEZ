@@ -29,7 +29,6 @@
 .reaction-arrow>span { font-size:11px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; }.reaction-arrow b { font-size:38px; line-height:1; font-weight:400; }
 :root[data-diagram-layout=scroll] .molecule-row,:root[data-diagram-layout=scroll] .reaction-layout { flex-wrap:nowrap; overflow-x:auto; padding-bottom:14px; scrollbar-width:thin; scrollbar-color:#5f506c transparent; }
 :root[data-diagram-layout=scroll] .reaction-term,:root[data-diagram-layout=scroll] .reaction-arrow { flex-shrink:0; }
-.structure-panel .molecule-card { width:100%!important; max-width:100%; margin:18px 0!important; }.structure-panel .chem-card figcaption strong { display:block; }.structure-panel .reaction-participant { width:150px; }
 .diagram-preferences { padding:12px 0; margin:8px 0 16px; border-top:1px solid #ffffff12; border-bottom:1px solid #ffffff12; }
 .diagram-preferences summary { cursor:pointer; font-size:13px; color:#cbbada; padding:5px 0; }
 .diagram-preferences label { display:block; font-size:12px; margin:15px 0 0; line-height:1.6; }.diagram-preferences select { display:block; width:100%; padding:10px; margin-top:7px; border:1px solid #ffffff20; border-radius:8px; background:#1e1524; color:#e5dfeb; font-size:12px; }
@@ -536,7 +535,6 @@ dialog.diagram-explorer .explorer-tools { left:12px; bottom:12px; }
 :root .app-shell .utility-dialog .organism-tabs button { display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 14px!important; border-radius:999px!important; font-size:12px; color:#d9c8f0; border:0!important; background:transparent!important; }
 :root .app-shell .utility-dialog .organism-tabs button[aria-selected=true] { background:#7c3aed66!important; color:#fff; }
 .organism-tabs span { font-size:10px; opacity:.65; }
-:root .app-shell .utility-dialog .library-card.feature { grid-column:span 2; border-color:#c084fc66!important; background:linear-gradient(140deg,#7c3aed24,#ffffff05)!important; }
 .library-card small { font-size:11px; color:var(--muted); }
 /* ---- Drill-down from the whole body ---- */
 :root .app-shell .utility-dialog .detail-link { margin-top:10px; display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 13px!important; border-radius:999px!important; font-size:12px; color:#fff; background:#7c3aed66!important; border:1px solid #c084fc88!important; }
@@ -567,3 +565,16 @@ dialog.diagram-explorer .explorer-tools { left:12px; bottom:12px; }
 .piece-tip[hidden] { display:none; }
 :root .app-shell .utility-dialog .parts-bulk button[aria-pressed=true] { background:#7c3aed59!important; }
 :root .app-shell .utility-dialog .parts-bulk button[aria-pressed=false] { opacity:.55; }
+
+/* Library cards with pictures */
+.diagram-library { width:min(1040px,94vw)!important; height:min(820px,90vh); display:flex; flex-direction:column; overflow:hidden!important; }
+.library-results { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:#c49aef33 transparent; padding-right:4px; }
+.library-grid { grid-template-columns:repeat(auto-fill,minmax(172px,1fr)); gap:12px; }
+.diagram-thumb { display:block; width:100%; aspect-ratio:3/2; border-radius:9px; overflow:hidden; background:radial-gradient(circle at 50% 42%,#2b2338,#17131d); }
+.diagram-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+:root .app-shell .utility-dialog .library-card,.library-card { padding:8px 8px 11px!important; gap:3px; align-items:stretch; }
+.library-card .library-name { margin:7px 4px 0; font-size:12.5px; font-weight:500; line-height:1.35; }
+.library-card .library-kind { margin:0 4px; font-size:11px; font-weight:400; letter-spacing:0; color:var(--muted); }
+.organism-tabs { flex-wrap:wrap; align-self:flex-start; margin:10px 0 4px; }
+
+.organism-tabs { margin-bottom:14px; }

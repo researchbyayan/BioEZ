@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="External Anatomy of an Insect (Grasshopper)" data-section="External">
+<defs>
+  <filter id="animal-insect-soft-blur" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="3.2"/>
+  </filter>
+  <filter id="animal-insect-micro-blur" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="1.3"/>
+  </filter>
+  <clipPath id="animal-insect-abdomen-clip"><path d="M414 298C484 296 558 305 622 322C638 327 648 335 646 348C598 372 518 386 414 384Z"/></clipPath>
+  <clipPath id="animal-insect-wing-clip"><path d="M388 288C452 266 530 268 600 286C636 295 656 306 666 318C594 328 492 324 396 312Z"/></clipPath>
+  <clipPath id="animal-insect-thorax-clip"><path d="M336 276C364 265 394 269 418 288L420 384C392 394 362 390 338 372Z"/></clipPath>
+  <clipPath id="animal-insect-head-clip"><path d="M342 278C308 258 280 264 268 290C258 320 264 354 282 376C304 382 324 378 340 366Z"/></clipPath>
+  <clipPath id="animal-insect-femur-clip"><path d="M430 356C456 296 496 244 546 214C556 211 561 220 556 232C518 278 480 326 446 372Z"/></clipPath>
+  <clipPath id="animal-insect-eye-clip"><ellipse cx="300" cy="300" rx="17" ry="21" transform="rotate(10 300 300)"/></clipPath>
+
+  <!-- Glossy chitin emerald-lime abdomen & head -->
+  <linearGradient id="animal-insect-abdomen-grad" x1="0.25" y1="0.02" x2="0.45" y2="0.98">
+    <stop offset="0%" stop-color="#dcfce7"/>
+    <stop offset="20%" stop-color="#86efac"/>
+    <stop offset="52%" stop-color="#22c55e"/>
+    <stop offset="84%" stop-color="#15803d"/>
+    <stop offset="96%" stop-color="#052e16"/>
+    <stop offset="100%" stop-color="#166534"/>
+  </linearGradient>
+  <linearGradient id="animal-insect-head-grad" x1="0.18" y1="0.08" x2="0.82" y2="0.94">
+    <stop offset="0%" stop-color="#dcfce7"/>
+    <stop offset="28%" stop-color="#86efac"/>
+    <stop offset="66%" stop-color="#22c55e"/>
+    <stop offset="100%" stop-color="#14532d"/>
+  </linearGradient>
+
+  <!-- Forewing leathery amber tegmen -->
+  <linearGradient id="animal-insect-wing-grad" x1="0.18" y1="0.04" x2="0.62" y2="0.96">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="28%" stop-color="#fbbf24"/>
+    <stop offset="72%" stop-color="#d97706"/>
+    <stop offset="100%" stop-color="#78350f"/>
+  </linearGradient>
+
+  <!-- Thorax glossy violet-amethyst chitin -->
+  <linearGradient id="animal-insect-thorax-grad" x1="0.16" y1="0.05" x2="0.72" y2="0.96">
+    <stop offset="0%" stop-color="#f5d0fe"/>
+    <stop offset="22%" stop-color="#d8b4fe"/>
+    <stop offset="54%" stop-color="#a855f7"/>
+    <stop offset="86%" stop-color="#6b21a8"/>
+    <stop offset="100%" stop-color="#3b0764"/>
+  </linearGradient>
+
+  <!-- Legs glossy emerald-jade chitin -->
+  <linearGradient id="animal-insect-leg-grad" x1="0.12" y1="0.08" x2="0.88" y2="0.92">
+    <stop offset="0%" stop-color="#a7f3d0"/>
+    <stop offset="28%" stop-color="#34d399"/>
+    <stop offset="68%" stop-color="#059669"/>
+    <stop offset="100%" stop-color="#064e3b"/>
+  </linearGradient>
+
+  <!-- Compound eye ruby-crimson dome -->
+  <radialGradient id="animal-insect-eye-grad" cx="0.34" cy="0.30" r="0.70">
+    <stop offset="0%" stop-color="#fecaca"/>
+    <stop offset="28%" stop-color="#f87171"/>
+    <stop offset="62%" stop-color="#dc2626"/>
+    <stop offset="88%" stop-color="#7f1d1d"/>
+    <stop offset="100%" stop-color="#450a0a"/>
+  </radialGradient>
+
+  <!-- Ocellus, Antenna, Mouthparts, Tympanum, Spiracles -->
+  <radialGradient id="animal-insect-ocellus-grad" cx="0.34" cy="0.32" r="0.68">
+    <stop offset="0%" stop-color="#fefce8"/>
+    <stop offset="35%" stop-color="#fbbf24"/>
+    <stop offset="82%" stop-color="#b45309"/>
+    <stop offset="100%" stop-color="#451a03"/>
+  </radialGradient>
+  <linearGradient id="animal-insect-ant-grad" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="38%" stop-color="#67e8f9"/>
+    <stop offset="82%" stop-color="#0891b2"/>
+    <stop offset="100%" stop-color="#164e63"/>
+  </linearGradient>
+  <linearGradient id="animal-insect-mouth-grad" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+    <stop offset="0%" stop-color="#fed7aa"/>
+    <stop offset="40%" stop-color="#fb923c"/>
+    <stop offset="85%" stop-color="#c2410c"/>
+    <stop offset="100%" stop-color="#7c2d12"/>
+  </linearGradient>
+  <radialGradient id="animal-insect-tymp-grad" cx="0.36" cy="0.34" r="0.68">
+    <stop offset="0%" stop-color="#fce7f3"/>
+    <stop offset="42%" stop-color="#f472b6"/>
+    <stop offset="84%" stop-color="#be185d"/>
+    <stop offset="100%" stop-color="#831843"/>
+  </radialGradient>
+  <radialGradient id="animal-insect-spiracle-grad" cx="0.35" cy="0.32" r="0.68">
+    <stop offset="0%" stop-color="#fecaca"/>
+    <stop offset="48%" stop-color="#f87171"/>
+    <stop offset="100%" stop-color="#991b1b"/>
+  </radialGradient>
+</defs>
+<g id="part-abdomen" class="part" data-label="Abdomen" data-info="Holds the digestive and reproductive organs. It is divided into segments.">
+  <path d="M414 298C484 296 558 305 622 322C638 327 648 335 646 348C598 372 518 386 414 384Z" fill="url(#animal-insect-abdomen-grad)"/>
+  <g clip-path="url(#animal-insect-abdomen-clip)">
+    <!-- Glossy dorsal chitin specular band -->
+    <path d="M418 306C490 304 562 313 628 329C564 322 492 318 418 320Z" fill="#f0fdf4" fill-opacity="0.34" filter="url(#animal-insect-soft-blur)"/>
+    <!-- Lateral pleural fold separating dorsal tergites from ventral sternites -->
+    <path d="M416 350C500 352 574 348 640 342" fill="none" stroke="#14532d" stroke-width="1.4" stroke-opacity="0.55"/>
+    <path d="M416 348.5C500 350.5 574 346.5 640 340.5" fill="none" stroke="#bbf7d0" stroke-width="0.9" stroke-opacity="0.48"/>
+    <!-- Overlapping tergite/sternite intersegmental shadows, grooves, & bevel highlights -->
+    <path d="M441.8 301.3Q448.8 341.1 441.8 381.0M467.8 303.7Q474.8 340.9 467.8 378.0M493.8 306.0Q500.8 340.5 493.8 375.0M519.8 308.4Q526.8 340.2 519.8 372.0M545.8 310.7Q552.8 339.9 545.8 369.1M571.8 313.0Q578.8 339.6 571.8 366.1M597.8 315.4Q604.8 339.2 597.8 363.1M623.8 317.7Q630.8 338.9 623.8 360.1" fill="none" stroke="#052e16" stroke-width="2.6" stroke-opacity="0.32" stroke-linecap="round"/>
+    <path d="M440.0 301.3Q447.0 341.1 440.0 381.0M466.0 303.7Q473.0 340.9 466.0 378.0M492.0 306.0Q499.0 340.5 492.0 375.0M518.0 308.4Q525.0 340.2 518.0 372.0M544.0 310.7Q551.0 339.9 544.0 369.1M570.0 313.0Q577.0 339.6 570.0 366.1M596.0 315.4Q603.0 339.2 596.0 363.1M622.0 317.7Q629.0 338.9 622.0 360.1" fill="none" stroke="#14532d" stroke-width="1.45" stroke-opacity="0.88" stroke-linecap="round"/>
+    <path d="M438.0 303.3Q445.0 341.1 438.0 379.0M464.0 305.7Q471.0 340.9 464.0 376.0M490.0 308.0Q497.0 340.5 490.0 373.0M516.0 310.4Q523.0 340.2 516.0 370.0M542.0 312.7Q549.0 339.9 542.0 367.1M568.0 315.0Q575.0 339.6 568.0 364.1M594.0 317.4Q601.0 339.2 594.0 361.1M620.0 319.7Q627.0 338.9 620.0 358.1" fill="none" stroke="#dcfce7" stroke-width="1.05" stroke-opacity="0.48" stroke-linecap="round"/>
+    <!-- Soft contact shadow cast by forewing along upper abdomen -->
+    <path d="M414 312C504 320 584 326 644 326L644 334C584 336 504 330 414 322Z" fill="#052e16" fill-opacity="0.35" filter="url(#animal-insect-soft-blur)"/>
+    <!-- Soft contact shadow cast by hind femur -->
+    <path d="M432 356C456 320 478 302 498 298L512 302C490 326 468 354 446 376Z" fill="#052e16" fill-opacity="0.38" filter="url(#animal-insect-soft-blur)"/>
+    <!-- Ventral rim reflection -->
+    <path d="M424 380C516 382 590 368 642 346" fill="none" stroke="#86efac" stroke-width="1.8" stroke-opacity="0.38" filter="url(#animal-insect-micro-blur)"/>
+  </g>
+  <path d="M414 298C484 296 558 305 622 322C638 327 648 335 646 348C598 372 518 386 414 384Z" fill="none" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+</g>
+<g id="part-spiracles" class="part" data-label="Spiracles" data-info="Openings that let air into the tracheae, the tubes that carry oxygen to the tissues.">
+  <ellipse cx="453" cy="360.0" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="453" cy="360.2" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M450.6 358.4Q453.0 357.2 455.2 358.6" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="479" cy="358.7" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="479" cy="358.9" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M476.6 357.1Q479.0 355.9 481.2 357.3" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="505" cy="357.4" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="505" cy="357.59999999999997" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M502.6 355.8Q505.0 354.6 507.2 356.0" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="531" cy="356.1" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="531" cy="356.3" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M528.6 354.5Q531.0 353.3 533.2 354.7" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="557" cy="354.8" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="557" cy="355.0" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M554.6 353.2Q557.0 352.0 559.2 353.4" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="583" cy="353.5" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="583" cy="353.7" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M580.6 351.9Q583.0 350.7 585.2 352.1" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/><ellipse cx="609" cy="352.2" rx="4.0" ry="3.4" fill="url(#animal-insect-spiracle-grad)" stroke="#7f1d1d" stroke-width="0.85"/><ellipse cx="609" cy="352.4" rx="1.6" ry="2.0" fill="#2a070b"/><path d="M606.6 350.6Q609.0 349.4 611.2 350.8" fill="none" stroke="#fecaca" stroke-width="0.8" stroke-opacity="0.85" stroke-linecap="round"/>
+</g>
+<g id="part-wing" class="part" data-label="Forewing" data-info="A leathery wing that covers and protects the folded hind wing.">
+  <path d="M388 288C452 266 530 268 600 286C636 295 656 306 666 318C594 328 492 324 396 312Z" fill="url(#animal-insect-wing-grad)" fill-opacity="0.88"/>
+  <g clip-path="url(#animal-insect-wing-clip)">
+    <!-- Glossy anterior costal ridge highlight -->
+    <path d="M394 288C456 268 532 271 602 288C626 294 646 302 658 313C636 304 612 296 588 291C526 278 458 276 396 294Z" fill="#fefce8" fill-opacity="0.38" filter="url(#animal-insect-micro-blur)"/>
+    <!-- Delicate reticulated cross-veins -->
+    <path d="M423.7 285.1L413.8 295.2M418.9 303.9L429.4 310.9M441.6 283.6L434.6 293.9M431.6 293.9L433.8 303.0M455.4 282.6L449.6 293.1M452.8 302.5L459.8 311.1M451.6 293.1L456.8 302.5M473.3 282.1L470.7 292.7M467.7 292.7L467.8 302.3M469.7 292.7L473.8 302.3M487.3 282.0L485.8 292.7M486.8 302.4L489.9 311.8M487.8 292.7L490.8 302.4M505.4 282.4L507.1 293.3M504.1 293.3L501.9 302.8M506.1 293.3L507.9 302.8M519.5 283.2L522.5 294.2M521.0 303.5L519.5 313.0M524.5 294.2L525.0 303.5M537.7 284.6L544.0 295.7M541.0 295.7L536.2 304.5M543.0 295.7L542.2 304.5M551.9 286.3L559.6 297.6M555.4 305.8L548.7 314.7M561.6 297.6L559.4 305.8M570.2 288.5L581.2 300.0M578.2 300.0L570.6 307.4M580.2 300.0L576.6 307.4M584.6 291.2L597.0 302.8M589.9 309.4L577.5 316.8M599.0 302.8L593.9 309.4M603.0 294.3L618.9 306.1M615.9 306.1L605.2 311.6M617.5 297.9L634.9 309.8M624.6 314.2L605.9 319.5" fill="none" stroke="#92400e" stroke-width="0.65" stroke-opacity="0.45" stroke-linecap="round"/>
+    <!-- Primary longitudinal wing veins (costa, radius, media, cubitus) -->
+    <path d="M392 294Q518 272 642 304M394 298Q520 282 656 314M398 304Q520 296 644 318M402 310Q520 308 622 321" fill="none" stroke="#78350f" stroke-width="1.35" stroke-opacity="0.85" stroke-linecap="round"/>
+    <path d="M394 293Q518 271 640 303M396 297Q520 281 654 313" fill="none" stroke="#fef9c3" stroke-width="0.7" stroke-opacity="0.6" stroke-linecap="round"/>
+    <!-- Subtle shaded posterior wing rim -->
+    <path d="M396 312C492 324 594 328 666 318" fill="none" stroke="#78350f" stroke-width="2.2" stroke-opacity="0.45"/>
+  </g>
+  <path d="M388 288C452 266 530 268 600 286C636 295 656 306 666 318C594 328 492 324 396 312Z" fill="none" stroke="#92400e" stroke-width="1.45" stroke-linejoin="round"/>
+</g>
+<g id="part-hind-leg" class="part" data-label="Hind leg (jumping)" data-info="Large muscles in the femur power the jump.">
+  <!-- Dorsal tibial jumping spines -->
+  <path d="M560.6 259.8L565.4 257.0M563.7 278.1L568.5 275.3M566.8 296.3L571.6 293.5M570.0 314.5L574.8 311.7M573.1 332.7L577.9 329.9M576.2 351.0L581.0 348.2M579.3 369.2L584.1 366.4M582.4 387.4L587.2 384.6M585.5 405.6L590.3 402.8M588.6 423.8L593.4 421.0M591.7 442.1L596.5 439.3" fill="none" stroke="#065f46" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M560.6 259.8L565.4 257.0M563.7 278.1L568.5 275.3M566.8 296.3L571.6 293.5M570.0 314.5L574.8 311.7M573.1 332.7L577.9 329.9M576.2 351.0L581.0 348.2M579.3 369.2L584.1 366.4M582.4 387.4L587.2 384.6M585.5 405.6L590.3 402.8M588.6 423.8L593.4 421.0M591.7 442.1L596.5 439.3" fill="none" stroke="#6ee7b7" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round"/>
+  <!-- Long tapered hind tibia -->
+  <path d="M548.2 224.8L556.0 223.4L597.2 469.5L591.2 470.5Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M550.5 227L592.6 468" fill="none" stroke="#d1fae5" stroke-width="1.4" stroke-opacity="0.72" stroke-linecap="round"/>
+  <!-- Segmented hind tarsus & claw (594, 470 -> 640, 480) -->
+  <path d="M594 467.2L611 471.2L610.2 476.0L593.2 472.6Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M611 471.4L626 474.8L625.3 479.0L610.3 475.8Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.0" stroke-linejoin="round"/>
+  <path d="M626 475.0L639 477.8L638.4 481.4L625.4 478.8Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/>
+  <path d="M638 478.5Q642.5 478.5 643 482.5" fill="none" stroke="#064e3b" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M595 469.2L638 479" fill="none" stroke="#d1fae5" stroke-width="1.0" stroke-opacity="0.7" stroke-linecap="round"/>
+  <!-- Enlarged muscular jumping femur -->
+  <path d="M430 356C456 296 496 244 546 214C556 211 561 220 556 232C518 278 480 326 446 372Z" fill="url(#animal-insect-leg-grad)"/>
+  <g clip-path="url(#animal-insect-femur-clip)">
+    <!-- Dorsal sunlit chitin ridge on femur -->
+    <path d="M434 352C460 296 498 246 546 218" fill="none" stroke="#ecfdf5" stroke-width="3.6" stroke-opacity="0.48" filter="url(#animal-insect-micro-blur)"/>
+    <!-- Classic grasshopper herringbone chevron muscle ridges -->
+    <path d="M445.9 337.5L453.7 338.6L457.1 346.4M454.6 319.7L463.9 321.6L468.5 330.9M463.6 302.9L474.1 305.4L479.7 315.8M473.0 287.3L484.3 290.2L490.5 301.4M482.8 273.2L494.5 276.3L501.0 287.7M493.2 260.7L504.7 263.7L511.0 274.9M504.2 249.8L514.9 252.4L520.6 262.9M515.5 240.1L525.1 242.1L529.9 251.6M527.2 231.4L535.3 232.7L538.9 240.8" fill="none" stroke="#064e3b" stroke-width="1.35" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M445.9 337.5L453.7 338.6L457.1 346.4M454.6 319.7L463.9 321.6L468.5 330.9M463.6 302.9L474.1 305.4L479.7 315.8M473.0 287.3L484.3 290.2L490.5 301.4M482.8 273.2L494.5 276.3L501.0 287.7M493.2 260.7L504.7 263.7L511.0 274.9M504.2 249.8L514.9 252.4L520.6 262.9M515.5 240.1L525.1 242.1L529.9 251.6M527.2 231.4L535.3 232.7L538.9 240.8" fill="none" stroke="#a7f3d0" stroke-width="0.75" stroke-opacity="0.45" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.9 -0.8)"/>
+    <!-- Lower muscular ridge shadow -->
+    <path d="M444 370C478 326 516 278 556 230" fill="none" stroke="#022c22" stroke-width="3.4" stroke-opacity="0.45" filter="url(#animal-insect-micro-blur)"/>
+  </g>
+  <path d="M430 356C456 296 496 244 546 214C556 211 561 220 556 232C518 278 480 326 446 372Z" fill="none" stroke="#064e3b" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Sculpted femoro-tibial knee joint cap -->
+  <ellipse cx="552" cy="224" rx="7.2" ry="6.2" transform="rotate(-30 552 224)" fill="#047857" stroke="#064e3b" stroke-width="1.15"/>
+  <ellipse cx="550.2" cy="221.8" rx="3.0" ry="1.8" transform="rotate(-30 550.2 221.8)" fill="#a7f3d0" fill-opacity="0.72"/>
+</g>
+<g id="part-thorax" class="part" data-label="Thorax" data-info="Three segments that carry the legs and wings.">
+  <path d="M336 276C364 265 394 269 418 288L420 384C392 394 362 390 338 372Z" fill="url(#animal-insect-thorax-grad)"/>
+  <g clip-path="url(#animal-insect-thorax-clip)">
+    <!-- Glossy pronotum top-left highlight shield -->
+    <path d="M342 278C366 269 390 272 412 288C390 286 368 288 344 296Z" fill="#faf5ff" fill-opacity="0.42" filter="url(#animal-insect-soft-blur)"/>
+    <!-- Prothorax / mesothorax / metathorax chitin plate sutures with 3D bevels -->
+    <path d="M366 271Q372 330 364 385M394 275Q400 330 394 391" fill="none" stroke="#3b0764" stroke-width="2.4" stroke-opacity="0.45" stroke-linecap="round"/>
+    <path d="M364 270Q370 330 362 384M392 274Q398 330 392 390" fill="none" stroke="#f3e8ff" stroke-width="1.05" stroke-opacity="0.62" stroke-linecap="round"/>
+    <!-- Pronotal saddle ridge & lower sternum shade -->
+    <path d="M340 318Q366 324 392 316" fill="none" stroke="#581c87" stroke-width="1.2" stroke-opacity="0.5"/>
+    <path d="M338 368C364 386 392 390 420 380L420 392C390 400 360 396 336 376Z" fill="#2e1065" fill-opacity="0.52" filter="url(#animal-insect-micro-blur)"/>
+    <path d="M342 372C368 388 394 390 416 382" fill="none" stroke="#d8b4fe" stroke-width="1.3" stroke-opacity="0.45"/>
+  </g>
+  <path d="M336 276C364 265 394 269 418 288L420 384C392 394 362 390 338 372Z" fill="none" stroke="#581c87" stroke-width="1.5" stroke-linejoin="round"/>
+</g>
+<g id="part-legs" class="part" data-label="Walking legs" data-info="Two pairs of jointed legs: coxa, trochanter, femur, tibia and tarsus.">
+
+  <circle cx="352" cy="376" r="5.2" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.1"/>
+  <path d="M348.3 372.9Q333.2 390.8 319.1 409.6L324.9 414.4Q340.8 397.2 355.7 379.1Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M350.7 374.9L321.0 411.1" fill="none" stroke="#d1fae5" stroke-width="1.4" stroke-opacity="0.72" stroke-linecap="round"/>
+  <circle cx="322" cy="412" r="4.1" fill="#059669" stroke="#064e3b" stroke-width="1.05"/>
+  <path d="M318.4 411.4Q313.5 442.4 309.5 473.6L314.5 474.4Q320.5 443.6 325.6 412.6Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M320.8 411.8L311.1 473.9" fill="none" stroke="#d1fae5" stroke-width="1.15" stroke-opacity="0.72" stroke-linecap="round"/>
+  <circle cx="312" cy="474" r="2.9" fill="#059669" stroke="#064e3b" stroke-width="0.95"/>
+  <path d="M311.1 471.1Q307.1 472.2 303.3 474.1L304.8 478.8Q309.0 478.3 312.9 476.9Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M311.7 473.0L303.8 475.6" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/><path d="M302.6 474.1Q298.5 475.2 294.7 477.0L296.0 481.2Q300.2 480.6 304.1 479.2Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M303.1 475.8L295.1 478.4" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/><path d="M294.0 477.1Q290.0 478.2 286.1 480.0L287.3 483.6Q291.4 482.9 295.3 481.5Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M294.4 478.6L286.5 481.2" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/>
+  <path d="M288.0 481.0Q284.0 484.0 282.5 486.2" fill="none" stroke="#064e3b" stroke-width="1.3" stroke-linecap="round"/>
+
+  <circle cx="396" cy="386" r="5.2" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.1"/>
+  <path d="M391.6 387.9Q399.4 406.0 408.5 423.5L415.5 420.5Q408.6 402.0 400.4 384.1Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M394.5 386.7L410.8 422.5" fill="none" stroke="#d1fae5" stroke-width="1.4" stroke-opacity="0.72" stroke-linecap="round"/>
+  <circle cx="412" cy="422" r="4.1" fill="#059669" stroke="#064e3b" stroke-width="1.05"/>
+  <path d="M408.5 421.3Q403.5 448.4 399.5 475.5L404.5 476.5Q410.5 449.6 415.5 422.7Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M410.8 421.8L401.1 475.8" fill="none" stroke="#d1fae5" stroke-width="1.15" stroke-opacity="0.72" stroke-linecap="round"/>
+  <circle cx="402" cy="476" r="2.9" fill="#059669" stroke="#064e3b" stroke-width="0.95"/>
+  <path d="M401.1 473.1Q397.1 474.2 393.3 476.1L394.8 480.8Q399.0 480.3 402.9 478.9Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M401.7 475.0L393.8 477.6" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/><path d="M392.6 476.1Q388.5 477.2 384.7 479.0L386.0 483.2Q390.2 482.6 394.1 481.2Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M393.1 477.8L385.1 480.4" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/><path d="M384.0 479.1Q380.0 480.2 376.1 482.0L377.3 485.6Q381.4 484.9 385.3 483.5Z" fill="url(#animal-insect-leg-grad)" stroke="#064e3b" stroke-width="0.95" stroke-linejoin="round"/><path d="M384.4 480.6L376.5 483.2" fill="none" stroke="#d1fae5" stroke-width="0.85" stroke-opacity="0.7" stroke-linecap="round"/>
+  <path d="M378.0 483.0Q374.0 486.0 372.5 488.2" fill="none" stroke="#064e3b" stroke-width="1.3" stroke-linecap="round"/>
+</g>
+<g id="part-head" class="part" data-label="Head" data-info="Carries the eyes, antennae and mouthparts.">
+  <path d="M342 278C308 258 280 264 268 290C258 320 264 354 282 376C304 382 324 378 340 366Z" fill="url(#animal-insect-head-grad)"/>
+  <g clip-path="url(#animal-insect-head-clip)">
+    <!-- Vertex & frons glossy chitin highlight -->
+    <path d="M272 292C282 268 308 262 334 278C316 280 294 288 278 306Z" fill="#f0fdf4" fill-opacity="0.42" filter="url(#animal-insect-soft-blur)"/>
+    <!-- Gena (cheek) & clypeus cranial sutures -->
+    <path d="M266 336Q294 344 328 338" fill="none" stroke="#14532d" stroke-width="1.25" stroke-opacity="0.52" stroke-linecap="round"/>
+    <path d="M268 334.5Q294 342.5 326 336.5" fill="none" stroke="#dcfce7" stroke-width="0.8" stroke-opacity="0.45" stroke-linecap="round"/>
+    <path d="M318 322Q324 348 318 370" fill="none" stroke="#14532d" stroke-width="1.1" stroke-opacity="0.42" stroke-linecap="round"/>
+    <!-- Lower cheek shade & subtle contact shadow under compound eye -->
+    <ellipse cx="303" cy="303" rx="18" ry="22" transform="rotate(10 303 303)" fill="#052e16" fill-opacity="0.34" filter="url(#animal-insect-micro-blur)"/>
+    <path d="M274 366C296 378 320 376 340 364L342 372C318 386 292 386 272 374Z" fill="#052e16" fill-opacity="0.45" filter="url(#animal-insect-micro-blur)"/>
+  </g>
+  <path d="M342 278C308 258 280 264 268 290C258 320 264 354 282 376C304 382 324 378 340 366Z" fill="none" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+</g>
+<g id="part-eye" class="part" data-label="Compound eye" data-info="Made of many small lenses. It is very good at detecting movement.">
+  <!-- Recessed ocular socket rim -->
+  <ellipse cx="300" cy="300" rx="18" ry="22" transform="rotate(10 300 300)" fill="#14532d" fill-opacity="0.72"/>
+  <ellipse cx="300" cy="300" rx="17" ry="21" transform="rotate(10 300 300)" fill="url(#animal-insect-eye-grad)"/>
+  <g clip-path="url(#animal-insect-eye-clip)">
+    <!-- Hexagonal ommatidia facet lattice -->
+    <path d="M298.5 281.2L296.9 283.9L293.8 283.9L292.2 281.2L293.8 278.5L296.9 278.5ZM303.1 278.5L301.6 281.2L298.4 281.2L296.9 278.5L298.4 275.8L301.6 275.8ZM307.8 281.2L306.2 283.9L303.1 283.9L301.5 281.2L303.1 278.5L306.2 278.5ZM289.2 286.6L287.6 289.3L284.5 289.3L282.9 286.6L284.5 283.9L287.6 283.9ZM293.8 283.9L292.2 286.6L289.1 286.6L287.6 283.9L289.1 281.2L292.2 281.2ZM298.5 286.6L296.9 289.3L293.8 289.3L292.2 286.6L293.8 283.9L296.9 283.9ZM303.1 283.9L301.6 286.6L298.4 286.6L296.9 283.9L298.4 281.2L301.6 281.2ZM307.8 286.6L306.2 289.3L303.1 289.3L301.5 286.6L303.1 283.9L306.2 283.9ZM312.4 283.9L310.9 286.6L307.8 286.6L306.2 283.9L307.8 281.2L310.9 281.2ZM317.1 286.6L315.5 289.3L312.4 289.3L310.8 286.6L312.4 283.9L315.5 283.9ZM289.2 291.9L287.6 294.6L284.5 294.6L282.9 291.9L284.5 289.3L287.6 289.3ZM293.8 289.3L292.2 291.9L289.1 291.9L287.6 289.3L289.1 286.6L292.2 286.6ZM298.5 291.9L296.9 294.6L293.8 294.6L292.2 291.9L293.8 289.3L296.9 289.3ZM303.1 289.3L301.6 291.9L298.4 291.9L296.9 289.3L298.4 286.6L301.6 286.6ZM307.8 291.9L306.2 294.6L303.1 294.6L301.5 291.9L303.1 289.3L306.2 289.3ZM312.4 289.3L310.9 291.9L307.8 291.9L306.2 289.3L307.8 286.6L310.9 286.6ZM317.1 291.9L315.5 294.6L312.4 294.6L310.8 291.9L312.4 289.3L315.5 289.3ZM284.5 294.6L282.9 297.3L279.8 297.3L278.3 294.6L279.8 291.9L282.9 291.9ZM289.2 297.3L287.6 300.0L284.5 300.0L282.9 297.3L284.5 294.6L287.6 294.6ZM293.8 294.6L292.2 297.3L289.1 297.3L287.6 294.6L289.1 291.9L292.2 291.9ZM298.5 297.3L296.9 300.0L293.8 300.0L292.2 297.3L293.8 294.6L296.9 294.6ZM303.1 294.6L301.6 297.3L298.4 297.3L296.9 294.6L298.4 291.9L301.6 291.9ZM307.8 297.3L306.2 300.0L303.1 300.0L301.5 297.3L303.1 294.6L306.2 294.6ZM312.4 294.6L310.9 297.3L307.8 297.3L306.2 294.6L307.8 291.9L310.9 291.9ZM317.1 297.3L315.5 300.0L312.4 300.0L310.8 297.3L312.4 294.6L315.5 294.6ZM321.7 294.6L320.2 297.3L317.1 297.3L315.5 294.6L317.1 291.9L320.2 291.9ZM284.5 300.0L282.9 302.7L279.8 302.7L278.3 300.0L279.8 297.3L282.9 297.3ZM289.2 302.7L287.6 305.4L284.5 305.4L282.9 302.7L284.5 300.0L287.6 300.0ZM293.8 300.0L292.2 302.7L289.1 302.7L287.6 300.0L289.1 297.3L292.2 297.3ZM298.5 302.7L296.9 305.4L293.8 305.4L292.2 302.7L293.8 300.0L296.9 300.0ZM303.1 300.0L301.6 302.7L298.4 302.7L296.9 300.0L298.4 297.3L301.6 297.3ZM307.8 302.7L306.2 305.4L303.1 305.4L301.5 302.7L303.1 300.0L306.2 300.0ZM312.4 300.0L310.9 302.7L307.8 302.7L306.2 300.0L307.8 297.3L310.9 297.3ZM317.1 302.7L315.5 305.4L312.4 305.4L310.8 302.7L312.4 300.0L315.5 300.0ZM321.7 300.0L320.2 302.7L317.1 302.7L315.5 300.0L317.1 297.3L320.2 297.3ZM284.5 305.4L282.9 308.1L279.8 308.1L278.3 305.4L279.8 302.7L282.9 302.7ZM289.2 308.1L287.6 310.7L284.5 310.7L282.9 308.1L284.5 305.4L287.6 305.4ZM293.8 305.4L292.2 308.1L289.1 308.1L287.6 305.4L289.1 302.7L292.2 302.7ZM298.5 308.1L296.9 310.7L293.8 310.7L292.2 308.1L293.8 305.4L296.9 305.4ZM303.1 305.4L301.6 308.1L298.4 308.1L296.9 305.4L298.4 302.7L301.6 302.7ZM307.8 308.1L306.2 310.7L303.1 310.7L301.5 308.1L303.1 305.4L306.2 305.4ZM312.4 305.4L310.9 308.1L307.8 308.1L306.2 305.4L307.8 302.7L310.9 302.7ZM317.1 308.1L315.5 310.7L312.4 310.7L310.8 308.1L312.4 305.4L315.5 305.4ZM321.7 305.4L320.2 308.1L317.1 308.1L315.5 305.4L317.1 302.7L320.2 302.7ZM289.2 313.4L287.6 316.1L284.5 316.1L282.9 313.4L284.5 310.7L287.6 310.7ZM293.8 310.7L292.2 313.4L289.1 313.4L287.6 310.7L289.1 308.1L292.2 308.1ZM298.5 313.4L296.9 316.1L293.8 316.1L292.2 313.4L293.8 310.7L296.9 310.7ZM303.1 310.7L301.6 313.4L298.4 313.4L296.9 310.7L298.4 308.1L301.6 308.1ZM307.8 313.4L306.2 316.1L303.1 316.1L301.5 313.4L303.1 310.7L306.2 310.7ZM312.4 310.7L310.9 313.4L307.8 313.4L306.2 310.7L307.8 308.1L310.9 308.1ZM317.1 313.4L315.5 316.1L312.4 316.1L310.8 313.4L312.4 310.7L315.5 310.7ZM293.8 316.1L292.2 318.8L289.1 318.8L287.6 316.1L289.1 313.4L292.2 313.4ZM298.5 318.8L296.9 321.5L293.8 321.5L292.2 318.8L293.8 316.1L296.9 316.1ZM303.1 316.1L301.6 318.8L298.4 318.8L296.9 316.1L298.4 313.4L301.6 313.4ZM307.8 318.8L306.2 321.5L303.1 321.5L301.5 318.8L303.1 316.1L306.2 316.1ZM312.4 316.1L310.9 318.8L307.8 318.8L306.2 316.1L307.8 313.4L310.9 313.4ZM303.1 321.5L301.6 324.2L298.4 324.2L296.9 321.5L298.4 318.8L301.6 318.8Z" fill="none" stroke="#450a0a" stroke-width="0.65" stroke-opacity="0.52"/>
+    <!-- Glossy corneal top-left reflection sweep -->
+    <ellipse cx="294" cy="291" rx="7.5" ry="10.5" transform="rotate(-14 294 291)" fill="#ffffff" fill-opacity="0.36" filter="url(#animal-insect-micro-blur)"/>
+    <ellipse cx="292.5" cy="288.5" rx="3.4" ry="5.2" transform="rotate(-14 292.5 288.5)" fill="#ffffff" fill-opacity="0.72"/>
+    <!-- Subtle warm lower-right rim reflection -->
+    <path d="M294 318A16 20 10 0 0 315 304" fill="none" stroke="#fca5a5" stroke-width="1.4" stroke-opacity="0.42" filter="url(#animal-insect-micro-blur)"/>
+  </g>
+  <ellipse cx="300" cy="300" rx="17" ry="21" transform="rotate(10 300 300)" fill="none" stroke="#7f1d1d" stroke-width="1.15"/>
+</g>
+<g id="part-ocellus" class="part" data-label="Ocellus (simple eye)" data-info="Senses light and dark but does not form an image.">
+  <circle cx="279" cy="286" r="5.5" fill="#14532d" fill-opacity="0.7"/>
+  <circle cx="279" cy="286" r="4.9" fill="url(#animal-insect-ocellus-grad)" stroke="#78350f" stroke-width="0.9"/>
+  <circle cx="277.3" cy="284.2" r="1.65" fill="#ffffff" fill-opacity="0.92"/>
+  <circle cx="280.6" cy="287.8" r="0.7" fill="#fef08a" fill-opacity="0.65"/>
+</g>
+<g id="part-antenna" class="part" data-label="Antenna" data-info="Senses touch and smell.">
+  <!-- Scape sockets -->
+  <circle cx="290" cy="268" r="3.8" fill="#0891b2" stroke="#164e63" stroke-width="0.9"/>
+  <circle cx="300" cy="264" r="3.8" fill="#0891b2" stroke="#164e63" stroke-width="0.9"/>
+  <path d="M292.8 266.7L291.8 264.6L290.5 262.0L289.1 258.9L287.7 255.4L285.8 251.7L284.0 247.6L282.2 243.3L279.9 239.1L277.7 234.7L275.7 230.2L273.2 226.1L270.7 222.1L268.5 218.1L265.8 214.6L263.0 211.4L260.2 207.8L256.9 204.4L253.3 201.2L249.9 197.7L246.3 194.5L242.5 191.5L239.1 188.3L235.8 185.5L232.4 183.0L229.6 180.5L227.1 178.2L224.8 176.5L223.0 174.9L222.2 174.6L221.3 174.7L220.7 175.4L220.6 176.3L221.0 177.1L222.7 178.7L224.8 180.8L227.4 183.0L230.4 185.3L233.4 188.3L236.7 191.2L240.3 194.0L243.6 197.4L247.0 200.7L250.7 203.9L253.8 207.4L256.8 210.9L259.8 214.0L262.2 217.4L264.3 220.8L266.8 224.4L269.0 228.4L271.0 232.7L273.3 236.9L275.3 241.2L277.0 245.7L279.1 249.8L280.8 253.8L282.2 257.8L283.8 261.2L285.1 264.4L286.2 267.1L287.2 269.3L290.7 269.5Z" fill="url(#animal-insect-ant-grad)" stroke="#164e63" stroke-width="0.95" stroke-linejoin="round"/>
+  <path d="M303.1 263.6L302.8 261.3L302.4 258.4L302.1 255.0L301.9 251.2L301.3 247.0L300.9 242.5L300.6 237.8L299.8 233.0L299.1 228.2L298.6 223.3L297.6 218.5L296.5 213.9L295.6 209.4L294.2 205.3L292.5 201.3L290.9 197.0L288.7 192.9L286.3 188.8L284.2 184.5L281.7 180.4L278.9 176.5L276.7 172.5L274.3 168.8L271.8 165.6L269.9 162.3L268.2 159.5L266.5 157.2L265.2 155.3L264.6 154.7L263.7 154.6L262.9 155.0L262.6 155.9L262.8 156.7L263.9 158.8L265.3 161.4L267.1 164.2L269.3 167.2L271.2 170.8L273.5 174.5L276.1 178.2L278.2 182.4L280.5 186.5L283.0 190.5L284.9 194.8L286.7 198.9L288.6 202.8L289.8 206.7L290.8 210.7L292.1 214.9L292.8 219.4L293.3 224.1L294.2 228.8L294.7 233.6L294.9 238.4L295.5 243.0L295.9 247.4L295.9 251.6L296.3 255.5L296.5 258.9L296.7 261.9L296.9 264.4L300.2 265.7Z" fill="url(#animal-insect-ant-grad)" stroke="#164e63" stroke-width="0.95" stroke-linejoin="round"/>
+  <!-- Segmented flagellomere rings -->
+  <path d="M284.2 261.0L288.7 259.1M279.4 249.6L283.6 247.8M273.6 236.7L277.4 234.9M267.1 224.3L270.5 222.2M260.0 213.8L262.8 211.5M250.8 203.7L253.1 201.4M240.4 193.9L242.4 191.6M230.5 185.2L232.3 183.1M296.8 255.4L301.6 255.1M295.9 243.0L300.5 242.6M294.6 228.8L298.8 228.2M292.3 214.8L296.2 213.9M288.9 202.7L292.2 201.4M283.2 190.5L286.1 188.9M276.2 178.2L278.8 176.6M269.4 167.1L271.7 165.7" fill="none" stroke="#164e63" stroke-width="0.75" stroke-opacity="0.62"/>
+  <!-- Specular highlights -->
+  <path d="M289.0 267.8L288.0 265.6L286.8 263.0L285.5 259.9L283.9 256.3L282.4 252.6L280.7 248.5L278.7 244.3L276.8 240.0L274.8 235.6L272.6 231.3L270.4 227.1L268.2 223.0L265.8 219.2L263.5 215.8L261.0 212.4L258.1 209.0L255.0 205.6L251.7 202.3L248.2 198.9L244.7 195.6L241.2 192.5L237.7 189.4L234.3 186.5L231.2 183.9L228.3 181.4L225.7 179.2L223.5 177.3L221.8 175.8" fill="none" stroke="#ecfeff" stroke-width="1.0" stroke-opacity="0.78" stroke-linecap="round"/>
+  <path d="M298.5 263.6L298.3 261.3L298.0 258.3L297.8 254.9L297.4 251.0L297.3 246.9L296.9 242.4L296.4 237.8L296.1 233.0L295.5 228.2L294.8 223.4L294.1 218.7L293.3 214.2L292.2 209.8L291.2 205.8L289.9 201.9L288.1 197.8L286.2 193.7L284.1 189.5L281.8 185.3L279.4 181.2L277.1 177.2L274.6 173.3L272.3 169.7L270.2 166.3L268.1 163.1L266.3 160.3L264.8 157.9L263.6 155.9" fill="none" stroke="#ecfeff" stroke-width="1.0" stroke-opacity="0.78" stroke-linecap="round"/>
+</g>
+<g id="part-mouthparts" class="part" data-label="Mouthparts" data-info="Strong mandibles for biting and chewing leaves.">
+  <!-- Sculpted mandible & labrum -->
+  <path d="M276 370C271 384 273 400 284 406C293 405 297 394 298 378Z" fill="url(#animal-insect-mouth-grad)" stroke="#7c2d12" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M275 385Q286 388 296 384" fill="none" stroke="#7c2d12" stroke-width="1.0" stroke-opacity="0.68"/>
+  <path d="M279 398L283 403L287 399L291 403" fill="none" stroke="#431407" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M277 374C275 384 276 394 282 401" fill="none" stroke="#ffedd5" stroke-width="1.2" stroke-opacity="0.72" stroke-linecap="round"/>
+  <!-- Jointed sensory maxillary palp -->
+  <path d="M298 378Q305 395 296 410" fill="none" stroke="#7c2d12" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M298 378Q305 395 296 410" fill="none" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="301" cy="386" r="1.4" fill="#7c2d12" fill-opacity="0.6"/>
+  <circle cx="301.5" cy="395" r="1.4" fill="#7c2d12" fill-opacity="0.6"/>
+  <circle cx="299" cy="403" r="1.3" fill="#7c2d12" fill-opacity="0.6"/>
+</g>
+<g id="part-tympanum" class="part" data-label="Tympanum" data-info="The hearing organ, on the first abdominal segment.">
+  <ellipse cx="428" cy="326" rx="10" ry="13" fill="#14532d" fill-opacity="0.68"/>
+  <ellipse cx="428" cy="326" rx="9" ry="12" fill="url(#animal-insect-tymp-grad)" stroke="#831843" stroke-width="1.15"/>
+  <!-- Taut acoustic membrane tension ring & auditory sclerite -->
+  <ellipse cx="428" cy="326" rx="6.2" ry="8.8" fill="none" stroke="#fbcfe8" stroke-width="0.9" stroke-opacity="0.68"/>
+  <ellipse cx="429" cy="327" rx="2.0" ry="3.2" fill="#831843" fill-opacity="0.58"/>
+  <path d="M423 321A7 10 0 0 1 432 317" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.78" stroke-linecap="round"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="172" x2="274" y2="172" stroke="#cbbfd8" stroke-width="1"/><circle cx="274" cy="172" r="2.2" fill="#fff"/><text x="204" y="177" text-anchor="end">Antenna</text><line x1="210" y1="212" x2="380" y2="276" stroke="#cbbfd8" stroke-width="1"/><circle cx="380" cy="276" r="2.2" fill="#fff"/><text x="204" y="217" text-anchor="end">Thorax</text><line x1="210" y1="286" x2="279" y2="286" stroke="#cbbfd8" stroke-width="1"/><circle cx="279" cy="286" r="2.2" fill="#fff"/><text x="204" y="291" text-anchor="end">Ocellus (simple eye)</text><line x1="210" y1="313" x2="296" y2="300" stroke="#cbbfd8" stroke-width="1"/><circle cx="296" cy="300" r="2.2" fill="#fff"/><text x="204" y="318" text-anchor="end">Compound eye</text><line x1="210" y1="346" x2="278" y2="346" stroke="#cbbfd8" stroke-width="1"/><circle cx="278" cy="346" r="2.2" fill="#fff"/><text x="204" y="351" text-anchor="end">Head</text><line x1="210" y1="396" x2="280" y2="396" stroke="#cbbfd8" stroke-width="1"/><circle cx="280" cy="396" r="2.2" fill="#fff"/><text x="204" y="401" text-anchor="end">Mouthparts</text><line x1="210" y1="456" x2="314" y2="456" stroke="#cbbfd8" stroke-width="1"/><circle cx="314" cy="456" r="2.2" fill="#fff"/><text x="204" y="461" text-anchor="end">Walking legs</text><line x1="690" y1="290" x2="560" y2="290" stroke="#cbbfd8" stroke-width="1"/><circle cx="560" cy="290" r="2.2" fill="#fff"/><text x="696" y="295" text-anchor="start">Forewing</text><line x1="690" y1="330" x2="430" y2="330" stroke="#cbbfd8" stroke-width="1"/><circle cx="430" cy="330" r="2.2" fill="#fff"/><text x="696" y="335" text-anchor="start">Tympanum</text><line x1="690" y1="357" x2="622" y2="350" stroke="#cbbfd8" stroke-width="1"/><circle cx="622" cy="350" r="2.2" fill="#fff"/><text x="696" y="362" text-anchor="start">Abdomen</text><line x1="690" y1="384" x2="479" y2="359" stroke="#cbbfd8" stroke-width="1"/><circle cx="479" cy="359" r="2.2" fill="#fff"/><text x="696" y="389" text-anchor="start">Spiracles</text><line x1="690" y1="411" x2="578" y2="380" stroke="#cbbfd8" stroke-width="1"/><circle cx="578" cy="380" r="2.2" fill="#fff"/><text x="696" y="416" text-anchor="start">Hind leg (jumping)</text></g>
+</svg>

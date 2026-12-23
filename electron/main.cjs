@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, globalShortcut, Menu, nativeTheme, nativeImage, Notification, safeStorage, screen, shell, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, nativeImage, Notification, safeStorage, screen, shell, Tray } = require('electron');
 const { readWindowState, attachWindowState, createAppTray } = require('./shell-ux.cjs');
 const whisper = require('./whisper.cjs');
 const { spawn } = require('node:child_process');
@@ -186,7 +186,7 @@ ipcMain.handle('bioez:request', async (event, command, payload) => {
   const [method, route] = resolveRoute(command,payload);
   const expired = isAccountSessionExpired();
   if (expired) {
-    if (['listConversations','searchConversations','listDiagrams','tutorList'].includes(command)) return [];
+    if (['listConversations','searchConversations','tutorList'].includes(command)) return [];
     if (command === 'listFlashcards') return {cards:[], due_count:0, total_count:0, topics:[]};
     if (command === 'listQuizzes') return {quizzes:[]};
     if (command === 'getMastery') return EMPTY_MASTERY;
@@ -379,7 +379,6 @@ function focusApp(mode) {
   window.show();
   window.focus();
   if (mode === 'new-chat') window.webContents.send('bioez:shell-action', 'new-chat');
-  else if (mode === 'quick-ask') window.webContents.send('bioez:shell-action', 'quick-ask');
 }
 ipcMain.handle('bioez:zoom', (event, action) => {
   trusted(event);
@@ -755,14 +754,11 @@ else {
       Tray, Menu, nativeImage, root,
       onShow: () => focusApp('show'),
       onNewChat: () => focusApp('new-chat'),
-      onQuickAsk: () => focusApp('quick-ask'),
       onQuit: () => app.quit(),
     });
-    try { globalShortcut.register('CommandOrControl+Shift+Space', () => focusApp('quick-ask')); } catch {}
     backendReady.catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
     app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0){createWindow();loadApp();}});
   }).catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
-  app.on('will-quit',() => {try{globalShortcut.unregisterAll();}catch{}});
   app.on('window-all-closed',() => app.quit());
   app.on('before-quit',() => {stopping=true;activeRequest?.abort();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
 }

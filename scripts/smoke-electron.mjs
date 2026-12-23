@@ -81,18 +81,17 @@ try{
   // A fresh profile is asked for its biology level first.
   const welcome=page.getByRole('dialog',{name:'Welcome to BioEZ'});
   if(await welcome.isVisible().catch(()=>false)||await welcome.waitFor({timeout:5000}).then(()=>true,()=>false))await welcome.getByRole('radio',{name:/University/}).click();
-  // Choosing a level opens Model & API by itself; open it by hand only if that did not happen.
   const connect=page.getByRole('heading',{name:'Model & API'});
-  if(!await connect.waitFor({timeout:5000}).then(()=>true,()=>false))await page.getByRole('button',{name:/Model settings/}).click();
+  await page.getByRole('button',{name:/Model settings/}).click();
   await expect(connect).toBeVisible();
   await page.getByRole('radio',{name:localOllama?/Ollama/:/Custom/}).click();
   if(localOllama){await expect(page.getByLabel('API key',{exact:true})).toHaveCount(0);}
   else{await page.getByLabel('API base URL').fill(endpoint);await page.getByLabel('API key',{exact:true}).fill('smoke-test-key');}
   await expect(page.getByLabel('Model',{exact:true})).toBeVisible({timeout:30000});
   await page.getByLabel('Model',{exact:true}).selectOption('smoke-model');
-  await page.getByRole('button',{name:'Save & connect'}).click();
+  await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByText('Connected. You’re ready to chat.')).toBeVisible({timeout:30000});
-  await page.getByRole('button',{name:'Start chatting'}).click();
+  await page.getByRole('button',{name:'Start Chatting'}).click();
   await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol and show a reaction and mechanism.');
   await page.getByRole('button',{name:'Send question'}).click();
   await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible({timeout:30000});
@@ -130,7 +129,7 @@ try{
   await page.getByRole('button',{name:'Details for Ethanol molecular structure',exact:true}).hover();
   await page.getByRole('dialog',{name:'ethanol molecular structure details'}).getByRole('button',{name:'Save PNG',exact:true}).click();
   await expect.poll(async()=>{try{return (await readFile(pngFile)).subarray(1,4).toString();}catch{return '';}}).toBe('PNG');
-  await page.getByRole('button',{name:/New conversation/}).click();
+  await page.getByRole('button',{name:/New Conversation/}).click();
   await page.locator('.history-item > button').first().click();
   await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible();
   const markdownFile=path.join(profile,'conversation.md');
@@ -139,8 +138,6 @@ try{
   await expect.poll(async()=>{try{return await readFile(markdownFile,'utf8');}catch{return '';}}).toContain('## BioEZ');
   await page.evaluate(async()=>{const chats=await window.bioez.request('listConversations');await window.bioez.request('updateConversation',{id:chats[0].id,title:'Pinned biology',pinned:true});const saved=await window.bioez.request('listConversations');if(saved[0].title!=='Pinned biology'||!saved[0].pinned)throw new Error('Chat metadata was not persisted.');});
   await page.evaluate(async()=>{
-    const diagrams=await window.bioez.request('listDiagrams');
-    if(!diagrams.some(item=>item.block.type==='molecule'&&item.block.smiles==='CCO'&&item.block.svg))throw new Error('Validated structures were missing from the library.');
     const chats=await window.bioez.request('listConversations');const id=chats[0].id;
     const original=await window.bioez.request('getConversation',id);
     if(!original.messages.some(message=>message.role==='assistant'))throw new Error('Saved answer did not restore.');
@@ -150,8 +147,6 @@ try{
     await window.bioez.request('updateConversation',{id,title:chats[0].title,pinned:true,archived:false});
   });
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await page.getByRole('button',{name:'Structure library',exact:true}).click();
-  await expect(page.getByRole('complementary',{name:'Structure library'}).locator('.structure-grid button').first()).toBeVisible();
   const isolation=await page.evaluate(()=>({node:typeof window.require,bridge:typeof window.bioez?.request}));
   if(isolation.node!=='undefined'||isolation.bridge!=='function')throw new Error('Renderer isolation/preload failed');
   if(errors.length)throw new Error(errors.join('\n'));

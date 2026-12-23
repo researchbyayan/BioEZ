@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .answer_format import normalize_json_strings
+from .answer_policy import prose as clean_prose
 from .mastery import record_quiz_result
 from .providers import ProviderError
 
@@ -99,10 +100,10 @@ def _row_to_flashcard(row: tuple[Any, ...]) -> dict[str, Any]:
         fsrs_state = default_fsrs_state(row[6])
     return {
         'id': row[0],
-        'topic': row[1],
-        'front': row[2],
-        'back': row[3],
-        'hint': row[4] or '',
+        'topic': clean_prose(row[1]),
+        'front': clean_prose(row[2]),
+        'back': clean_prose(row[3]),
+        'hint': clean_prose(row[4] or ''),
         'conversation_id': row[5],
         'due': row[6],
         'fsrs': fsrs_state,
@@ -122,10 +123,10 @@ def _row_to_quiz(row: tuple[Any, ...]) -> dict[str, Any]:
         questions = []
     return {
         'id': row[0],
-        'topic': row[1],
-        'title': row[2],
+        'topic': clean_prose(row[1]),
+        'title': clean_prose(row[2]),
         'conversation_id': row[3],
-        'questions': questions,
+        'questions': clean_prose(questions),
         'created': row[5],
         'completed_at': row[6],
         'last_score': row[7],
@@ -376,7 +377,7 @@ def _extract_block_text(block: Any) -> str:
         for step in block['steps']:
             if isinstance(step, dict) and isinstance(step.get('label'), str) and step['label'].strip():
                 parts.append(step['label'].strip())
-    return ' — '.join(parts)
+    return '; '.join(parts)
 
 
 def conversation_excerpt(store: Any, conversation_id: str, max_chars: int = 8000) -> tuple[str, str]:
@@ -562,7 +563,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
         try:
             parsed = json.loads(candidate_text)
             if isinstance(parsed, dict):
-                return parsed
+                return clean_prose(parsed)
         except ValueError:
             pass
     cleaned = normalize_json_strings(text)
@@ -573,7 +574,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
         except ValueError:
             continue
         if isinstance(candidate, dict):
-            return candidate
+            return clean_prose(candidate)
     raise ValueError('No valid JSON object was found in the model response.')
 
 

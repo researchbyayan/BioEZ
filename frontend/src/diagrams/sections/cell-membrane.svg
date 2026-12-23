@@ -1,0 +1,517 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="Cell Membrane (Fluid Mosaic Model)" data-section="Structure">
+<defs>
+  <filter id="cell-membrane-soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="2.4"/>
+  </filter>
+  <filter id="cell-membrane-micro-blur" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="1.1"/>
+  </filter>
+
+  <!-- Subtle hydrophobic interior depth haze -->
+  <linearGradient id="cell-membrane-core-bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#451a03" stop-opacity="0.28"/>
+    <stop offset="50%" stop-color="#92400e" stop-opacity="0.16"/>
+    <stop offset="100%" stop-color="#451a03" stop-opacity="0.28"/>
+  </linearGradient>
+
+  <!-- Luminous golden fatty acid tail gradients (top-left lit) -->
+  <linearGradient id="cell-membrane-tail-top" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fef3c7"/>
+    <stop offset="30%" stop-color="#fcd34d"/>
+    <stop offset="75%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-tail-bot" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="#fde68a"/>
+    <stop offset="35%" stop-color="#fbbf24"/>
+    <stop offset="78%" stop-color="#d97706"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-tail-back" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#b45309"/>
+    <stop offset="50%" stop-color="#78350f"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+
+  <!-- 3D Phosphate Head spheres (top-left light source) -->
+  <radialGradient id="cell-membrane-head-front" cx="32%" cy="28%" r="70%" fx="28%" fy="24%">
+    <stop offset="0%" stop-color="#e0f2fe"/>
+    <stop offset="22%" stop-color="#7dd3fc"/>
+    <stop offset="55%" stop-color="#3b82f6"/>
+    <stop offset="85%" stop-color="#1d4ed8"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </radialGradient>
+  <radialGradient id="cell-membrane-head-bot" cx="32%" cy="32%" r="72%" fx="28%" fy="26%">
+    <stop offset="0%" stop-color="#bae6fd"/>
+    <stop offset="25%" stop-color="#60a5fa"/>
+    <stop offset="62%" stop-color="#2563eb"/>
+    <stop offset="100%" stop-color="#172554"/>
+  </radialGradient>
+  <radialGradient id="cell-membrane-head-back" cx="35%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#60a5fa"/>
+    <stop offset="55%" stop-color="#1e40af"/>
+    <stop offset="100%" stop-color="#0f172a"/>
+  </radialGradient>
+
+  <!-- Cholesterol 4-ring steroid (brighter, crisp 180px readability) -->
+  <linearGradient id="cell-membrane-chol-body" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ffedd5"/>
+    <stop offset="28%" stop-color="#fdba74"/>
+    <stop offset="68%" stop-color="#f97316"/>
+    <stop offset="100%" stop-color="#c2410c"/>
+  </linearGradient>
+  <radialGradient id="cell-membrane-chol-oh" cx="35%" cy="30%" r="65%">
+    <stop offset="0%" stop-color="#fee2e2"/>
+    <stop offset="55%" stop-color="#f87171"/>
+    <stop offset="100%" stop-color="#b91c1c"/>
+  </radialGradient>
+
+  <!-- Channel protein (3D cutaway ion pore + sculpted pink/magenta subunits) -->
+  <linearGradient id="cell-membrane-chan-pore" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#4c0519"/>
+    <stop offset="28%" stop-color="#831843"/>
+    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.42"/>
+    <stop offset="72%" stop-color="#831843"/>
+    <stop offset="100%" stop-color="#4c0519"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-chan-left" x1="0" y1="0.1" x2="1" y2="0.85">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="24%" stop-color="#f472b6"/>
+    <stop offset="68%" stop-color="#db2777"/>
+    <stop offset="92%" stop-color="#831843"/>
+    <stop offset="100%" stop-color="#be185d"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-chan-right" x1="0.05" y1="0.1" x2="1" y2="0.85">
+    <stop offset="0%" stop-color="#f9a8d4"/>
+    <stop offset="30%" stop-color="#ec4899"/>
+    <stop offset="75%" stop-color="#9d174d"/>
+    <stop offset="100%" stop-color="#500724"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-chan-spec" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+    <stop offset="45%" stop-color="#fce7f3" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+
+  <!-- Integral (carrier) protein (sculpted violet multi-helix domain) -->
+  <radialGradient id="cell-membrane-int-body" cx="30%" cy="22%" r="78%" fx="26%" fy="18%">
+    <stop offset="0%" stop-color="#faf5ff"/>
+    <stop offset="18%" stop-color="#d8b4fe"/>
+    <stop offset="50%" stop-color="#a855f7"/>
+    <stop offset="82%" stop-color="#7e22ce"/>
+    <stop offset="100%" stop-color="#4c1d95"/>
+  </radialGradient>
+  <linearGradient id="cell-membrane-int-cleft" x1="0" y1="0" x2="1" y2="0.6">
+    <stop offset="0%" stop-color="#3b0764" stop-opacity="0.65"/>
+    <stop offset="50%" stop-color="#581c87" stop-opacity="0.38"/>
+    <stop offset="100%" stop-color="#c084fc" stop-opacity="0.08"/>
+  </linearGradient>
+  <linearGradient id="cell-membrane-int-rim" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5"/>
+    <stop offset="45%" stop-color="#e9d5ff" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#e9d5ff" stop-opacity="0.45"/>
+  </linearGradient>
+
+  <!-- Peripheral proteins (emerald folded globular domains) -->
+  <radialGradient id="cell-membrane-periph-body" cx="30%" cy="26%" r="74%" fx="25%" fy="20%">
+    <stop offset="0%" stop-color="#d1fae5"/>
+    <stop offset="22%" stop-color="#6ee7b7"/>
+    <stop offset="55%" stop-color="#10b981"/>
+    <stop offset="85%" stop-color="#047857"/>
+    <stop offset="100%" stop-color="#064e3b"/>
+  </radialGradient>
+
+  <!-- Glycoprotein carbohydrate monomers (luminous mint-green 3D hexoses) -->
+  <radialGradient id="cell-membrane-glyco-green" cx="32%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#f0fdf4"/>
+    <stop offset="30%" stop-color="#bbf7d0"/>
+    <stop offset="65%" stop-color="#4ade80"/>
+    <stop offset="100%" stop-color="#15803d"/>
+  </radialGradient>
+
+  <!-- Glycolipid carbohydrate monomers (luminous cyan 3D hexoses) -->
+  <radialGradient id="cell-membrane-glyco-cyan" cx="32%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="30%" stop-color="#a5f3fc"/>
+    <stop offset="65%" stop-color="#22d3ee"/>
+    <stop offset="100%" stop-color="#0e7490"/>
+  </radialGradient>
+</defs>
+<g id="part-tails" class="part" data-label="Fatty acid tails" data-info="Hydrophobic tails that face inwards, away from water. They stop ions and polar molecules from crossing freely.">
+  <rect x="229" y="289" width="74" height="62" rx="4" fill="url(#cell-membrane-core-bg)"/>
+  <rect x="382" y="289" width="74" height="62" rx="4" fill="url(#cell-membrane-core-bg)"/>
+  <rect x="535" y="289" width="125" height="62" rx="4" fill="url(#cell-membrane-core-bg)"/>
+  <path d="M238.3 290 C236.3 299 239.9 307 238.5 316 M242.7 290 C244.3 299 241.3 308 242.9 316 M238.3 350 C236.7 341 239.9 333 238.5 324 M242.7 350 C244.5 341 241.1 332 242.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M255.3 290 C253.3 299 256.9 307 255.5 316 M259.7 290 C261.3 299 258.3 308 259.9 316 M255.3 350 C253.7 341 256.9 333 255.5 324 M259.7 350 C261.5 341 258.1 332 259.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M272.3 290 C270.3 299 273.9 307 272.5 316 M276.7 290 C278.3 299 275.3 308 276.9 316 M272.3 350 C270.7 341 273.9 333 272.5 324 M276.7 350 C278.5 341 275.1 332 276.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M289.3 290 C287.3 299 290.9 307 289.5 316 M293.7 290 C295.3 299 292.3 308 293.9 316 M289.3 350 C287.7 341 290.9 333 289.5 324 M293.7 350 C295.5 341 292.1 332 293.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M391.3 290 C389.3 299 392.9 307 391.5 316 M395.7 290 C397.3 299 394.3 308 395.9 316 M391.3 350 C389.7 341 392.9 333 391.5 324 M395.7 350 C397.5 341 394.1 332 395.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M408.3 290 C406.3 299 409.9 307 408.5 316 M412.7 290 C414.3 299 411.3 308 412.9 316 M408.3 350 C406.7 341 409.9 333 408.5 324 M412.7 350 C414.5 341 411.1 332 412.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M425.3 290 C423.3 299 426.9 307 425.5 316 M429.7 290 C431.3 299 428.3 308 429.9 316 M425.3 350 C423.7 341 426.9 333 425.5 324 M429.7 350 C431.5 341 428.1 332 429.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M442.3 290 C440.3 299 443.9 307 442.5 316 M446.7 290 C448.3 299 445.3 308 446.9 316 M442.3 350 C440.7 341 443.9 333 442.5 324 M446.7 350 C448.5 341 445.1 332 446.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M544.3 290 C542.3 299 545.9 307 544.5 316 M548.7 290 C550.3 299 547.3 308 548.9 316 M544.3 350 C542.7 341 545.9 333 544.5 324 M548.7 350 C550.5 341 547.1 332 548.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M561.3 290 C559.3 299 562.9 307 561.5 316 M565.7 290 C567.3 299 564.3 308 565.9 316 M561.3 350 C559.7 341 562.9 333 561.5 324 M565.7 350 C567.5 341 564.1 332 565.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M578.3 290 C576.3 299 579.9 307 578.5 316 M582.7 290 C584.3 299 581.3 308 582.9 316 M578.3 350 C576.7 341 579.9 333 578.5 324 M582.7 350 C584.5 341 581.1 332 582.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M595.3 290 C593.3 299 596.9 307 595.5 316 M599.7 290 C601.3 299 598.3 308 599.9 316 M595.3 350 C593.7 341 596.9 333 595.5 324 M599.7 350 C601.5 341 598.1 332 599.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M612.3 290 C610.3 299 613.9 307 612.5 316 M616.7 290 C618.3 299 615.3 308 616.9 316 M612.3 350 C610.7 341 613.9 333 612.5 324 M616.7 350 C618.5 341 615.1 332 616.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M629.3 290 C627.3 299 630.9 307 629.5 316 M633.7 290 C635.3 299 632.3 308 633.9 316 M629.3 350 C627.7 341 630.9 333 629.5 324 M633.7 350 C635.5 341 632.1 332 633.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M646.3 290 C644.3 299 647.9 307 646.5 316 M650.7 290 C652.3 299 649.3 308 650.9 316 M646.3 350 C644.7 341 647.9 333 646.5 324 M650.7 350 C652.5 341 649.1 332 650.7 324" fill="none" stroke="url(#cell-membrane-tail-back)" stroke-width="1.5" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M229.2 288 C227.0 296 230.8 305 228.8 316 M234.8 288 C236.5 295 235.8 303 236.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M229.2 352 C227.2 344 230.8 335 229.0 324 M234.8 352 C236.6 345 232.2 337 234.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M229.2 288 C227.0 296 230.8 305 228.8 316 M234.8 288 C236.5 295 235.8 303 236.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M229.2 352 C227.2 344 230.8 335 229.0 324 M234.8 352 C236.6 345 232.2 337 234.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M228.9 289.5 C227.4 295 229.6 301 229.2 308 M234.5 289.5 C235.8 295 234.4 301 234.8 308 M228.9 350.5 C227.6 345 229.7 339 229.3 332 M234.5 350.5 C235.8 345 234.4 339 234.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M246.2 288 C244.0 296 247.8 305 245.8 316 M251.8 288 C253.5 295 249.2 303 251.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M246.2 352 C244.2 344 247.8 335 246.0 324 M251.8 352 C253.6 345 252.8 337 253.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M246.2 288 C244.0 296 247.8 305 245.8 316 M251.8 288 C253.5 295 249.2 303 251.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M246.2 352 C244.2 344 247.8 335 246.0 324 M251.8 352 C253.6 345 252.8 337 253.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M245.9 289.5 C244.4 295 246.6 301 246.2 308 M251.5 289.5 C252.8 295 251.4 301 251.8 308 M245.9 350.5 C244.6 345 246.7 339 246.3 332 M251.5 350.5 C252.8 345 251.4 339 251.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M263.2 288 C261.0 296 264.8 305 262.8 316 M268.8 288 C270.5 295 266.2 303 268.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M263.2 352 C261.2 344 264.8 335 263.0 324 M268.8 352 C270.6 345 266.2 337 268.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M263.2 288 C261.0 296 264.8 305 262.8 316 M268.8 288 C270.5 295 266.2 303 268.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M263.2 352 C261.2 344 264.8 335 263.0 324 M268.8 352 C270.6 345 266.2 337 268.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M262.9 289.5 C261.4 295 263.6 301 263.2 308 M268.5 289.5 C269.8 295 268.4 301 268.8 308 M262.9 350.5 C261.6 345 263.7 339 263.3 332 M268.5 350.5 C269.8 345 268.4 339 268.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M280.2 288 C278.0 296 281.8 305 279.8 316 M285.8 288 C287.5 295 286.8 303 287.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M280.2 352 C278.2 344 281.8 335 280.0 324 M285.8 352 C287.6 345 286.8 337 287.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M280.2 288 C278.0 296 281.8 305 279.8 316 M285.8 288 C287.5 295 286.8 303 287.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M280.2 352 C278.2 344 281.8 335 280.0 324 M285.8 352 C287.6 345 286.8 337 287.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M279.9 289.5 C278.4 295 280.6 301 280.2 308 M285.5 289.5 C286.8 295 285.4 301 285.8 308 M279.9 350.5 C278.6 345 280.7 339 280.3 332 M285.5 350.5 C286.8 345 285.4 339 285.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M297.2 288 C295.0 296 298.8 305 296.8 316 M302.8 288 C304.5 295 300.2 303 302.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M297.2 352 C295.2 344 298.8 335 297.0 324 M302.8 352 C304.6 345 300.2 337 302.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M297.2 288 C295.0 296 298.8 305 296.8 316 M302.8 288 C304.5 295 300.2 303 302.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M297.2 352 C295.2 344 298.8 335 297.0 324 M302.8 352 C304.6 345 300.2 337 302.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M296.9 289.5 C295.4 295 297.6 301 297.2 308 M302.5 289.5 C303.8 295 302.4 301 302.8 308 M296.9 350.5 C295.6 345 297.7 339 297.3 332 M302.5 350.5 C303.8 345 302.4 339 302.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M382.2 288 C380.0 296 383.8 305 381.8 316 M387.8 288 C389.5 295 385.2 303 387.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M382.2 352 C380.2 344 383.8 335 382.0 324 M387.8 352 C389.6 345 388.8 337 389.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M382.2 288 C380.0 296 383.8 305 381.8 316 M387.8 288 C389.5 295 385.2 303 387.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M382.2 352 C380.2 344 383.8 335 382.0 324 M387.8 352 C389.6 345 388.8 337 389.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M381.9 289.5 C380.4 295 382.6 301 382.2 308 M387.5 289.5 C388.8 295 387.4 301 387.8 308 M381.9 350.5 C380.6 345 382.7 339 382.3 332 M387.5 350.5 C388.8 345 387.4 339 387.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M399.2 288 C397.0 296 400.8 305 398.8 316 M404.8 288 C406.5 295 405.8 303 406.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M399.2 352 C397.2 344 400.8 335 399.0 324 M404.8 352 C406.6 345 402.2 337 404.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M399.2 288 C397.0 296 400.8 305 398.8 316 M404.8 288 C406.5 295 405.8 303 406.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M399.2 352 C397.2 344 400.8 335 399.0 324 M404.8 352 C406.6 345 402.2 337 404.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M398.9 289.5 C397.4 295 399.6 301 399.2 308 M404.5 289.5 C405.8 295 404.4 301 404.8 308 M398.9 350.5 C397.6 345 399.7 339 399.3 332 M404.5 350.5 C405.8 345 404.4 339 404.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M416.2 288 C414.0 296 417.8 305 415.8 316 M421.8 288 C423.5 295 419.2 303 421.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M416.2 352 C414.2 344 417.8 335 416.0 324 M421.8 352 C423.6 345 422.8 337 423.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M416.2 288 C414.0 296 417.8 305 415.8 316 M421.8 288 C423.5 295 419.2 303 421.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M416.2 352 C414.2 344 417.8 335 416.0 324 M421.8 352 C423.6 345 422.8 337 423.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M415.9 289.5 C414.4 295 416.6 301 416.2 308 M421.5 289.5 C422.8 295 421.4 301 421.8 308 M415.9 350.5 C414.6 345 416.7 339 416.3 332 M421.5 350.5 C422.8 345 421.4 339 421.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M433.2 288 C431.0 296 434.8 305 432.8 316 M438.8 288 C440.5 295 436.2 303 438.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M433.2 352 C431.2 344 434.8 335 433.0 324 M438.8 352 C440.6 345 436.2 337 438.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M433.2 288 C431.0 296 434.8 305 432.8 316 M438.8 288 C440.5 295 436.2 303 438.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M433.2 352 C431.2 344 434.8 335 433.0 324 M438.8 352 C440.6 345 436.2 337 438.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M432.9 289.5 C431.4 295 433.6 301 433.2 308 M438.5 289.5 C439.8 295 438.4 301 438.8 308 M432.9 350.5 C431.6 345 433.7 339 433.3 332 M438.5 350.5 C439.8 345 438.4 339 438.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M450.2 288 C448.0 296 451.8 305 449.8 316 M455.8 288 C457.5 295 456.8 303 457.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M450.2 352 C448.2 344 451.8 335 450.0 324 M455.8 352 C457.6 345 456.8 337 457.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M450.2 288 C448.0 296 451.8 305 449.8 316 M455.8 288 C457.5 295 456.8 303 457.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M450.2 352 C448.2 344 451.8 335 450.0 324 M455.8 352 C457.6 345 456.8 337 457.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M449.9 289.5 C448.4 295 450.6 301 450.2 308 M455.5 289.5 C456.8 295 455.4 301 455.8 308 M449.9 350.5 C448.6 345 450.7 339 450.3 332 M455.5 350.5 C456.8 345 455.4 339 455.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M535.2 288 C533.0 296 536.8 305 534.8 316 M540.8 288 C542.5 295 538.2 303 540.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M535.2 352 C533.2 344 536.8 335 535.0 324 M540.8 352 C542.6 345 538.2 337 540.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M535.2 288 C533.0 296 536.8 305 534.8 316 M540.8 288 C542.5 295 538.2 303 540.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M535.2 352 C533.2 344 536.8 335 535.0 324 M540.8 352 C542.6 345 538.2 337 540.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M534.9 289.5 C533.4 295 535.6 301 535.2 308 M540.5 289.5 C541.8 295 540.4 301 540.8 308 M534.9 350.5 C533.6 345 535.7 339 535.3 332 M540.5 350.5 C541.8 345 540.4 339 540.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M552.2 288 C550.0 296 553.8 305 551.8 316 M557.8 288 C559.5 295 555.2 303 557.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M552.2 352 C550.2 344 553.8 335 552.0 324 M557.8 352 C559.6 345 558.8 337 559.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M552.2 288 C550.0 296 553.8 305 551.8 316 M557.8 288 C559.5 295 555.2 303 557.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M552.2 352 C550.2 344 553.8 335 552.0 324 M557.8 352 C559.6 345 558.8 337 559.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M551.9 289.5 C550.4 295 552.6 301 552.2 308 M557.5 289.5 C558.8 295 557.4 301 557.8 308 M551.9 350.5 C550.6 345 552.7 339 552.3 332 M557.5 350.5 C558.8 345 557.4 339 557.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M569.2 288 C567.0 296 570.8 305 568.8 316 M574.8 288 C576.5 295 575.8 303 576.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M569.2 352 C567.2 344 570.8 335 569.0 324 M574.8 352 C576.6 345 572.2 337 574.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M569.2 288 C567.0 296 570.8 305 568.8 316 M574.8 288 C576.5 295 575.8 303 576.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M569.2 352 C567.2 344 570.8 335 569.0 324 M574.8 352 C576.6 345 572.2 337 574.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M568.9 289.5 C567.4 295 569.6 301 569.2 308 M574.5 289.5 C575.8 295 574.4 301 574.8 308 M568.9 350.5 C567.6 345 569.7 339 569.3 332 M574.5 350.5 C575.8 345 574.4 339 574.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M586.2 288 C584.0 296 587.8 305 585.8 316 M591.8 288 C593.5 295 589.2 303 591.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M586.2 352 C584.2 344 587.8 335 586.0 324 M591.8 352 C593.6 345 592.8 337 593.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M586.2 288 C584.0 296 587.8 305 585.8 316 M591.8 288 C593.5 295 589.2 303 591.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M586.2 352 C584.2 344 587.8 335 586.0 324 M591.8 352 C593.6 345 592.8 337 593.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M585.9 289.5 C584.4 295 586.6 301 586.2 308 M591.5 289.5 C592.8 295 591.4 301 591.8 308 M585.9 350.5 C584.6 345 586.7 339 586.3 332 M591.5 350.5 C592.8 345 591.4 339 591.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M603.2 288 C601.0 296 604.8 305 602.8 316 M608.8 288 C610.5 295 606.2 303 608.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M603.2 352 C601.2 344 604.8 335 603.0 324 M608.8 352 C610.6 345 606.2 337 608.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M603.2 288 C601.0 296 604.8 305 602.8 316 M608.8 288 C610.5 295 606.2 303 608.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M603.2 352 C601.2 344 604.8 335 603.0 324 M608.8 352 C610.6 345 606.2 337 608.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M602.9 289.5 C601.4 295 603.6 301 603.2 308 M608.5 289.5 C609.8 295 608.4 301 608.8 308 M602.9 350.5 C601.6 345 603.7 339 603.3 332 M608.5 350.5 C609.8 345 608.4 339 608.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M620.2 288 C618.0 296 621.8 305 619.8 316 M625.8 288 C627.5 295 626.8 303 627.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M620.2 352 C618.2 344 621.8 335 620.0 324 M625.8 352 C627.6 345 626.8 337 627.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M620.2 288 C618.0 296 621.8 305 619.8 316 M625.8 288 C627.5 295 626.8 303 627.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M620.2 352 C618.2 344 621.8 335 620.0 324 M625.8 352 C627.6 345 626.8 337 627.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M619.9 289.5 C618.4 295 620.6 301 620.2 308 M625.5 289.5 C626.8 295 625.4 301 625.8 308 M619.9 350.5 C618.6 345 620.7 339 620.3 332 M625.5 350.5 C626.8 345 625.4 339 625.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M637.2 288 C635.0 296 638.8 305 636.8 316 M642.8 288 C644.5 295 640.2 303 642.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M637.2 352 C635.2 344 638.8 335 637.0 324 M642.8 352 C644.6 345 640.2 337 642.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M637.2 288 C635.0 296 638.8 305 636.8 316 M642.8 288 C644.5 295 640.2 303 642.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M637.2 352 C635.2 344 638.8 335 637.0 324 M642.8 352 C644.6 345 640.2 337 642.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M636.9 289.5 C635.4 295 637.6 301 637.2 308 M642.5 289.5 C643.8 295 642.4 301 642.8 308 M636.9 350.5 C635.6 345 637.7 339 637.3 332 M642.5 350.5 C643.8 345 642.4 339 642.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M654.2 288 C652.0 296 655.8 305 653.8 316 M659.8 288 C661.5 295 657.2 303 659.2 316" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M654.2 352 C652.2 344 655.8 335 654.0 324 M659.8 352 C661.6 345 660.8 337 661.2 324" fill="none" stroke="#451a03" stroke-width="3.2" stroke-opacity="0.55" stroke-linecap="round"/>
+  <path d="M654.2 288 C652.0 296 655.8 305 653.8 316 M659.8 288 C661.5 295 657.2 303 659.2 316" fill="none" stroke="url(#cell-membrane-tail-top)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M654.2 352 C652.2 344 655.8 335 654.0 324 M659.8 352 C661.6 345 660.8 337 661.2 324" fill="none" stroke="url(#cell-membrane-tail-bot)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M653.9 289.5 C652.4 295 654.6 301 654.2 308 M659.5 289.5 C660.8 295 659.4 301 659.8 308 M653.9 350.5 C652.6 345 654.7 339 654.3 332 M659.5 350.5 C660.8 345 659.4 339 659.8 332" fill="none" stroke="#fef9c3" stroke-width="0.65" stroke-opacity="0.62" stroke-linecap="round"/>
+</g>
+<g id="part-heads" class="part" data-label="Phosphate heads" data-info="Hydrophilic heads that face the water on both sides of the membrane.">
+  <circle cx="240.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="240.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="257.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="257.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="274.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="274.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="291.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="291.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="393.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="393.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="410.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="410.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="427.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="427.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="444.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="444.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="546.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="546.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="563.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="563.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="580.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="580.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="597.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="597.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="614.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="614.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="631.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="631.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="648.5" cy="279.0" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <circle cx="648.5" cy="359.5" r="6.3" fill="url(#cell-membrane-head-back)" stroke="#0f172a" stroke-width="0.7" opacity="0.88"/>
+  <ellipse cx="232.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="232.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="229.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 229.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M233.2 286.0 A6.2 6.2 0 0 0 238.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="232.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="232.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="229.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 229.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M233.2 366.0 A6.2 6.2 0 0 0 238.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="249.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="249.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="246.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 246.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M250.2 286.0 A6.2 6.2 0 0 0 255.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="249.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="249.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="246.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 246.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M250.2 366.0 A6.2 6.2 0 0 0 255.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="266.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="266.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="263.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 263.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M267.2 286.0 A6.2 6.2 0 0 0 272.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="266.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="266.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="263.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 263.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M267.2 366.0 A6.2 6.2 0 0 0 272.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="283.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="283.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="280.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 280.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M284.2 286.0 A6.2 6.2 0 0 0 289.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="283.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="283.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="280.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 280.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M284.2 366.0 A6.2 6.2 0 0 0 289.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="300.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="300.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="297.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 297.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M301.2 286.0 A6.2 6.2 0 0 0 306.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="300.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="300.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="297.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 297.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M301.2 366.0 A6.2 6.2 0 0 0 306.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="385.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="385.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="382.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 382.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M386.2 286.0 A6.2 6.2 0 0 0 391.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="385.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="385.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="382.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 382.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M386.2 366.0 A6.2 6.2 0 0 0 391.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="402.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="402.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="399.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 399.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M403.2 286.0 A6.2 6.2 0 0 0 408.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="402.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="402.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="399.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 399.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M403.2 366.0 A6.2 6.2 0 0 0 408.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="419.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="419.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="416.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 416.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M420.2 286.0 A6.2 6.2 0 0 0 425.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="419.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="419.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="416.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 416.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M420.2 366.0 A6.2 6.2 0 0 0 425.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="436.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="436.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="433.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 433.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M437.2 286.0 A6.2 6.2 0 0 0 442.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="436.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="436.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="433.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 433.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M437.2 366.0 A6.2 6.2 0 0 0 442.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="453.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="453.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="450.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 450.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M454.2 286.0 A6.2 6.2 0 0 0 459.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="453.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="453.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="450.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 450.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M454.2 366.0 A6.2 6.2 0 0 0 459.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="538.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="538.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="535.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 535.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M539.2 286.0 A6.2 6.2 0 0 0 544.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="538.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="538.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="535.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 535.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M539.2 366.0 A6.2 6.2 0 0 0 544.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="555.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="555.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="552.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 552.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M556.2 286.0 A6.2 6.2 0 0 0 561.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="555.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="555.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="552.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 552.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M556.2 366.0 A6.2 6.2 0 0 0 561.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="572.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="572.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="569.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 569.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M573.2 286.0 A6.2 6.2 0 0 0 578.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="572.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="572.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="569.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 569.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M573.2 366.0 A6.2 6.2 0 0 0 578.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="589.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="589.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="586.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 586.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M590.2 286.0 A6.2 6.2 0 0 0 595.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="589.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="589.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="586.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 586.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M590.2 366.0 A6.2 6.2 0 0 0 595.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="606.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="606.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="603.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 603.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M607.2 286.0 A6.2 6.2 0 0 0 612.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="606.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="606.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="603.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 603.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M607.2 366.0 A6.2 6.2 0 0 0 612.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="623.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="623.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="620.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 620.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M624.2 286.0 A6.2 6.2 0 0 0 629.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="623.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="623.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="620.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 620.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M624.2 366.0 A6.2 6.2 0 0 0 629.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="640.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="640.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="637.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 637.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M641.2 286.0 A6.2 6.2 0 0 0 646.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="640.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="640.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="637.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 637.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M641.2 366.0 A6.2 6.2 0 0 0 646.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="657.8" cy="281.1" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="657.0" cy="280.0" r="7.5" fill="url(#cell-membrane-head-front)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="654.6" cy="277.5" rx="2.5" ry="1.7" transform="rotate(-32 654.6 277.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M658.2 286.0 A6.2 6.2 0 0 0 663.0 281.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+  <ellipse cx="657.8" cy="358.9" rx="7.2" ry="6.5" fill="#090d1a" fill-opacity="0.38"/>
+  <circle cx="657.0" cy="360.0" r="7.5" fill="url(#cell-membrane-head-bot)" stroke="#1e3a8a" stroke-width="0.85"/>
+  <ellipse cx="654.6" cy="357.5" rx="2.5" ry="1.7" transform="rotate(-32 654.6 357.5)" fill="#ffffff" fill-opacity="0.78"/>
+  <path d="M658.2 366.0 A6.2 6.2 0 0 0 663.0 361.0" fill="none" stroke="#93c5fd" stroke-width="0.9" stroke-opacity="0.55" stroke-linecap="round"/>
+</g>
+<g id="part-cholesterol" class="part" data-label="Cholesterol" data-info="Sits between the phospholipids of animal cells and keeps the membrane from becoming too fluid or too stiff.">
+  <rect x="291.3" y="293.0" width="7.8" height="23.2" rx="3.4" fill="#1c0a00" fill-opacity="0.6" filter="url(#cell-membrane-micro-blur)"/>
+  <rect x="290.9" y="292.0" width="7.2" height="24.0" rx="3.3" fill="url(#cell-membrane-chol-body)" stroke="#9a3412" stroke-width="0.95"/>
+  <rect x="292.2" y="296.6" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="292.2" y="300.9" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="292.2" y="305.2" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="292.6" y="309.5" width="3.8" height="3.0" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <circle cx="294.5" cy="294.2" r="2.0" fill="url(#cell-membrane-chol-oh)" stroke="#7f1d1d" stroke-width="0.5"/>
+  <line x1="292.3" y1="295.2" x2="292.3" y2="312.8" stroke="#fff7ed" stroke-width="0.9" stroke-opacity="0.8" stroke-linecap="round"/>
+  <rect x="438.3" y="325.0" width="7.8" height="23.2" rx="3.4" fill="#1c0a00" fill-opacity="0.6" filter="url(#cell-membrane-micro-blur)"/>
+  <rect x="437.9" y="324.0" width="7.2" height="24.0" rx="3.3" fill="url(#cell-membrane-chol-body)" stroke="#9a3412" stroke-width="0.95"/>
+  <rect x="439.2" y="326.2" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="439.2" y="330.5" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="439.2" y="334.8" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="439.6" y="339.1" width="3.8" height="3.0" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <circle cx="441.5" cy="345.8" r="2.0" fill="url(#cell-membrane-chol-oh)" stroke="#7f1d1d" stroke-width="0.5"/>
+  <line x1="439.3" y1="327.2" x2="439.3" y2="344.8" stroke="#fff7ed" stroke-width="0.9" stroke-opacity="0.8" stroke-linecap="round"/>
+  <rect x="580.3" y="293.0" width="7.8" height="23.2" rx="3.4" fill="#1c0a00" fill-opacity="0.6" filter="url(#cell-membrane-micro-blur)"/>
+  <rect x="579.9" y="292.0" width="7.2" height="24.0" rx="3.3" fill="url(#cell-membrane-chol-body)" stroke="#9a3412" stroke-width="0.95"/>
+  <rect x="581.2" y="296.6" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="581.2" y="300.9" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="581.2" y="305.2" width="4.6" height="3.5" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <rect x="581.6" y="309.5" width="3.8" height="3.0" rx="1.2" fill="#fff7ed" fill-opacity="0.34" stroke="#9a3412" stroke-width="0.55"/>
+  <circle cx="583.5" cy="294.2" r="2.0" fill="url(#cell-membrane-chol-oh)" stroke="#7f1d1d" stroke-width="0.5"/>
+  <line x1="581.3" y1="295.2" x2="581.3" y2="312.8" stroke="#fff7ed" stroke-width="0.9" stroke-opacity="0.8" stroke-linecap="round"/>
+</g>
+<g id="part-channel" class="part" data-label="Channel protein" data-info="A protein with a water-filled pore that lets particular ions through by facilitated diffusion.">
+  <path d="M321 264 C317 318 317 322 321 376 C332 385 358 385 369 376 C373 322 373 318 369 264 C358 255 332 255 321 264 Z" fill="#120410" fill-opacity="0.55" filter="url(#cell-membrane-soft-shadow)"/>
+  <path d="M333 263 C340 258 350 258 357 263 C353 318 353 322 357 377 C350 382 340 382 333 377 C337 322 337 318 333 263 Z" fill="url(#cell-membrane-chan-pore)" stroke="#500724" stroke-width="0.9"/>
+  <path d="M345 266 C343.5 300 346.5 340 345 374" fill="none" stroke="#bae6fd" stroke-width="2.2" stroke-opacity="0.32" stroke-linecap="round" filter="url(#cell-membrane-micro-blur)"/>
+  <circle cx="345" cy="296" r="1.9" fill="#bae6fd" fill-opacity="0.62"/>
+  <circle cx="345" cy="322" r="2.1" fill="#e0f2fe" fill-opacity="0.72"/>
+  <circle cx="345" cy="348" r="1.8" fill="#bae6fd" fill-opacity="0.54"/>
+  <path d="M322 262 C317.5 294 317.5 346 322 378 C331 384.5 339.5 381 341.5 372 C335.5 338 335.5 302 341.5 268 C339.5 259 331 255.5 322 262 Z" fill="url(#cell-membrane-chan-left)" stroke="#831843" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M326.5 266 C322.5 298 322.5 342 326.5 374" fill="none" stroke="url(#cell-membrane-chan-spec)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M337.5 270 C332.5 302 332.5 338 337.5 370" fill="none" stroke="#500724" stroke-width="1.3" stroke-opacity="0.42" stroke-linecap="round"/>
+  <path d="M321 292 Q329 295 337 291 M320 318 Q328 322 336 318 M321 346 Q329 350 337 346" fill="none" stroke="#9d174d" stroke-width="1.0" stroke-opacity="0.32" stroke-linecap="round"/>
+  <path d="M368 262 C372.5 294 372.5 346 368 378 C359 384.5 350.5 381 348.5 372 C354.5 338 354.5 302 348.5 268 C350.5 259 359 255.5 368 262 Z" fill="url(#cell-membrane-chan-right)" stroke="#831843" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M353 268 C357.5 302 357.5 338 353 372" fill="none" stroke="#fbcfe8" stroke-width="1.8" stroke-opacity="0.52" stroke-linecap="round"/>
+  <path d="M366.5 269 C370 302 370 338 366.5 371" fill="none" stroke="#f9a8d4" stroke-width="1.1" stroke-opacity="0.45" stroke-linecap="round"/>
+  <path d="M353 292 Q361 295 369 291 M354 318 Q362 322 370 318 M353 346 Q361 350 369 346" fill="none" stroke="#500724" stroke-width="1.0" stroke-opacity="0.32" stroke-linecap="round"/>
+</g>
+<g id="part-integral" class="part" data-label="Integral (carrier) protein" data-info="Spans the whole membrane. Carrier proteins change shape to move substances across, sometimes using ATP.">
+  <path d="M473 272 C480 250 492 252 500 258 C510 250 523 252 527 274 C521 312 521 330 528 366 C520 388 506 388 498 380 C487 389 474 386 471 366 C479 328 479 312 473 272 Z" fill="#120520" fill-opacity="0.58" filter="url(#cell-membrane-soft-shadow)"/>
+  <path d="M472 270 C479 249 491 251 500 258 C511 249 522 252 526 272 C519.5 312 519.5 330 527 366 C519 387 506 387 498 380 C486 389 474 386 470 366 C478.5 328 478.5 312 472 270 Z" fill="url(#cell-membrane-int-body)" stroke="#581c87" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M500 258 C495 278 492 304 496 324 C499 340 496 362 498 380 C505 362 507 340 504 322 C501 304 506 278 500 258 Z" fill="url(#cell-membrane-int-cleft)"/>
+  <path d="M500 260 C495.5 284 493.5 312 497 334 C499 348 497.5 366 498 378" fill="none" stroke="#3b0764" stroke-width="1.3" stroke-opacity="0.52" stroke-linecap="round"/>
+  <path d="M477 272 C481 259 489 258 494 263 C490 284 488 308 490 330 C486 346 483 360 478 370 C474 358 481 324 477 272 Z" fill="#ffffff" fill-opacity="0.16"/>
+  <ellipse cx="485" cy="272" rx="6.5" ry="12" transform="rotate(-12 485 272)" fill="#f3e8ff" fill-opacity="0.46" filter="url(#cell-membrane-micro-blur)"/>
+  <ellipse cx="483" cy="356" rx="5.0" ry="10" transform="rotate(8 483 356)" fill="#e9d5ff" fill-opacity="0.22" filter="url(#cell-membrane-micro-blur)"/>
+  <ellipse cx="513" cy="274" rx="5.5" ry="10" transform="rotate(10 513 274)" fill="#e9d5ff" fill-opacity="0.32" filter="url(#cell-membrane-micro-blur)"/>
+  <path d="M523 280 C518 312 518 332 524 364 C520 377 511 382 503 379" fill="none" stroke="url(#cell-membrane-int-rim)" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<g id="part-peripheral" class="part" data-label="Peripheral protein" data-info="Attached to one surface only. Many are enzymes or link the membrane to the cytoskeleton.">
+  <path d="M386 383 C386 373 398 369 412 370 C425 369 438 374 439 384 C439 394 426 399 411 399 C396 399 385 393 386 383 Z" fill="#022c22" fill-opacity="0.5" transform="translate(1.5 2)" filter="url(#cell-membrane-micro-blur)"/>
+  <path d="M385 383 C385 373 398 369 412 370 C425 369 439 374 439 384 C439 394 426 399 411 399 C396 399 385 393 385 383 Z" fill="url(#cell-membrane-periph-body)" stroke="#065f46" stroke-width="1.15"/>
+  <path d="M392 373 Q412 376 432 373" fill="none" stroke="#022c22" stroke-width="2.0" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M407 372 C411 379 410 388 405 396" fill="none" stroke="#064e3b" stroke-width="1.1" stroke-opacity="0.48" stroke-linecap="round"/>
+  <ellipse cx="400" cy="378" rx="9" ry="4" transform="rotate(-10 400 378)" fill="#ecfdf5" fill-opacity="0.45" filter="url(#cell-membrane-micro-blur)"/>
+  <path d="M398 396.5 Q414 398.5 430 393" fill="none" stroke="#6ee7b7" stroke-width="1.1" stroke-opacity="0.5" stroke-linecap="round"/>
+  <path d="M586 383 C586 374 597 370 610 370.5 C623 370 634 375 634 384 C634 393 623 398 610 398 C596 398 586 392 586 383 Z" fill="#022c22" fill-opacity="0.5" transform="translate(1.5 2)" filter="url(#cell-membrane-micro-blur)"/>
+  <path d="M586 383 C586 374 597 370 610 370.5 C623 370 634 375 634 384 C634 393 623 398 610 398 C596 398 586 392 586 383 Z" fill="url(#cell-membrane-periph-body)" stroke="#065f46" stroke-width="1.15"/>
+  <path d="M593 373 Q610 376 627 373" fill="none" stroke="#022c22" stroke-width="2.0" stroke-opacity="0.38" stroke-linecap="round"/>
+  <path d="M614 372 C610 379 611 388 616 395" fill="none" stroke="#064e3b" stroke-width="1.1" stroke-opacity="0.48" stroke-linecap="round"/>
+  <ellipse cx="601" cy="378" rx="8" ry="3.8" transform="rotate(-8 601 378)" fill="#ecfdf5" fill-opacity="0.45" filter="url(#cell-membrane-micro-blur)"/>
+  <path d="M598 395.5 Q612 397.5 626 392.5" fill="none" stroke="#6ee7b7" stroke-width="1.1" stroke-opacity="0.5" stroke-linecap="round"/>
+</g>
+<g id="part-glycoprotein" class="part" data-label="Carbohydrate chain" data-info="Sugar chains attached to proteins (glycoproteins) act as markers for cell recognition and as receptors.">
+  <line x1="500" y1="248" x2="492" y2="228" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="500" y1="248" x2="492" y2="228" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="499.4" y1="247.4" x2="491.4" y2="227.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <line x1="492" y1="228" x2="508" y2="210" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="492" y1="228" x2="508" y2="210" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="491.4" y1="227.4" x2="507.4" y2="209.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <line x1="508" y1="210" x2="494" y2="192" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="508" y1="210" x2="494" y2="192" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="507.4" y1="209.4" x2="493.4" y2="191.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <line x1="494" y1="192" x2="512" y2="174" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="494" y1="192" x2="512" y2="174" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="493.4" y1="191.4" x2="511.4" y2="173.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <line x1="508" y1="210" x2="526" y2="200" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="508" y1="210" x2="526" y2="200" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="507.4" y1="209.4" x2="525.4" y2="199.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <line x1="526" y1="200" x2="536" y2="184" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><line x1="526" y1="200" x2="536" y2="184" stroke="#86efac" stroke-width="2.0" stroke-linecap="round"/><line x1="525.4" y1="199.4" x2="535.4" y2="183.4" stroke="#f0fdf4" stroke-width="0.7" stroke-opacity="0.7" stroke-linecap="round"/>
+  <path d="M503.0 242.8 Q506.0 244.6 506.0 248.0 Q506.0 251.4 503.0 253.2 Q500.0 254.9 497.0 253.2 Q494.0 251.4 494.0 248.0 Q494.0 244.6 497.0 242.8 Q500.0 241.1 503.0 242.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M503.0 242.8 Q506.0 244.6 506.0 248.0 Q506.0 251.4 503.0 253.2 Q500.0 254.9 497.0 253.2 Q494.0 251.4 494.0 248.0 Q494.0 244.6 497.0 242.8 Q500.0 241.1 503.0 242.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="497.9" cy="245.8" rx="2.4" ry="1.6" transform="rotate(-30 497.9 245.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M501.0 253.0 Q504.5 251.8 505.0 248.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M495.0 222.8 Q498.0 224.6 498.0 228.0 Q498.0 231.4 495.0 233.2 Q492.0 234.9 489.0 233.2 Q486.0 231.4 486.0 228.0 Q486.0 224.6 489.0 222.8 Q492.0 221.1 495.0 222.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M495.0 222.8 Q498.0 224.6 498.0 228.0 Q498.0 231.4 495.0 233.2 Q492.0 234.9 489.0 233.2 Q486.0 231.4 486.0 228.0 Q486.0 224.6 489.0 222.8 Q492.0 221.1 495.0 222.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="489.9" cy="225.8" rx="2.4" ry="1.6" transform="rotate(-30 489.9 225.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M493.0 233.0 Q496.5 231.8 497.0 228.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M511.0 204.8 Q514.0 206.6 514.0 210.0 Q514.0 213.4 511.0 215.2 Q508.0 216.9 505.0 215.2 Q502.0 213.4 502.0 210.0 Q502.0 206.6 505.0 204.8 Q508.0 203.1 511.0 204.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M511.0 204.8 Q514.0 206.6 514.0 210.0 Q514.0 213.4 511.0 215.2 Q508.0 216.9 505.0 215.2 Q502.0 213.4 502.0 210.0 Q502.0 206.6 505.0 204.8 Q508.0 203.1 511.0 204.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="505.9" cy="207.8" rx="2.4" ry="1.6" transform="rotate(-30 505.9 207.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M509.0 215.0 Q512.5 213.8 513.0 210.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M497.0 186.8 Q500.0 188.6 500.0 192.0 Q500.0 195.4 497.0 197.2 Q494.0 198.9 491.0 197.2 Q488.0 195.4 488.0 192.0 Q488.0 188.6 491.0 186.8 Q494.0 185.1 497.0 186.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M497.0 186.8 Q500.0 188.6 500.0 192.0 Q500.0 195.4 497.0 197.2 Q494.0 198.9 491.0 197.2 Q488.0 195.4 488.0 192.0 Q488.0 188.6 491.0 186.8 Q494.0 185.1 497.0 186.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="491.9" cy="189.8" rx="2.4" ry="1.6" transform="rotate(-30 491.9 189.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M495.0 197.0 Q498.5 195.8 499.0 192.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M515.0 168.8 Q518.0 170.6 518.0 174.0 Q518.0 177.4 515.0 179.2 Q512.0 180.9 509.0 179.2 Q506.0 177.4 506.0 174.0 Q506.0 170.6 509.0 168.8 Q512.0 167.1 515.0 168.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M515.0 168.8 Q518.0 170.6 518.0 174.0 Q518.0 177.4 515.0 179.2 Q512.0 180.9 509.0 179.2 Q506.0 177.4 506.0 174.0 Q506.0 170.6 509.0 168.8 Q512.0 167.1 515.0 168.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="509.9" cy="171.8" rx="2.4" ry="1.6" transform="rotate(-30 509.9 171.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M513.0 179.0 Q516.5 177.8 517.0 174.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M529.0 194.8 Q532.0 196.6 532.0 200.0 Q532.0 203.4 529.0 205.2 Q526.0 206.9 523.0 205.2 Q520.0 203.4 520.0 200.0 Q520.0 196.6 523.0 194.8 Q526.0 193.1 529.0 194.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M529.0 194.8 Q532.0 196.6 532.0 200.0 Q532.0 203.4 529.0 205.2 Q526.0 206.9 523.0 205.2 Q520.0 203.4 520.0 200.0 Q520.0 196.6 523.0 194.8 Q526.0 193.1 529.0 194.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="523.9" cy="197.8" rx="2.4" ry="1.6" transform="rotate(-30 523.9 197.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M527.0 205.0 Q530.5 203.8 531.0 200.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M539.0 178.8 Q542.0 180.6 542.0 184.0 Q542.0 187.4 539.0 189.2 Q536.0 190.9 533.0 189.2 Q530.0 187.4 530.0 184.0 Q530.0 180.6 533.0 178.8 Q536.0 177.1 539.0 178.8 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M539.0 178.8 Q542.0 180.6 542.0 184.0 Q542.0 187.4 539.0 189.2 Q536.0 190.9 533.0 189.2 Q530.0 187.4 530.0 184.0 Q530.0 180.6 533.0 178.8 Q536.0 177.1 539.0 178.8 Z" fill="url(#cell-membrane-glyco-green)" stroke="#166534" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="533.9" cy="181.8" rx="2.4" ry="1.6" transform="rotate(-30 533.9 181.8)" fill="#ffffff" fill-opacity="0.78"/><path d="M537.0 189.0 Q540.5 187.8 541.0 184.7" fill="none" stroke="#dcfce7" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+</g>
+<g id="part-glycolipid" class="part" data-label="Glycolipid" data-info="A phospholipid with a sugar chain attached, also used in cell recognition.">
+  <line x1="283" y1="272" x2="278" y2="252" stroke="#164e63" stroke-width="3.4" stroke-linecap="round"/><line x1="283" y1="272" x2="278" y2="252" stroke="#67e8f9" stroke-width="1.9" stroke-linecap="round"/><line x1="282.5" y1="271.5" x2="277.5" y2="251.5" stroke="#ecfeff" stroke-width="0.7" stroke-opacity="0.72" stroke-linecap="round"/>
+  <line x1="278" y1="252" x2="290" y2="236" stroke="#164e63" stroke-width="3.4" stroke-linecap="round"/><line x1="278" y1="252" x2="290" y2="236" stroke="#67e8f9" stroke-width="1.9" stroke-linecap="round"/><line x1="277.5" y1="251.5" x2="289.5" y2="235.5" stroke="#ecfeff" stroke-width="0.7" stroke-opacity="0.72" stroke-linecap="round"/>
+  <line x1="290" y1="236" x2="280" y2="218" stroke="#164e63" stroke-width="3.4" stroke-linecap="round"/><line x1="290" y1="236" x2="280" y2="218" stroke="#67e8f9" stroke-width="1.9" stroke-linecap="round"/><line x1="289.5" y1="235.5" x2="279.5" y2="217.5" stroke="#ecfeff" stroke-width="0.7" stroke-opacity="0.72" stroke-linecap="round"/>
+  <path d="M280.8 247.1 Q283.6 248.8 283.6 252.0 Q283.6 255.2 280.8 256.9 Q278.0 258.5 275.2 256.9 Q272.4 255.2 272.4 252.0 Q272.4 248.8 275.2 247.1 Q278.0 245.5 280.8 247.1 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M280.8 247.1 Q283.6 248.8 283.6 252.0 Q283.6 255.2 280.8 256.9 Q278.0 258.5 275.2 256.9 Q272.4 255.2 272.4 252.0 Q272.4 248.8 275.2 247.1 Q278.0 245.5 280.8 247.1 Z" fill="url(#cell-membrane-glyco-cyan)" stroke="#155e75" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="276.1" cy="249.9" rx="2.3" ry="1.5" transform="rotate(-30 276.1 249.9)" fill="#ffffff" fill-opacity="0.78"/><path d="M279.0 256.7 Q282.2 255.6 282.7 252.7" fill="none" stroke="#cffafe" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M292.8 231.1 Q295.6 232.8 295.6 236.0 Q295.6 239.2 292.8 240.9 Q290.0 242.5 287.2 240.9 Q284.4 239.2 284.4 236.0 Q284.4 232.8 287.2 231.1 Q290.0 229.5 292.8 231.1 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M292.8 231.1 Q295.6 232.8 295.6 236.0 Q295.6 239.2 292.8 240.9 Q290.0 242.5 287.2 240.9 Q284.4 239.2 284.4 236.0 Q284.4 232.8 287.2 231.1 Q290.0 229.5 292.8 231.1 Z" fill="url(#cell-membrane-glyco-cyan)" stroke="#155e75" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="288.1" cy="233.9" rx="2.3" ry="1.5" transform="rotate(-30 288.1 233.9)" fill="#ffffff" fill-opacity="0.78"/><path d="M291.0 240.7 Q294.2 239.6 294.7 236.7" fill="none" stroke="#cffafe" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+  <path d="M282.8 213.1 Q285.6 214.8 285.6 218.0 Q285.6 221.2 282.8 222.9 Q280.0 224.5 277.2 222.9 Q274.4 221.2 274.4 218.0 Q274.4 214.8 277.2 213.1 Q280.0 211.5 282.8 213.1 Z" fill="#051a12" fill-opacity="0.42" transform="translate(1 1.4)"/><path d="M282.8 213.1 Q285.6 214.8 285.6 218.0 Q285.6 221.2 282.8 222.9 Q280.0 224.5 277.2 222.9 Q274.4 221.2 274.4 218.0 Q274.4 214.8 277.2 213.1 Q280.0 211.5 282.8 213.1 Z" fill="url(#cell-membrane-glyco-cyan)" stroke="#155e75" stroke-width="0.95" stroke-linejoin="round"/><ellipse cx="278.1" cy="215.9" rx="2.3" ry="1.5" transform="rotate(-30 278.1 215.9)" fill="#ffffff" fill-opacity="0.78"/><path d="M281.0 222.7 Q284.2 221.6 284.7 218.7" fill="none" stroke="#cffafe" stroke-width="0.85" stroke-opacity="0.6" stroke-linecap="round"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><text x="450" y="120" text-anchor="middle" fill="#cbbfd8">Outside the cell</text><text x="450" y="452" text-anchor="middle" fill="#cbbfd8">Cytoplasm</text><line x1="210" y1="218" x2="280" y2="218" stroke="#cbbfd8" stroke-width="1"/><circle cx="280" cy="218" r="2.2" fill="#fff"/><text x="204" y="223" text-anchor="end">Glycolipid</text><line x1="210" y1="304" x2="232" y2="304" stroke="#cbbfd8" stroke-width="1"/><circle cx="232" cy="304" r="2.2" fill="#fff"/><text x="204" y="309" text-anchor="end">Fatty acid tails</text><line x1="210" y1="360" x2="232" y2="360" stroke="#cbbfd8" stroke-width="1"/><circle cx="232" cy="360" r="2.2" fill="#fff"/><text x="204" y="365" text-anchor="end">Phosphate heads</text><line x1="210" y1="387" x2="328" y2="372" stroke="#cbbfd8" stroke-width="1"/><circle cx="328" cy="372" r="2.2" fill="#fff"/><text x="204" y="392" text-anchor="end">Channel protein</text><line x1="690" y1="184" x2="536" y2="184" stroke="#cbbfd8" stroke-width="1"/><circle cx="536" cy="184" r="2.2" fill="#fff"/><text x="696" y="189" text-anchor="start">Carbohydrate chain</text><line x1="690" y1="304" x2="584" y2="304" stroke="#cbbfd8" stroke-width="1"/><circle cx="584" cy="304" r="2.2" fill="#fff"/><text x="696" y="309" text-anchor="start">Cholesterol</text><line x1="690" y1="366" x2="510" y2="366" stroke="#cbbfd8" stroke-width="1"/><circle cx="510" cy="366" r="2.2" fill="#fff"/><text x="696" y="371" text-anchor="start" font-size="13.5">Integral (carrier) protein</text><line x1="690" y1="393" x2="616" y2="386" stroke="#cbbfd8" stroke-width="1"/><circle cx="616" cy="386" r="2.2" fill="#fff"/><text x="696" y="398" text-anchor="start">Peripheral protein</text></g>
+</svg>

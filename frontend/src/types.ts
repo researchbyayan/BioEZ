@@ -24,7 +24,6 @@ export interface UserContent {command?:string|null;text:string;images:ImageAttac
 export interface Message {id:string;role:'user'|'assistant';content:string|UserContent|Block[];response_style?:'balanced'|'concise'|'tutor'|'mechanism';follow_ups?:string[];draft?:string}
 export interface Conversation {id:string;title:string;updated:string;pinned?:boolean;archived?:boolean;snippet?:string}
 export interface ChatEvent {type:'start'|'status'|'draft'|'block'|'done'|'error'|'finished';text?:string;conversation_id?:string;user_id?:string;message?:string;block?:Block;message_id?:string;follow_ups?:string[]}
-export interface SavedDiagram {id:string;conversation_id:string;title:string;block:Block}
 export interface UserProfile{
   name:string;
   birth_year:number;
@@ -53,7 +52,6 @@ export interface Bridge {
   signInOpenRouter?():Promise<ConfigState>;
   request(command:'updateConversation',payload:{id:string;title:string;pinned:boolean;archived?:boolean}):Promise<{ok:boolean}>;
   request(command:'searchConversations',query:string):Promise<Conversation[]>;
-  request(command:'listDiagrams'):Promise<SavedDiagram[]>;
   request(command:'resolveCitation',payload:{citation:string}):Promise<{status:'matched'|'unmatched'|'unavailable';title?:string;url?:string;citation?:string;provenance?:string}>;
   request(command:'structure3d',payload:{smiles:string}):Promise<Structure3D>;
   request(command:'proteinStructure',payload:{pdb:string}):Promise<{pdb:string;data:string}>;
@@ -64,7 +62,7 @@ export interface Bridge {
   zoom?(action:'in'|'out'|'reset'):Promise<number>;
   whisperStatus?():Promise<{available:boolean;model:string|null}>;
   transcribe?(wavBase64:string):Promise<{text:string}>;
-  onShellAction?(listener:(action:'new-chat'|'quick-ask')=>void):()=>void;
+  onShellAction?(listener:(action:'new-chat')=>void):()=>void;
   account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
   signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;
   resetPassword?(email:string):Promise<{ok:boolean;message?:string}>;

@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" data-title="L.S. of a Mitochondrion" data-section="L.S.">
+<defs>
+  <filter id="ls-mitochondrion-shadow" x="-15%" y="-15%" width="130%" height="130%">
+    <feGaussianBlur stdDeviation="3.4"/>
+  </filter>
+  <filter id="ls-mitochondrion-soft" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="1.5"/>
+  </filter>
+
+  <!-- Outer membrane: sculpted 3D rose-magenta mitochondrial capsule -->
+  <radialGradient id="ls-mitochondrion-outer-grad" cx="28%" cy="20%" r="80%" fx="24%" fy="16%">
+    <stop offset="0%" stop-color="#fce7f3"/>
+    <stop offset="22%" stop-color="#f472b6"/>
+    <stop offset="56%" stop-color="#db2777"/>
+    <stop offset="84%" stop-color="#9d174d"/>
+    <stop offset="100%" stop-color="#6b1037"/>
+  </radialGradient>
+
+  <!-- Intermembrane space: deep recessed dark-plum proton reservoir -->
+  <radialGradient id="ls-mitochondrion-ims-grad" cx="55%" cy="56%" r="65%">
+    <stop offset="0%" stop-color="#31224d"/>
+    <stop offset="68%" stop-color="#221738"/>
+    <stop offset="100%" stop-color="#130b22"/>
+  </radialGradient>
+
+  <!-- Matrix: warm glowing concave amber-terracotta chamber -->
+  <radialGradient id="ls-mitochondrion-matrix-grad" cx="42%" cy="38%" r="66%" fx="36%" fy="32%">
+    <stop offset="0%" stop-color="#d96b27"/>
+    <stop offset="45%" stop-color="#a84316"/>
+    <stop offset="80%" stop-color="#6e280f"/>
+    <stop offset="100%" stop-color="#3d1409"/>
+  </radialGradient>
+  <radialGradient id="ls-mitochondrion-matrix-occ" cx="52%" cy="54%" r="54%">
+    <stop offset="62%" stop-color="#2b0c05" stop-opacity="0"/>
+    <stop offset="92%" stop-color="#260a04" stop-opacity="0.48"/>
+    <stop offset="100%" stop-color="#1a0602" stop-opacity="0.70"/>
+  </radialGradient>
+
+  <!-- Inner membrane golden-amber beveled ribbon -->
+  <linearGradient id="ls-mitochondrion-inner-gold" x1="0.1" y1="0" x2="0.9" y2="1">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="30%" stop-color="#fbbf24"/>
+    <stop offset="72%" stop-color="#d97706"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </linearGradient>
+
+  <!-- Crista infolded cavity (concave cylindrical dark-plum pocket) -->
+  <linearGradient id="ls-mitochondrion-crista-cav" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#130b21"/>
+    <stop offset="35%" stop-color="#24183b"/>
+    <stop offset="75%" stop-color="#362554"/>
+    <stop offset="100%" stop-color="#1e1330"/>
+  </linearGradient>
+
+  <!-- ATP synthase F1 catalytic sphere -->
+  <radialGradient id="ls-mitochondrion-atp-head" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="32%" stop-color="#67e8f9"/>
+    <stop offset="74%" stop-color="#0891b2"/>
+    <stop offset="100%" stop-color="#164e63"/>
+  </radialGradient>
+
+  <!-- Mitochondrial circular DNA -->
+  <linearGradient id="ls-mitochondrion-dna-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ede9fe"/>
+    <stop offset="45%" stop-color="#a78bfa"/>
+    <stop offset="100%" stop-color="#5b21b6"/>
+  </linearGradient>
+
+  <!-- 70S Ribosomes (emerald-mint two-subunit particles) -->
+  <radialGradient id="ls-mitochondrion-ribo-grad" cx="30%" cy="28%" r="70%">
+    <stop offset="0%" stop-color="#f0fdf4"/>
+    <stop offset="32%" stop-color="#86efac"/>
+    <stop offset="75%" stop-color="#16a34a"/>
+    <stop offset="100%" stop-color="#14532d"/>
+  </radialGradient>
+
+  <clipPath id="ls-mitochondrion-matrix-clip">
+    <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z"/>
+  </clipPath>
+</defs>
+<g id="part-outer-membrane" class="part" data-label="Outer membrane" data-info="A smooth membrane with porins that let small molecules through.">
+  <path d="M345 205L555 205A115.0 115.0 0 0 1 555 435L345 435A115.0 115.0 0 0 1 345 205Z" fill="#0c0512" fill-opacity="0.65" transform="translate(2.5 4)" filter="url(#ls-mitochondrion-shadow)"/>
+  <path d="M345 205L555 205A115.0 115.0 0 0 1 555 435L345 435A115.0 115.0 0 0 1 345 205Z" fill="url(#ls-mitochondrion-outer-grad)" stroke="#701a3e" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M242 276 A112 112 0 0 1 345 208 L555 208 A112 112 0 0 1 620 229" fill="none" stroke="#fdf2f8" stroke-width="2.4" stroke-opacity="0.62" stroke-linecap="round"/>
+  <path d="M475 432 L555 432 A112 112 0 0 0 658 362" fill="none" stroke="#f9a8d4" stroke-width="1.5" stroke-opacity="0.45" stroke-linecap="round"/>
+</g>
+<g id="part-intermembrane-space" class="part" data-label="Intermembrane space" data-info="The narrow gap where protons build up, storing the energy used to make ATP.">
+  <path d="M345 214L555 214A106.0 106.0 0 0 1 555 426L345 426A106.0 106.0 0 0 1 345 214Z" fill="url(#ls-mitochondrion-ims-grad)" stroke="#500724" stroke-width="1.1"/>
+  <path d="M246 286 A104 104 0 0 1 345 216 L555 216 A104 104 0 0 1 628 245" fill="none" stroke="#0a0414" stroke-width="3.2" stroke-opacity="0.58" stroke-linecap="round"/>
+  <path d="M440 423 L555 423 A104 104 0 0 0 652 355" fill="none" stroke="#6d4c9c" stroke-width="1.3" stroke-opacity="0.42" stroke-linecap="round"/>
+</g>
+<g id="part-matrix" class="part" data-label="Matrix" data-info="The fluid inside, where the link reaction and the Krebs cycle take place.">
+  <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="url(#ls-mitochondrion-matrix-grad)"/>
+  <g clip-path="url(#ls-mitochondrion-matrix-clip)">
+    <ellipse cx="420" cy="316" rx="180" ry="72" fill="#fb923c" fill-opacity="0.16" filter="url(#ls-mitochondrion-shadow)"/>
+    <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="url(#ls-mitochondrion-matrix-occ)"/>
+    <circle cx="268" cy="304" r="2.3" fill="#431407" fill-opacity="0.52"/><circle cx="267.6" cy="303.6" r="1.5" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="324" cy="378" r="2.6" fill="#431407" fill-opacity="0.52"/><circle cx="323.6" cy="377.6" r="1.7" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="344" cy="260" r="2.0" fill="#431407" fill-opacity="0.52"/><circle cx="343.6" cy="259.6" r="1.3" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="576" cy="266" r="2.4" fill="#431407" fill-opacity="0.52"/><circle cx="575.6" cy="265.6" r="1.6" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="628" cy="368" r="2.2" fill="#431407" fill-opacity="0.52"/><circle cx="627.6" cy="367.6" r="1.4" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="558" cy="396" r="2.5" fill="#431407" fill-opacity="0.52"/><circle cx="557.6" cy="395.6" r="1.6" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="336" cy="394" r="1.9" fill="#431407" fill-opacity="0.52"/><circle cx="335.6" cy="393.6" r="1.2" fill="#fdba74" fill-opacity="0.32"/>
+  <circle cx="636" cy="294" r="2.1" fill="#431407" fill-opacity="0.52"/><circle cx="635.6" cy="293.6" r="1.4" fill="#fdba74" fill-opacity="0.32"/>
+  </g>
+</g>
+<g id="part-inner-membrane" class="part" data-label="Inner membrane" data-info="Holds the electron transport chain. It is impermeable to protons, so they must return through ATP synthase.">
+  <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="none" stroke="#290c04" stroke-width="7.0" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.8 2.2)" filter="url(#ls-mitochondrion-soft)"/>
+  <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="none" stroke="#78350f" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="none" stroke="url(#ls-mitochondrion-inner-gold)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M345 224L357 224Q360 228 360 236L360 336Q366 349 372 336L372 236Q372 228 375 224L399 224Q402 228 402 236L402 336Q408 349 414 336L414 236Q414 228 417 224L441 224Q444 228 444 236L444 336Q450 349 456 336L456 236Q456 228 459 224L483 224Q486 228 486 236L486 336Q492 349 498 336L498 236Q498 228 501 224L525 224Q528 228 528 236L528 336Q534 349 540 336L540 236Q540 228 543 224L555 224A96 96 0 0 1 555 416L522 416Q519 412 519 404L519 304Q513 291 507 304L507 404Q507 412 504 416L480 416Q477 412 477 404L477 304Q471 291 465 304L465 404Q465 412 462 416L438 416Q435 412 435 404L435 304Q429 291 423 304L423 404Q423 412 420 416L396 416Q393 412 393 404L393 304Q387 291 381 304L381 404Q381 412 378 416L345 416A96 96 0 0 1 345 224Z" fill="none" stroke="#fef9c3" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.7 -0.8)"/>
+</g>
+<g id="part-cristae" class="part" data-label="Cristae" data-info="Folds of the inner membrane that greatly increase the area for making ATP.">
+  <rect x="361" y="222" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="363.2" y1="226" x2="363.2" y2="335" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="368.8" y1="227" x2="368.8" y2="334" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="362.3" y="220.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="403" y="222" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="405.2" y1="226" x2="405.2" y2="335" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="410.8" y1="227" x2="410.8" y2="334" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="404.3" y="220.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="445" y="222" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="447.2" y1="226" x2="447.2" y2="335" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="452.8" y1="227" x2="452.8" y2="334" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="446.3" y="220.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="487" y="222" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="489.2" y1="226" x2="489.2" y2="335" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="494.8" y1="227" x2="494.8" y2="334" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="488.3" y="220.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="529" y="222" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="531.2" y1="226" x2="531.2" y2="335" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="536.8" y1="227" x2="536.8" y2="334" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="530.3" y="220.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="508" y="300" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="510.2" y1="305" x2="510.2" y2="414" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="515.8" y1="306" x2="515.8" y2="413" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="509.3" y="414.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="466" y="300" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="468.2" y1="305" x2="468.2" y2="414" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="473.8" y1="306" x2="473.8" y2="413" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="467.3" y="414.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="424" y="300" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="426.2" y1="305" x2="426.2" y2="414" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="431.8" y1="306" x2="431.8" y2="413" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="425.3" y="414.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+  <rect x="382" y="300" width="10" height="118" rx="5" fill="url(#ls-mitochondrion-crista-cav)" stroke="#b45309" stroke-width="1.05"/><line x1="384.2" y1="305" x2="384.2" y2="414" stroke="#090412" stroke-width="1.8" stroke-opacity="0.6" stroke-linecap="round"/><line x1="389.8" y1="306" x2="389.8" y2="413" stroke="#8b6cc4" stroke-width="0.95" stroke-opacity="0.38" stroke-linecap="round"/><rect x="383.3" y="414.2" width="7.4" height="5.5" rx="2" fill="url(#ls-mitochondrion-crista-cav)"/>
+</g>
+<g id="part-atp-synthase" class="part" data-label="ATP synthase" data-info="Stalked particles on the inner membrane that make ATP as protons flow through them.">
+  <circle cx="499.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="507" y1="364" x2="501" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="507" y1="364" x2="501" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="507" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="499" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="497.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 497.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="499.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="507" y1="383" x2="501" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="507" y1="383" x2="501" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="507" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="499" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="497.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 497.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="499.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="507" y1="402" x2="501" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="507" y1="402" x2="501" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="507" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="499" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="497.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 497.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="527.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="519" y1="364" x2="525" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="519" y1="364" x2="525" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="519" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="527" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="525.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 525.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="527.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="519" y1="383" x2="525" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="519" y1="383" x2="525" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="519" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="527" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="525.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 525.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="527.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="519" y1="402" x2="525" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="519" y1="402" x2="525" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="519" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="527" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="525.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 525.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="457.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="465" y1="364" x2="459" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="465" y1="364" x2="459" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="465" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="457" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="455.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 455.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="457.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="465" y1="383" x2="459" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="465" y1="383" x2="459" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="465" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="457" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="455.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 455.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="457.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="465" y1="402" x2="459" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="465" y1="402" x2="459" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="465" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="457" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="455.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 455.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="485.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="477" y1="364" x2="483" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="477" y1="364" x2="483" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="477" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="485" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="483.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 483.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="485.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="477" y1="383" x2="483" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="477" y1="383" x2="483" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="477" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="485" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="483.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 483.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="485.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="477" y1="402" x2="483" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="477" y1="402" x2="483" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="477" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="485" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="483.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 483.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="415.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="423" y1="364" x2="417" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="423" y1="364" x2="417" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="423" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="415" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="413.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 413.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="415.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="423" y1="383" x2="417" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="423" y1="383" x2="417" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="423" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="415" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="413.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 413.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="415.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="423" y1="402" x2="417" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="423" y1="402" x2="417" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="423" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="415" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="413.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 413.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="443.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="435" y1="364" x2="441" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="435" y1="364" x2="441" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="435" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="443" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="441.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 441.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="443.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="435" y1="383" x2="441" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="435" y1="383" x2="441" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="435" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="443" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="441.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 441.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="443.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="435" y1="402" x2="441" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="435" y1="402" x2="441" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="435" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="443" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="441.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 441.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="373.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="381" y1="364" x2="375" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="381" y1="364" x2="375" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="381" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="373" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="371.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 371.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="373.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="381" y1="383" x2="375" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="381" y1="383" x2="375" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="381" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="373" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="371.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 371.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="373.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="381" y1="402" x2="375" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="381" y1="402" x2="375" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="381" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="373" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="371.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 371.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="401.8" cy="365.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="393" y1="364" x2="399" y2="364" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="393" y1="364" x2="399" y2="364" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="393" cy="364" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="401" cy="364" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="399.9" cy="362.8" rx="1.2" ry="0.85" transform="rotate(-30 399.9 362.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="401.8" cy="384.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="393" y1="383" x2="399" y2="383" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="393" y1="383" x2="399" y2="383" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="393" cy="383" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="401" cy="383" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="399.9" cy="381.8" rx="1.2" ry="0.85" transform="rotate(-30 399.9 381.8)" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="401.8" cy="403.1" r="3.8" fill="#290c04" fill-opacity="0.5"/>
+  <line x1="393" y1="402" x2="399" y2="402" stroke="#155e75" stroke-width="3.0" stroke-linecap="round"/><line x1="393" y1="402" x2="399" y2="402" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/><circle cx="393" cy="402" r="1.8" fill="#a5f3fc" stroke="#155e75" stroke-width="0.5"/>
+  <circle cx="401" cy="402" r="3.7" fill="url(#ls-mitochondrion-atp-head)" stroke="#155e75" stroke-width="0.65"/><ellipse cx="399.9" cy="400.8" rx="1.2" ry="0.85" transform="rotate(-30 399.9 400.8)" fill="#ffffff" fill-opacity="0.88"/>
+</g>
+<g id="part-dna" class="part" data-label="Mitochondrial DNA" data-info="A small circular DNA molecule: mitochondria make some of their own proteins.">
+  <path d="M288 300C289.3 295.7 295.7 288.3 300 288C304.3 287.7 309.7 297.7 314 298C318.3 298.3 324.7 288 326 290C327.3 292 325.3 305.3 322 310C318.7 314.7 311 317.3 306 318C301 318.7 295 317 292 314C289 311 286.7 304.3 288 300Z" fill="none" stroke="#240a04" stroke-width="5.6" stroke-opacity="0.58" transform="translate(1.4 2.0)" filter="url(#ls-mitochondrion-soft)"/>
+  <path d="M288 300C289.3 295.7 295.7 288.3 300 288C304.3 287.7 309.7 297.7 314 298C318.3 298.3 324.7 288 326 290C327.3 292 325.3 305.3 322 310C318.7 314.7 311 317.3 306 318C301 318.7 295 317 292 314C289 311 286.7 304.3 288 300Z" fill="none" stroke="#4c1d95" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M288 300C289.3 295.7 295.7 288.3 300 288C304.3 287.7 309.7 297.7 314 298C318.3 298.3 324.7 288 326 290C327.3 292 325.3 305.3 322 310C318.7 314.7 311 317.3 306 318C301 318.7 295 317 292 314C289 311 286.7 304.3 288 300Z" fill="none" stroke="url(#ls-mitochondrion-dna-grad)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M290.5 299.2C292.5 294.5 297.2 290.2 301.2 290.4C305.2 290.6 309.5 299.5 314.2 299.8C318.8 300.1 323.5 290.8 324.5 293.2C325.5 295.6 323.2 305 320.2 308.8C317.2 312.6 310.8 315.4 306 315.8C301.2 316.2 296 314.8 293.4 312.2C290.8 309.6 288.5 303.9 290.5 299.2Z" fill="none" stroke="#ede9fe" stroke-width="1.2" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="part-ribosomes" class="part" data-label="70S ribosomes" data-info="Small ribosomes, like those of bacteria, that build mitochondrial proteins.">
+  <circle cx="600.9" cy="331.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="600.0" cy="330.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="601.4" cy="330.5" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="599.0" cy="328.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="615.9" cy="313.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="615.0" cy="312.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="615.4" cy="313.4" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="614.0" cy="310.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="588.9" cy="373.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="588.0" cy="372.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="587.1" cy="373.2" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="587.0" cy="370.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="606.9" cy="361.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="606.0" cy="360.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="604.6" cy="360.0" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="605.0" cy="358.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="622.9" cy="341.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="622.0" cy="340.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="621.1" cy="338.9" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="621.0" cy="338.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="590.9" cy="301.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="590.0" cy="300.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="590.4" cy="298.6" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="589.0" cy="298.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="276.9" cy="339.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="276.0" cy="338.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="277.3" cy="337.5" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="275.0" cy="336.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="300.9" cy="381.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="300.0" cy="380.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="301.2" cy="380.7" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="299.0" cy="378.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+  <circle cx="314.9" cy="353.2" r="3.8" fill="#240a04" fill-opacity="0.52"/><circle cx="314.0" cy="352.0" r="3.4" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.6"/><circle cx="314.2" cy="353.4" r="2.1" fill="url(#ls-mitochondrion-ribo-grad)" stroke="#14532d" stroke-width="0.5"/><circle cx="313.0" cy="350.9" r="0.95" fill="#ffffff" fill-opacity="0.88"/>
+</g>
+<g class="labels" font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#ece6f2"><line x1="210" y1="206" x2="345" y2="206" stroke="#cbbfd8" stroke-width="1"/><circle cx="345" cy="206" r="2.2" fill="#fff"/><text x="204" y="211" text-anchor="end">Outer membrane</text><line x1="210" y1="302" x2="292" y2="302" stroke="#cbbfd8" stroke-width="1"/><circle cx="292" cy="302" r="2.2" fill="#fff"/><text x="204" y="307" text-anchor="end">Mitochondrial DNA</text><line x1="210" y1="352" x2="290" y2="352" stroke="#cbbfd8" stroke-width="1"/><circle cx="290" cy="352" r="2.2" fill="#fff"/><text x="204" y="357" text-anchor="end">Matrix</text><line x1="210" y1="402" x2="443" y2="402" stroke="#cbbfd8" stroke-width="1"/><circle cx="443" cy="402" r="2.2" fill="#fff"/><text x="204" y="407" text-anchor="end">ATP synthase</text><line x1="690" y1="218" x2="590" y2="218" stroke="#cbbfd8" stroke-width="1"/><circle cx="590" cy="218" r="2.2" fill="#fff"/><text x="696" y="223" text-anchor="start">Intermembrane space</text><line x1="690" y1="260" x2="534" y2="260" stroke="#cbbfd8" stroke-width="1"/><circle cx="534" cy="260" r="2.2" fill="#fff"/><text x="696" y="265" text-anchor="start">Cristae</text><line x1="690" y1="287" x2="639" y2="285" stroke="#cbbfd8" stroke-width="1"/><circle cx="639" cy="285" r="2.2" fill="#fff"/><text x="696" y="292" text-anchor="start">Inner membrane</text><line x1="690" y1="360" x2="606" y2="360" stroke="#cbbfd8" stroke-width="1"/><circle cx="606" cy="360" r="2.2" fill="#fff"/><text x="696" y="365" text-anchor="start">70S ribosomes</text></g>
+</svg>
