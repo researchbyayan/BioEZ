@@ -486,15 +486,51 @@ async function writeAccount(value){
   await fs.writeFile(accountFile(),JSON.stringify(value));
   // The profile saved before accounts were separate goes to the first account, like its chats.
   if(accountKey()&&!require('node:fs').existsSync(profileFile()))await fs.rename(path.join(app.getPath('userData'),'profile.json'),profileFile()).catch(()=>{});
+  // Only now does readProfile() answer for this account, so its own policy choice decides about the backup.
+  await startBackup();
 }
 // False only when a build is pointed at an invalid sign-in address; the sign-in screen then says so.
 const GOOGLE_READY=require('./google-auth.cjs').configured();
 let googleIdentity;
-// Not shared with ChemEZ: that would mix both apps' chats. The cloud history service (cloud/history) URL comes from the environment; without it profile and chats stay on this computer.
-const CLOUD_HISTORY_ENDPOINT=(process.env.BIOEZ_CLOUD_HISTORY_URL||'').trim().replace(/\/+$/,'');
+// BioEZ's own backup service (cloud/history), separate from ChemEZ's. Set BIOEZ_CLOUD_HISTORY_URL to an empty value to keep everything on this computer.
+const CLOUD_HISTORY_ENDPOINT=(process.env.BIOEZ_CLOUD_HISTORY_URL??'https://br-small-mode-bejjy4h3-bioezhistory.compute.c-9.us-east-2.aws.neon.tech').trim().replace(/\/+$/,'');
+process.env.BIOEZ_CLOUD_HISTORY_URL=CLOUD_HISTORY_ENDPOINT;
+// The first policy that describes the backup. Nothing is uploaded for anyone who has not accepted it.
+const BACKUP_POLICY='2026-12-23';
+const backupAccepted=()=>(readProfile()?.consent_version||'')>=BACKUP_POLICY;
+// Sign-in tokens last 15 minutes. This computer trades one for its own, which signing out ends.
+async function registerComputer(identity){
+  if(!CLOUD_HISTORY_ENDPOINT)return identity;
+  try{
+    const res=await fetch(CLOUD_HISTORY_ENDPOINT+'/session',{method:'POST',headers:{'Authorization':'Bearer '+identity.token,'Cache-Control':'no-store'},signal:AbortSignal.timeout(12000)});
+    if(!res.ok)return identity;
+    const {token,expires}=await res.json();
+    return typeof token==='string'&&Number.isFinite(expires)?{...identity,token,expires,backup:true}:identity;
+  }catch{return identity;}
+}
+let openAccount=null;
+async function openHistory(subject,cloudToken=''){
+  await callBackend('POST','/history/session',{subject,token:''});
+  openAccount={subject,cloudToken,backingUp:false};
+}
+async function startBackup(){
+  if(!openAccount?.cloudToken||openAccount.backingUp||!backupAccepted())return;
+  const account=openAccount;
+  try{await callBackend('POST','/history/session',{subject:account.subject,token:account.cloudToken});account.backingUp=true;}
+  catch{return;/* an answer is running; the next launch starts it */}
+  void sendMissingProfile(account);
+}
+// A profile saved before the backup existed, or while offline, is sent once. An existing one may be newer, so it stays.
+async function sendMissingProfile(account){
+  try{
+    const res=await fetch(CLOUD_HISTORY_ENDPOINT+'/profile',{headers:{'Authorization':'Bearer '+account.cloudToken,'Cache-Control':'no-store'},signal:AbortSignal.timeout(8000)});
+    const profile=readProfile();
+    if(res.status===404&&profile&&openAccount===account)await pushProfileToCloud(profile);
+  }catch{/* offline; the next launch tries again */}
+}
 function activeCloudToken(){
   if(!CLOUD_HISTORY_ENDPOINT)return null;
-  if(googleIdentity?.token&&googleIdentity.expires>Date.now())return googleIdentity.token;
+  if(googleIdentity?.backup&&googleIdentity.expires>Date.now())return googleIdentity.token;
   if(readAccount()?.method==='publik'){const c=publik.readCredential();if(c?.key)return c.key;}
   return null;
 }
@@ -505,10 +541,10 @@ async function pushProfileToCloud(profile){
     await fetch(CLOUD_HISTORY_ENDPOINT+'/profile',{
       method:'PUT',
       headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json','Cache-Control':'no-store'},
-      body:JSON.stringify({...profile,...(googleIdentity?.email?{email:googleIdentity.email}:{})}),
+      body:JSON.stringify(profile),
       signal:AbortSignal.timeout(10000),
     });
-  }catch{/* offline or function not redeployed yet; local profile remains saved */}
+  }catch{/* offline; the local profile remains saved */}
 }
 async function pullProfileFromCloud(){
   const tok=activeCloudToken();
@@ -522,6 +558,7 @@ async function pullProfileFromCloud(){
     const p=await res.json();
     if(p&&typeof p.name==='string'&&Number.isInteger(p.birth_year)&&p.consent_version){
       await fs.writeFile(profileFile(),JSON.stringify(p,null,2),{mode:0o600});
+      await startBackup();
       return p;
     }
   }catch{}
@@ -555,7 +592,8 @@ ipcMain.handle('bioez:profile-save', async (event, raw) => {
   if(!consentVersion||!consentAt)return {ok:false,message:'Please agree to the Terms and Privacy Policy to continue.'};
   const profile={name,birth_year:birthYear,country,...(school?{school}:{}),level,consent_version:consentVersion,consent_at:consentAt,updates_opt_in:updatesOptIn};
   await fs.writeFile(profileFile(),JSON.stringify(profile,null,2),{mode:0o600});
-  void pushProfileToCloud(profile);
+  if(backupAccepted())void pushProfileToCloud(profile);
+  await startBackup();
   return {ok:true};
 });
 const sessionFile=()=>path.join(app.getPath('userData'),'session.bin');
@@ -602,6 +640,8 @@ ipcMain.handle('bioez:sign-out', async (event) => {
   // Leave the account's chats first; if an answer is still running this refuses, and nothing is half signed out.
   await backendReady;
   await callBackend('POST','/history/session',{});
+  openAccount=null;
+  if(googleIdentity?.backup)await fetch(CLOUD_HISTORY_ENDPOINT+'/session',{method:'DELETE',headers:{'Authorization':'Bearer '+googleIdentity.token},signal:AbortSignal.timeout(6000)}).catch(()=>{});
   googleIdentity=undefined;
   sessionExpired=false;
   await clearSession();
@@ -643,12 +683,19 @@ ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
   trusted(event);
   if(confirmText!=='DELETE')return {ok:false,message:'Type DELETE to confirm account deletion.'};
   if(isAccountSessionExpired())return {ok:false,message:'Your session expired. Sign in again, then delete the account.'};
-  try{await backendReady;await callBackend('DELETE','/study/data');}
-  catch{return {ok:false,message:'Your study data could not be deleted, so the account was kept. Try again.'};}
   const tok=activeCloudToken();
   if(tok){
-    try{await fetch(CLOUD_HISTORY_ENDPOINT+'/account',{method:'DELETE',headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},signal:AbortSignal.timeout(12000)});}catch{}
+    // Stop the backup first, so nothing is sent while the online copy is being deleted.
+    try{
+      await backendReady;await callBackend('POST','/history/session',{subject:openAccount?.subject||readAccount()?.subject,token:''});
+      if(openAccount)openAccount.backingUp=false;
+      const res=await fetch(CLOUD_HISTORY_ENDPOINT+'/account',{method:'DELETE',headers:{'Authorization':'Bearer '+tok,'Cache-Control':'no-store'},signal:AbortSignal.timeout(30000)});
+      if(!res.ok)throw new Error();
+    }catch{await startBackup();return {ok:false,message:'Your online backup could not be deleted, so the account was kept. Try again.'};}
   }
+  openAccount=null;
+  try{await backendReady;await callBackend('DELETE','/study/data');}
+  catch{return {ok:false,message:'Your study data could not be deleted, so the account was kept. Try again.'};}
   googleIdentity=undefined;
   sessionExpired=false;
   await clearSession();
@@ -698,15 +745,16 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
     }else if(method==='publik'){
       if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
       const publikSession=await publik.ensureSignedIn(publikUI);
-      await backendReady;await matchServiceToSignIn('publik');
+      await backendReady;
       historyPayload=publikHistorySession(publikSession);
       if(!historyPayload)return {ok:false,message:'Publik sign-in did not finish. Try again.'};
     }else return {ok:false,message:'Unknown sign-in method.'};
   }catch(e){
     return {ok:false,...(e?.code?{code:e.code}:{}),message:e?.message||'Sign-in did not finish. Try again.'};
   }
+  if(method!=='publik'){googleIdentity=await registerComputer(googleIdentity);historyPayload.token=googleIdentity.backup?googleIdentity.token:'';}
   const {subject,token,key_hash}=historyPayload;
-  try{await callBackend('POST','/history/session',{subject,token});}
+  try{await openHistory(subject,token);}
   catch(e){googleIdentity=previousIdentity;return {ok:false,message:e?.message||'Could not open this account. Try again.'};}
   if(method==='google'||method==='email'){
     await writeSession(googleIdentity);
@@ -714,6 +762,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   }else{
     googleIdentity=undefined;
     await clearSession();
+    await matchServiceToSignIn('publik');
   }
   await writeAccount({method,subject,...(key_hash?{key_hash}:{})});
   return {ok:true,config:await (await callBackend('GET','/config')).json()};
@@ -733,7 +782,7 @@ else {
     const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
     let gate=Promise.resolve();
     if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
-      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;await matchServiceToSignIn('publik');const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await callBackend('POST','/history/session',{subject,token});await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
+      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await openHistory(subject,token);await matchServiceToSignIn('publik');await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
         // Still this person's computer account: open their own chats, never the shared ones.
         const subject=readAccount()?.subject;if(subject)await backendReady.then(()=>callBackend('POST','/history/session',{subject,token:''})).catch(()=>{});
       });
@@ -741,7 +790,7 @@ else {
       const restored=readSession();
       if(restored&&restored.expires>Date.now()){
         googleIdentity=restored;
-        gate=backendReady.then(()=>callBackend('POST','/history/session',{subject:restored.subject,token:restored.token})).then(()=>writeAccount({method:savedMethod,subject:restored.subject})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
+        gate=backendReady.then(()=>openHistory(restored.subject,restored.backup?restored.token:'')).then(()=>writeAccount({method:savedMethod,subject:restored.subject})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
       }else if(restored){
         sessionExpired=true;
         gate=clearSession();

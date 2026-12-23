@@ -11,9 +11,18 @@ Session-only mode keeps keys in memory; keys must be re-entered after closing or
 restarting that service. Keys are not included in SQLite conversation backups.
 
 Google and email accounts are handled by a sign-in service (Neon Auth) shared with
-ChemEZ. Chats, study data, profiles and folders are kept on this computer, separately
-for each BioEZ account. API keys and the chosen AI service are shared by every BioEZ
-account used on the same computer login.
+ChemEZ. Chats, study data, profiles, folders, the chosen AI service and API keys are
+kept on this computer, separately for each BioEZ account.
+
+While someone is signed in and has accepted the policy of December 23, 2026 or later,
+BioEZ also backs up their chats, attached images, study data, profile, chosen AI service
+and API keys to a service run by BioEZ's owner on Neon (United States). Folders and
+Publik keys are not backed up. Traffic uses HTTPS. API keys are encrypted (AES-256-GCM)
+before they are stored. Chats and study data are not end-to-end encrypted, so the owner
+could technically read them, and the owner also holds the secret that decrypts saved
+keys. BioEZ's backup is separate from ChemEZ's. Deleting an item in BioEZ deletes it
+from the backup and, when they next connect, from the account's other computers. Set
+`BIOEZ_CLOUD_HISTORY_URL` to an empty value to keep everything on this computer.
 
 Your selected provider receives the question and relevant conversation context.
 Without a separate image reader, a capable chat model also receives attached
@@ -30,8 +39,7 @@ When you sign in with Publik, BioEZ tells Publik that the app was opened or is i
 with a random install ID, app version and operating system. Set `DO_NOT_TRACK=1` to
 turn this off. No questions, answers or chats are included.
 
-BioEZ does not include other analytics, remote fonts, automatic cloud conversation sync,
-or remote error reporting. Optional evaluation capture is a developer-only explicit
+BioEZ does not include other analytics, remote fonts or remote error reporting. Optional evaluation capture is a developer-only explicit
 environment setting; it writes test prompts and outputs to a local folder. It must
 stay disabled when handling private user conversations.
 

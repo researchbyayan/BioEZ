@@ -128,6 +128,21 @@ class Store:
 
 CLAIMED_SLOT = 4
 
+def move_services(source, source_vault, target, target_vault):
+    """Hand the AI service and keys saved before accounts had their own to the first account that signs in."""
+    for name in source_vault.names() if hasattr(source_vault, 'names') else []:
+        secret = source_vault.get(name)
+        if secret and not target_vault.get(name):
+            target_vault.set(name, secret)
+        source_vault.delete(name)
+    for slot in (1, 2, 3):
+        value = source.config(slot)
+        if value is not None:
+            if target.config(slot) is None:
+                target.save_config(value, slot)
+            source.db.execute('DELETE FROM settings WHERE id=?', (slot,))
+    source.db.commit()
+
 def move_history(source, target):
     """Hand the chats and study data saved before accounts were separate to one account, once.
 
@@ -196,6 +211,8 @@ class Credentials:
             raise
         os.chmod(temporary, 0o600)
         os.replace(temporary, self.path)
+    def names(self):
+        return sorted({*self.session, *(self._load() if self.path else {})})
     def get(self, account):
         if account in self.session:
             return self.session[account]

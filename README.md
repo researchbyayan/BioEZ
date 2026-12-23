@@ -96,9 +96,9 @@ Type `/` while writing a question, then **click** a command in the menu to activ
 
 ## Your data
 
-Chats, study data, attached images and preferences stay on your device. Your selected AI provider receives the question and relevant context. Images go to the configured chat model or image reader. Looking up genes, proteins, compounds and references sends the search term to the matching public database.
+Chats, study data, attached images and preferences are saved on your device. When you are signed in, BioEZ also backs up your chats, study data, profile, AI service and API keys to its online service on Neon, so they follow your account to another computer. Your selected AI provider receives the question and relevant context. Images go to the configured chat model or image reader. Looking up genes, proteins, compounds and references sends the search term to the matching public database.
 
-API credentials are stored in a private local file, or kept only for the session when session-only mode is enabled. Local credential storage is **not an encrypted vault**, and saved keys are shared by every BioEZ account used on the same computer login. Read [data handling](docs/PRIVACY.md) and [backup and recovery](docs/RECOVERY.md).
+API credentials are stored in a private local file, or kept only for the session when session-only mode is enabled. Local credential storage is **not an encrypted vault**. In the online backup, keys are encrypted before they are stored. Read [data handling](docs/PRIVACY.md) and [backup and recovery](docs/RECOVERY.md).
 
 > BioEZ is a study tool, not medical advice. AI answers can be wrong, and a valid drawing does not prove an explanation is correct. Check important biology, medical and laboratory decisions against reliable sources.
 

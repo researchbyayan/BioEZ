@@ -211,3 +211,12 @@ command names (without `/`), or `null`. The backend applies a command contract o
 when this field names it; a raw slash prefix alone is ordinary input. Selected
 commands are stored alongside user content so newly typed literal prefixes are not
 mistaken for selected tags. Older saved conversations remain readable.
+
+## Online backup service
+
+`cloud/history` is a Neon Function, `bioezhistory`, in the same Neon project as ChemEZ's sign-in. It uses its own
+schema (`bioez_backup`, created by `schema.sql`) and its own private bucket (`bioez`). Try changes on a separate Neon
+branch first.
+
+Every deployment must use the same `KEY_ENCRYPTION_SECRET`. The owner keeps it outside the repository, in
+`~/.config/bioez/backup-key-secret`. With a different secret, saved API keys can no longer be read.

@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from .models import Block, ChatRequest, ProviderConfig, GeminiModelsRequest
-from .storage import Store, Credentials, move_history
+from .storage import Store, Credentials, move_history, move_services
 from .providers import Provider, ProviderError, SYSTEM
 from .answer_format import decode_answer, readable_fallback,biology_markdown
 from .lazy import lazy, lazy_function
@@ -219,9 +219,11 @@ def context_content(value):
 def create_app(directory: Path, token: str, credentials=None, provider_factory=Provider):
     app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     store, vault = Store(directory), credentials or Credentials(directory)
+    # Before anyone signs in. Accounts have their own settings and keys once backup is available.
+    base_store, base_vault = store, vault
     settings_store = store
     cloud = None
-    account_stores = {}
+    account_stores, account_vaults = {}, {}
     request_store = ContextVar('request_store')
 
     async def pin_store():
@@ -230,28 +232,34 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
 
     @app.post('/history/session')
     async def history_session(payload: dict):
-        # Each account has its own chats and study data; with BIOEZ_CLOUD_HISTORY_URL set they also sync to the cloud.
-        # Services and API keys stay in settings_store, shared by everyone on this computer account.
-        nonlocal cloud, store
+        # Each account has its own chats and study data. When a backup service is set, each also has its own AI service
+        # and keys, so one person's key never reaches another's backup; a token switches the backup itself on.
+        nonlocal cloud, store, settings_store, vault
         if app.state.busy:
             raise HTTPException(409,'Finish the current answer before switching accounts.')
         from .cloud_history import CloudHistory, ENDPOINT, account_folder_name
-        previous = cloud
-        cloud = CloudHistory(directory,payload['subject'],payload['token']) if payload.get('subject') and ENDPOINT else None
-        if cloud:
-            store = cloud.store
-        elif payload.get('subject'):
-            folder = account_folder_name(payload['subject'])
-            if folder not in account_stores:
-                account = Store(directory / 'accounts' / folder)
-                move_history(settings_store, account)
-                account_stores[folder] = account
-            store = account_stores[folder]
-        else:
-            store = settings_store
-        app.state.store = store
+        previous, cloud = cloud, None
         if previous:
             await previous.close()
+        store, settings_store, vault = base_store, base_store, base_vault
+        if payload.get('subject'):
+            folder = account_folder_name(payload['subject'])
+            home = directory / 'accounts' / folder
+            if folder not in account_stores:
+                account_store = Store(home)
+                move_history(base_store, account_store)
+                account_stores[folder] = account_store
+            store = account_stores[folder]
+            if ENDPOINT:
+                account_vault = account_vaults.setdefault(folder, Credentials(home) if credentials is None else type(credentials)())
+                move_services(base_store, base_vault, store, account_vault)
+                settings_store, vault = store, account_vault
+                if payload.get('token'):
+                    # Session-only keys are never saved anywhere, and evaluation runs borrow another profile's keys.
+                    sync_keys = not (os.environ.get('BIOEZ_SESSION_ONLY') == '1' or os.environ.get('BIOEZ_CREDENTIALS_FILE'))
+                    cloud = CloudHistory(store, vault, payload['token'], sync_keys, mark_key)
+        key_reads.clear()
+        app.state.store, app.state.vault = store, vault
         return {'ok':True}
 
     lookup = Lookup(Cache(str(Path(directory)/'compounds.sqlite3')))
@@ -278,6 +286,10 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         marked=set(settings_store.config(3) or [])
         if (name in marked)!=present:
             settings_store.save_config(sorted(marked|{name} if present else marked-{name}),3)
+
+    def key_saved(name):
+        if cloud:
+            cloud.key_changed(name)
 
     STORE_TIMEOUT='Saved keys could not be read in time. Enter your key for this session.'
 
@@ -371,6 +383,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             data.update(model=best,fallbacks=backups)
         if config.api_key and not keyless(data):
             vault.set(prefix+account(data),config.api_key)
+            key_saved(prefix+account(data))
             mark_key(prefix+account(data),True)
         settings_store.save_config(data,slot)
         return await config_get()
@@ -378,6 +391,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     def forget_key(name):
         try:
             vault.delete(name)
+            key_saved(name)
             mark_key(name,False)
         except RuntimeError as exc:
             raise HTTPException(503,str(exc)) from exc
@@ -568,8 +582,9 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         if app.state.busy:
             raise HTTPException(409,'Stop the current answer before deleting a conversation.')
         if cloud and not store.exists(cid):
-            await cloud.hydrate(cid)
-        store.delete(cid)
+            cloud.forget(cid)
+        else:
+            store.delete(cid)
         return {'ok':True}
 
     async def ask_model(config,key,level,instruction):
