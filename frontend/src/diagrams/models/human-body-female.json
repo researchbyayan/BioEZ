@@ -1,0 +1,120 @@
+{
+ "title": "Female body: skin and organs",
+ "credit": "HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ.",
+ "parts": [
+  {
+   "id": "skin",
+   "label": "Skin",
+   "info": "The body's largest organ: a waterproof, protective barrier that also senses and helps control temperature.",
+   "detail": "vs-skin"
+  },
+  {
+   "id": "brain",
+   "label": "Brain",
+   "info": "Controls the body and processes information.",
+   "detail": "organ-brain"
+  },
+  {
+   "id": "spinal-cord",
+   "label": "Spinal cord",
+   "info": "Bundle of nerves that carries signals between the brain and the rest of the body.",
+   "detail": "organ-spinal-cord"
+  },
+  {
+   "id": "heart",
+   "label": "Heart",
+   "info": "Muscular pump that drives blood around the body.",
+   "detail": "organ-heart"
+  },
+  {
+   "id": "blood-vessels",
+   "label": "Major blood vessels",
+   "info": "Arteries and veins that carry blood to and from the heart.",
+   "detail": "organ-blood-vessels"
+  },
+  {
+   "id": "lungs",
+   "label": "Lungs",
+   "info": "Site of gas exchange between air and blood.",
+   "detail": "organ-lungs"
+  },
+  {
+   "id": "thymus",
+   "label": "Thymus",
+   "info": "Immune organ behind the breastbone where T cells mature to fight infection.",
+   "detail": "organ-thymus"
+  },
+  {
+   "id": "liver",
+   "label": "Liver",
+   "info": "Processes nutrients, makes bile and detoxifies the blood.",
+   "detail": "organ-liver"
+  },
+  {
+   "id": "spleen",
+   "label": "Spleen",
+   "info": "Filters old red blood cells from the blood and stores white blood cells for immunity.",
+   "detail": "organ-spleen"
+  },
+  {
+   "id": "pancreas",
+   "label": "Pancreas",
+   "info": "Makes digestive enzymes and hormones such as insulin to control blood sugar.",
+   "detail": "organ-pancreas"
+  },
+  {
+   "id": "small-intestine",
+   "label": "Small intestine",
+   "info": "Where most digestion and absorption of nutrients happen.",
+   "detail": "organ-small-intestine"
+  },
+  {
+   "id": "large-intestine",
+   "label": "Large intestine",
+   "info": "Absorbs water and forms faeces.",
+   "detail": "organ-large-intestine"
+  },
+  {
+   "id": "kidneys",
+   "label": "Kidneys",
+   "info": "Filter the blood to make urine and balance water and salts.",
+   "detail": "organ-kidney"
+  },
+  {
+   "id": "ureters",
+   "label": "Ureters",
+   "info": "Narrow muscular tubes that carry urine from the kidneys down to the bladder.",
+   "detail": "organ-renal-pelvis-ureter"
+  },
+  {
+   "id": "bladder",
+   "label": "Urinary bladder",
+   "info": "Muscular sac that collects and stores urine until it leaves the body.",
+   "detail": "organ-bladder"
+  },
+  {
+   "id": "uterus",
+   "label": "Uterus",
+   "info": "Hollow muscular organ where a fertilised egg can implant and a baby develops.",
+   "detail": "organ-uterus"
+  },
+  {
+   "id": "ovaries",
+   "label": "Ovaries",
+   "info": "Pair of organs that release egg cells and produce hormones such as oestrogen and progesterone.",
+   "detail": "organ-ovary"
+  },
+  {
+   "id": "fallopian-tubes",
+   "label": "Fallopian tubes",
+   "info": "These tubes carry the egg from the ovary towards the uterus, and fertilisation usually happens in the tubes.",
+   "detail": "organ-fallopian-tube"
+  },
+  {
+   "id": "pelvis",
+   "label": "Pelvis",
+   "info": "Ring of hip bones and the sacrum that supports the spine, transfers weight to the legs and protects pelvic organs.",
+   "detail": "organ-pelvis"
+  }
+ ]
+}

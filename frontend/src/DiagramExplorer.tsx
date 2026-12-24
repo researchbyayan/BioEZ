@@ -144,8 +144,8 @@ type ModelApi={expand:(amount:number,hidden?:ReadonlySet<string>)=>void;cut:(cut
 
 /** The whole body is drawn as a few large parts; expanding it swaps two of them for every single muscle and bone. */
 const BODY_DETAIL:Record<string,{model:string;system:string}>={muscles:{model:'human-muscles',system:'Muscles'},skeleton:{model:'human-skeleton',system:'Skeleton'}};
-const BODY_SYSTEMS:Record<string,string>={skin:'Skin',muscles:'Muscles',skeleton:'Skeleton',heart:'Heart and Vessels','blood-vessels':'Heart and Vessels'};
-const systemOf=(entry:string,part:string)=>entry==='human-body'?BODY_SYSTEMS[part]||'Organs':'';
+const BODY_SYSTEMS:Record<string,string>={skin:'Skin',muscles:'Muscles',skeleton:'Skeleton',heart:'Heart and Vessels','blood-vessels':'Heart and Vessels',pelvis:'Skeleton'};
+const systemOf=(entry:string,part:string)=>entry==='human-body'||entry==='human-body-female'?BODY_SYSTEMS[part]||'Organs':'';
 const stillMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
@@ -163,13 +163,13 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
     setState('loading');
     let live=true,dispose=()=>{};
     (async()=>{try{
-      const [THREE,{GLTFLoader},{OrbitControls},model]=await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js'),loadModel(entry.id)]);
+      const [THREE,{GLTFLoader},{OrbitControls},look,model]=await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js'),import('./modelLook'),loadModel(entry.id)]);
       if(!live||!host.current)return;
       type Mesh=import('three').Mesh;type Std=import('three').MeshStandardMaterial;
       const el=host.current,width=el.clientWidth,height=el.clientHeight;
       const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));renderer.setSize(width,height);renderer.setClearColor(0x000000,0);renderer.localClippingEnabled=true;renderer.domElement.classList.add('model-canvas');el.querySelectorAll('canvas.model-canvas').forEach(c=>c.remove());el.prepend(renderer.domElement);
       const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,width/height,0.01,5000);
-      scene.add(new THREE.HemisphereLight(0xffffff,0x332244,1.6));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,5,4);scene.add(sun);const rim=new THREE.DirectionalLight(0xc084fc,1.1);rim.position.set(-4,-2,-3);scene.add(rim);
+      look.light(THREE,renderer,scene);
       const gltf=await new GLTFLoader().parseAsync(model.glb,'');
       // Cancelled while parsing (closed, or React re-running the effect): don't leave a frozen canvas behind.
       if(!live){renderer.dispose();renderer.domElement.remove();return;}
@@ -184,8 +184,8 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
       const holoMaterial=new THREE.ShaderMaterial({vertexShader:HOLO_VERTEX,fragmentShader:HOLO_FRAGMENT,uniforms:{tint:{value:new THREE.Color(0xb47cff)},strength:{value:0.42}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
       const meshes:Mesh[]=[];root.traverse(o=>{if((o as Mesh).isMesh)meshes.push(o as Mesh);});
       const register=(key:string,m:Mesh)=>{(byPart.get(key)||byPart.set(key,[]).get(key)!).push(m);const glow=new THREE.Mesh(m.geometry,holoMaterial);glow.raycast=()=>{};m.add(glow);holo.push(glow);};
-      const prepare=(m:Mesh,parts:Part[])=>{if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();const id=m.name.replace(/_\d+$/,'');const key=(parts.find(p=>id===p.id)||parts.find(p=>id.startsWith(p.id+'_')))?.id||id;m.material=(m.material as Std).clone();register(key,m);};
-      meshes.forEach(m=>prepare(m,model.parts));
+      const prepare=(m:Mesh,parts:Part[],model:string,size:number)=>{if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();const id=m.name.replace(/_\d+$/,'');const key=(parts.find(p=>id===p.id)||parts.find(p=>id.startsWith(p.id+'_')))?.id||id;m.material=look.material(THREE,{model,part:key,base:m.material as Std,size});register(key,m);};
+      meshes.forEach(m=>prepare(m,model.parts,entry.id,size));
       const swatch=(id:string)=>{const m=byPart.get(id)?.[0]?.material as Std|undefined;return m?.color?'#'+m.color.getHexString():undefined;};
       let parts=model.parts;
       const announce=()=>onParts?.(parts.filter(p=>byPart.has(p.id)).map(p=>({...p,colour:swatch(p.id),system:p.system??systemOf(entry.id,p.id)})));
@@ -226,7 +226,8 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
             const context:Mesh[]=[];extra.traverse(o=>{if((o as Mesh).isMesh&&!found.includes(o as Mesh))context.push(o as Mesh);});context.forEach(m=>{m.removeFromParent();m.geometry.dispose();});
             const at=exploder!.remove(lump);
             byPart.get(lump)?.forEach(m=>{m.removeFromParent();m.geometry.dispose();});byPart.delete(lump);
-            found.forEach(m=>prepare(m,wanted));
+            const extent=new THREE.Box3().setFromObject(extra).getSize(new THREE.Vector3()).length();
+            found.forEach(m=>prepare(m,wanted,name,extent));
             wanted.forEach(p=>{const list=byPart.get(p.id);if(list)exploder!.add(p.id,system,[...list],at);});
             parts=[...parts.filter(p=>p.id!==lump),...wanted.map(p=>({...p,system}))];
           }
@@ -344,7 +345,7 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
         
         holoMaterial.uniforms.strength.value=0.42+Math.sin(performance.now()/700)*0.08;controls.update();renderer.render(scene,camera);};tick();
       setState('ready');requestAnimationFrame(()=>renderer.domElement.classList.add('shown'));
-      dispose=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',press);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('pointermove',name);renderer.domElement.removeEventListener('pointerleave',leave);controls.dispose();renderer.dispose();holoMaterial.dispose();scene.traverse(o=>{const m=o as Mesh;if(!holo.includes(m)){m.geometry?.dispose();(m.material as import('three').Material|undefined)?.dispose?.();}});renderer.domElement.remove();};
+      dispose=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',press);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('pointermove',name);renderer.domElement.removeEventListener('pointerleave',leave);controls.dispose();scene.environment?.dispose();renderer.dispose();holoMaterial.dispose();scene.traverse(o=>{const m=o as Mesh;if(!holo.includes(m)){m.geometry?.dispose();(m.material as import('three').Material|undefined)?.dispose?.();}});renderer.domElement.remove();};
     }catch(error){console.error('3D model failed',error);if(live)setState('error');}})();
     return()=>{live=false;dispose();api.current=null;};
   },[entry.id,visible]);

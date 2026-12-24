@@ -17,7 +17,7 @@ const ORIGINAL='Original BioEZ illustration (MIT).';
 const ANATOMY='BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Simplified for BioEZ.';
 const EAR='SPL Inner Ear Atlas (Bartling, Jakab, Kikinis), Open Anatomy Project, 3D Slicer License. Simplified for BioEZ.';
 const HRA='HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ.';
-export const DIAGRAMS:DiagramEntry[]=(catalog as Omit<DiagramEntry,'credit'>[]).map(d=>({...d,credit:d.id==='organ-ear'?EAR:d.id.startsWith('human-')?ANATOMY:d.id.startsWith('organ-')?HRA:ORIGINAL}));
+export const DIAGRAMS:DiagramEntry[]=(catalog as Omit<DiagramEntry,'credit'>[]).map(d=>({...d,credit:d.id==='organ-ear'?EAR:d.id==='human-body-female'||d.id.startsWith('organ-')?HRA:d.id.startsWith('human-')?ANATOMY:ORIGINAL}));
 
 // Assets are bundled into lazily loaded chunks: the packaged app loads from file://, where fetch is unavailable.
 const sections=import.meta.glob<string>('./diagrams/sections/*.svg',{query:'?raw',import:'default'});

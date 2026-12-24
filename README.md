@@ -66,7 +66,7 @@ Choose **Quick answer**, **Explain** or **Mechanism** for the amount of detail y
 
 ### What makes the answers useful
 
-- **70 built-in diagrams.** 30 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
+- **71 built-in diagrams.** 31 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
 - **Expandable 3D models.** Slide **Expand** to pull a model apart until every piece is laid out flat. The whole body separates into its systems, then into 381 named parts.
 - **Calculated, not guessed.** Sequence results come from Biopython, RNA folding from ViennaRNA and primer checks from Primer3. Gene and protein records come from NCBI, UniProt and the Protein Data Bank.
 - **Checked structures.** RDKit validates supported molecules, formulas, charge and stereochemistry before they are drawn.

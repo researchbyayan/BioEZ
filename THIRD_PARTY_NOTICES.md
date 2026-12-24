@@ -88,7 +88,8 @@ are original BioEZ work under BioEZ's MIT licence.
 
 ## HuBMAP Human Reference Atlas (3D organ models)
 
-`frontend/src/diagrams/models/organ-*.glb` are simplified by `scripts/build-organ-models.py` from the HuBMAP
+`frontend/src/diagrams/models/organ-*.glb` and `human-body-female.glb` are simplified and smoothed (see
+`scripts/build-organ-models.py` and `scripts/build-female-body-model.py`) from the HuBMAP
 CCF 3D Reference Object Library v1.2 (https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html,
 https://github.com/hubmapconsortium/ccf-releases), licensed under CC BY 4.0. Structures are merged across left/right
 copies and sub-pieces, simplified and recoloured by tissue type. Please cite: Börner K. et al. Human BioMolecular Atlas
