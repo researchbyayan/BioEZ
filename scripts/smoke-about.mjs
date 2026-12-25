@@ -55,7 +55,7 @@ try{
  }else{
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'About',exact:true}).click();
  await expect(page.getByText('Application license: MIT.',{exact:false})).toBeVisible();
- await page.getByText(/Credits and Licenses \(/).click();await page.getByLabel('Search credits').fill('Vitrio');await page.locator('.credit-entry summary').filter({hasText:'Vitrio'}).click();await page.getByRole('button',{name:'Read license',exact:true}).click();await expect(page.locator('.license-reader pre')).toContainText('MIT');
+ await page.getByText(/Credits and Licenses \(/).click();await page.getByLabel('Search credits').fill('Vitrio');await page.locator('.credit-entry summary').filter({hasText:'Vitrio'}).click();await page.getByRole('button',{name:'Read License',exact:true}).click();await expect(page.locator('.license-reader pre')).toContainText('MIT');
  const result=await page.evaluate(()=>window.bioez.license('../../credentials').then(()=>false,()=>true));if(!result)throw new Error('License path traversal accepted.');
  await page.getByText('App Details',{exact:true}).click();await page.getByRole('button',{name:'Copy app information'}).click();await expect(page.getByRole('status')).toContainText('App information copied.');
  await mkdir(path.join(root,'test-results/release'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/release/about.png')});
