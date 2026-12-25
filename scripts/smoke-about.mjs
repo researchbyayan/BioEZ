@@ -1,6 +1,7 @@
 import {_electron as electron,expect} from '@playwright/test';
 import {mkdtemp,rm,mkdir} from 'node:fs/promises';import {createServer} from 'node:http';import path from 'node:path';import os from 'node:os';
 import {root} from './python-path.mjs';
+import {evidence} from './evidence.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ release QA ü '));const packaged=process.argv.includes('--packaged');
 const captureReadme=process.argv.includes('--capture-readme');
@@ -58,7 +59,7 @@ try{
  await page.getByText(/Credits and Licenses \(/).click();await page.getByLabel('Search credits').fill('Vitrio');await page.locator('.credit-entry summary').filter({hasText:'Vitrio'}).click();await page.getByRole('button',{name:'Read License',exact:true}).click();await expect(page.locator('.license-reader pre')).toContainText('MIT');
  const result=await page.evaluate(()=>window.bioez.license('../../credentials').then(()=>false,()=>true));if(!result)throw new Error('License path traversal accepted.');
  await page.getByText('App Details',{exact:true}).click();await page.getByRole('button',{name:'Copy app information'}).click();await expect(page.getByRole('status')).toContainText('App information copied.');
- await mkdir(path.join(root,'test-results/release'),{recursive:true});await page.screenshot({path:path.join(root,'test-results/release/about.png')});
+ await mkdir(path.join(root,'test-results/release'),{recursive:true});await evidence(page,{path:path.join(root,'test-results/release/about.png')});
  await page.keyboard.press('Escape');
  await page.getByRole('textbox',{name:'Biology question'}).fill('Show Grignard addition of methylmagnesium bromide to acetone');await page.getByRole('button',{name:'Send question',exact:true}).click();
  await expect(page.locator('.reaction-card')).toBeVisible({timeout:60000});await expect(page.getByRole('button',{name:'Stop generation'})).toHaveCount(0,{timeout:60000});await expect(page.getByRole('textbox',{name:'Biology question'}).or(page.getByRole('button',{name:'Open message box'})).first()).toBeVisible({timeout:60000});
@@ -68,7 +69,7 @@ try{
   await page.locator('.reaction-card').evaluate((el,width)=>{el.style.width=Math.min(width-32,340)+'px';el.style.maxWidth='100%';},width);
   const overlap=await page.locator('.reaction-card figcaption').evaluate(el=>{const a=el.querySelector('strong').getBoundingClientRect(),b=el.querySelector('.card-tools').getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;});if(overlap)throw new Error('Reaction title overlaps tools at '+width);
  }
- await page.locator('.reaction-card').screenshot({path:path.join(root,'test-results/release/reaction-header.png')});
+ await evidence(page.locator('.reaction-card'),{path:path.join(root,'test-results/release/reaction-header.png')});
  const separator=await page.locator('.composer-area').evaluate(el=>{const s=getComputedStyle(el,'::before');return {height:s.height,image:s.backgroundImage,pointer:s.pointerEvents};});if(separator.height!=='1px'||!separator.image.includes('linear-gradient')||separator.pointer!=='none')throw new Error('Fading composer divider is missing.');
  if(process.argv.includes('--keep-open')){
   await instance.evaluate(({BrowserWindow})=>{const win=BrowserWindow.getAllWindows()[0];win.setSize(1100,820);win.show();win.focus();});

@@ -4,6 +4,7 @@ import {mkdtemp,readFile,rm,mkdir} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
+import {evidence} from './evidence.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const calls=[];
 const server=createServer((request,response)=>{
@@ -46,7 +47,7 @@ try{
  await expect(page.getByText(/Image reader connected/)).toBeVisible({timeout:30000});
  await mkdir(path.join(root,'test-results'),{recursive:true});
  await page.locator('dialog').evaluate(el=>{el.scrollTop=0;});
- await page.screenshot({path:path.join(root,'test-results/dual-api-settings.png')});
+ await evidence(page,{path:path.join(root,'test-results/dual-api-settings.png')});
  await page.getByRole('button',{name:'Start Chatting'}).click();
  const data=(await readFile(path.join(root,'evaluation/fixtures/ethanol.png'))).toString('base64');
  await page.evaluate(data=>{const transfer=new DataTransfer();transfer.items.add(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],'ethanol.png',{type:'image/png'}));document.querySelector('.composer').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));},data);
@@ -54,7 +55,7 @@ try{
  await expect(page.locator('.attachment')).toHaveCount(1);
  await page.getByRole('button',{name:'Send question',exact:true}).click();
  await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible({timeout:30000});
- await page.screenshot({path:path.join(root,'test-results/dual-api-answer.png')});
+ await evidence(page,{path:path.join(root,'test-results/dual-api-answer.png')});
  const state=await page.evaluate(()=>window.bioez.request('getConfig'));
  if(state.config.model!=='chat-model'||state.vision_config.model!=='vision-model')throw new Error('Model roles overwrote one another');
  if(calls.filter(c=>c.model==='vision-model').length<2||calls.filter(c=>c.model==='chat-model').length<1)throw new Error('Expected both model roles to receive their requests.');
@@ -69,7 +70,7 @@ try{
  await page.reload();
  await expect(page.getByRole('heading',{name:'BioEZ could not display this view'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Reload BioEZ'})).toBeVisible();
- await page.screenshot({path:path.join(root,'test-results/app-shell-recovery.png')});
+ await evidence(page,{path:path.join(root,'test-results/app-shell-recovery.png')});
  console.log('Dual API smoke passed: settings, independent keys/models, real image transport, observation handoff, rendering, disable, and app-shell render-failure containment.');
 }finally{
  if(app)await app.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(profile,{recursive:true,force:true});

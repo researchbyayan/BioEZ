@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
+import {evidence} from './evidence.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const packaged=process.argv.includes('--packaged');
 const localOllama=process.argv.includes('--local-ollama');
@@ -60,7 +61,7 @@ try{
   }
   const canvas=await page.locator('html').evaluate(element=>({scheme:getComputedStyle(element).colorScheme,background:getComputedStyle(element).backgroundColor}));
   if(canvas.scheme!=='normal'||canvas.background!=='rgba(0, 0, 0, 0)')throw new Error('The browser canvas is opaque.');
-  await page.screenshot({path:path.join(root,'test-results','packaged-glass-welcome.png'),omitBackground:true});
+  await evidence(page,{path:path.join(root,'test-results','packaged-glass-welcome.png'),omitBackground:true});
   const dragRegion=await page.locator('.topbar').evaluate(element=>getComputedStyle(element).webkitAppRegion);
   if(dragRegion!=='drag')throw new Error('The title bar is not draggable.');
   // Xvfb has no window manager, so maximize state cannot change there. Native
@@ -143,7 +144,7 @@ try{
   if(isolation.node!=='undefined'||isolation.bridge!=='function')throw new Error('Renderer isolation/preload failed');
   if(errors.length)throw new Error(errors.join('\n'));
   await mkdir(path.join(root,'test-results'),{recursive:true});
-  await page.screenshot({path:path.join(root,'test-results',packaged?'electron-packaged.png':'electron-development.png')});
+  await evidence(page,{path:path.join(root,'test-results',packaged?'electron-packaged.png':'electron-development.png')});
   const db=await readFile(path.join(profile,'bioez.sqlite3'));
   if(db.includes(Buffer.from('smoke-test-key')))throw new Error('API key leaked into SQLite.');
   console.log('Electron smoke passed: native startup, real provider adapter, RDKit structures/reactions, gene map, math, PNG export, history, theme, and renderer isolation.');
