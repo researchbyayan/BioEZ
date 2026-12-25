@@ -373,10 +373,11 @@ def _extract_block_text(block: Any) -> str:
         val = block.get(key)
         if isinstance(val, str) and val.strip():
             parts.append(val.strip())
-    if btype == 'mechanism' and isinstance(block.get('steps'), list):
-        for step in block['steps']:
-            if isinstance(step, dict) and isinstance(step.get('label'), str) and step['label'].strip():
-                parts.append(step['label'].strip())
+    for seq_key in ('steps', 'contributors'):
+        if isinstance(block.get(seq_key), list):
+            for entry in block[seq_key]:
+                if isinstance(entry, dict) and isinstance(entry.get('label'), str) and entry['label'].strip():
+                    parts.append(entry['label'].strip())
     return '; '.join(parts)
 
 

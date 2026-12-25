@@ -6,14 +6,14 @@ function newer(a,b){const x=parseVersion(a),y=parseVersion(b);for(let i=0;i<3;i+
 function selectUpdate(release,current,platform,arch){
  if(release.draft||release.prerelease)throw new Error('No stable public release is available.');
  if(!newer(release.tag_name,current))return {status:'current',version:current};
- const os=platform==='darwin'?'mac':platform==='win32'?'win':null;
+ const os=platform==='darwin'?'mac':platform==='win32'?'win':platform==='linux'?'linux':null;
  if(!os||!['x64','arm64'].includes(arch))throw new Error('No supported installer for this platform.');
- const ext=platform==='darwin'?'dmg':'exe',version=release.tag_name.replace(/^v/,'');
- const expected=`BioEZ-${version}-${os}-${arch}.${ext}`;
- const asset=release.assets?.find(a=>a.name===expected);
+ const ext=platform==='darwin'?'dmg':platform==='win32'?'exe':'AppImage',version=release.tag_name.replace(/^v/,'');
+ const candidates=platform==='linux'&&arch==='x64'?[`BioEZ-${version}-linux-x64.AppImage`,`BioEZ-${version}-linux-x86_64.AppImage`]:[`BioEZ-${version}-${os}-${arch}.${ext}`];
+ const asset=release.assets?.find(a=>candidates.includes(a.name));
  if(!asset||!Number.isSafeInteger(asset.size)||asset.size<=0||asset.size>250000000)throw new Error('The matching installer is unavailable or exceeds the release size limit.');
  const url=new URL(asset.browser_download_url);
- if(url.origin!=='https://github.com'||url.pathname!==`/researchbyayan/BioEZ/releases/download/${release.tag_name}/${expected}`||url.search||url.hash)throw new Error('Unexpected installer URL.');
+ if(url.origin!=='https://github.com'||url.pathname!==`/researchbyayan/BioEZ/releases/download/${release.tag_name}/${asset.name}`||url.search||url.hash)throw new Error('Unexpected installer URL.');
  return {status:'available',version,url:url.href,size:asset.size};
 }
 function createReleaseInfo({app,root,fetchImpl=fetch}){

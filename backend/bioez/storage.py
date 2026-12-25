@@ -11,28 +11,28 @@ class Store:
         self.db = sqlite3.connect(directory / 'bioez.sqlite3')
         journal_mode = self.db.execute('PRAGMA journal_mode=WAL').fetchone()
         self.db.execute('PRAGMA synchronous=NORMAL' if journal_mode and str(journal_mode[0]).lower() == 'wal' else 'PRAGMA synchronous=FULL')
+        self.db.execute('PRAGMA secure_delete=ON')
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id);
         ''')
-        if 'pinned' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
-            self.db.execute('ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0')
-            self.db.commit()
-        if 'archived' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
-            self.db.execute('ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0')
-        if 'named' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
-            # 1 once the learner renames a chat; automatic titles never replace their name.
-            self.db.execute('ALTER TABLE conversations ADD COLUMN named INTEGER NOT NULL DEFAULT 0')
-        if 'response_style' not in {row[1] for row in self.db.execute('PRAGMA table_info(messages)')}:
-            self.db.execute('ALTER TABLE messages ADD COLUMN response_style TEXT')
-        if 'follow_ups' not in {row[1] for row in self.db.execute('PRAGMA table_info(messages)')}:
-            self.db.execute('ALTER TABLE messages ADD COLUMN follow_ups TEXT')
-        self.db.execute('CREATE TABLE IF NOT EXISTS message_search (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, text TEXT NOT NULL)')
-        for mid,cid,content in self.db.execute('SELECT id,conversation_id,content FROM messages WHERE id NOT IN (SELECT id FROM message_search)'):
-            self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(json.loads(content))))
-        self.db.commit()
+        with self.db:
+            if 'pinned' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
+                self.db.execute('ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0')
+            if 'archived' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
+                self.db.execute('ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0')
+            if 'named' not in {row[1] for row in self.db.execute('PRAGMA table_info(conversations)')}:
+                # 1 once the learner renames a chat; automatic titles never replace their name.
+                self.db.execute('ALTER TABLE conversations ADD COLUMN named INTEGER NOT NULL DEFAULT 0')
+            if 'response_style' not in {row[1] for row in self.db.execute('PRAGMA table_info(messages)')}:
+                self.db.execute('ALTER TABLE messages ADD COLUMN response_style TEXT')
+            if 'follow_ups' not in {row[1] for row in self.db.execute('PRAGMA table_info(messages)')}:
+                self.db.execute('ALTER TABLE messages ADD COLUMN follow_ups TEXT')
+            self.db.execute('CREATE TABLE IF NOT EXISTS message_search (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, text TEXT NOT NULL)')
+            for mid,cid,content in self.db.execute('SELECT id,conversation_id,content FROM messages WHERE id NOT IN (SELECT id FROM message_search)'):
+                self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(json.loads(content))))
         from .tutor import ensure_tutor_schema
         from .study import ensure_study_schema
         from .mastery import ensure_mastery_schema
@@ -53,12 +53,12 @@ class Store:
         row = self.db.execute('SELECT value FROM settings WHERE id=?', (slot,)).fetchone()
         return json.loads(row[0]) if row else None
     def save_config(self, config, slot=1):
-        self.db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (slot,json.dumps(config)))
-        self.db.commit()
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', (slot,json.dumps(config)))
     def create(self, title):
         cid = str(uuid4())
-        self.db.execute('INSERT INTO conversations (id,title,updated) VALUES (?,?,?)', (cid, title[:80], self.now()))
-        self.db.commit()
+        with self.db:
+            self.db.execute('INSERT INTO conversations (id,title,updated) VALUES (?,?,?)', (cid, title[:80], self.now()))
         return cid
     @staticmethod
     def now():
@@ -67,25 +67,27 @@ class Store:
         return self.db.execute('SELECT 1 FROM conversations WHERE id=?', (cid,)).fetchone() is not None
     def add(self, cid, role, content, response_style=None, follow_ups=None):
         mid = str(uuid4())
-        self.db.execute('INSERT INTO messages (id,conversation_id,role,content,created,response_style,follow_ups) VALUES (?,?,?,?,?,?,?)', (mid, cid, role, json.dumps(content), self.now(),response_style,json.dumps(follow_ups) if follow_ups else None))
-        self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(content)))
-        self.db.execute('UPDATE conversations SET updated=? WHERE id=?', (self.now(), cid))
-        self.db.commit()
+        with self.db:
+            self.db.execute('INSERT INTO messages (id,conversation_id,role,content,created,response_style,follow_ups) VALUES (?,?,?,?,?,?,?)', (mid, cid, role, json.dumps(content), self.now(),response_style,json.dumps(follow_ups) if follow_ups else None))
+            self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(content)))
+            self.db.execute('UPDATE conversations SET updated=? WHERE id=?', (self.now(), cid))
         return mid
     def messages(self, cid):
-        return [dict(id=r[0], role=r[1], content=json.loads(r[2]),**({'response_style':r[3]} if r[3] else {}),**({'follow_ups':json.loads(r[4])} if r[4] else {})) for r in self.db.execute('SELECT id,role,content,response_style,follow_ups FROM messages WHERE conversation_id=? ORDER BY rowid', (cid,))]
+        def style(value):
+            return 'balanced' if value == 'mechanism' else value
+        return [dict(id=r[0], role=r[1], content=json.loads(r[2]),**({'response_style':style(r[3])} if r[3] else {}),**({'follow_ups':json.loads(r[4])} if r[4] else {})) for r in self.db.execute('SELECT id,role,content,response_style,follow_ups FROM messages WHERE conversation_id=? ORDER BY rowid', (cid,))]
     def conversations(self):
         return [dict(id=r[0],title=r[1],updated=r[2],pinned=bool(r[3]),archived=bool(r[4])) for r in self.db.execute('SELECT id,title,updated,pinned,archived FROM conversations ORDER BY pinned DESC,updated DESC')]
     def update_conversation(self, cid, title, pinned, archived=None):
-        self.db.execute('UPDATE conversations SET named=1 WHERE id=? AND title!=?', (cid, title))
-        self.db.execute('UPDATE conversations SET title=?,pinned=? WHERE id=?', (title, int(pinned), cid))
-        if archived is not None:
-            self.db.execute('UPDATE conversations SET archived=? WHERE id=?',(int(archived),cid))
-        self.db.commit()
+        with self.db:
+            self.db.execute('UPDATE conversations SET named=1 WHERE id=? AND title!=?', (cid, title))
+            self.db.execute('UPDATE conversations SET title=?,pinned=? WHERE id=?', (title, int(pinned), cid))
+            if archived is not None:
+                self.db.execute('UPDATE conversations SET archived=? WHERE id=?',(int(archived),cid))
     def auto_title(self, cid, title):
         """Set a generated title unless the learner has renamed the chat."""
-        self.db.execute('UPDATE conversations SET title=? WHERE id=? AND named=0', (title[:80], cid))
-        self.db.commit()
+        with self.db:
+            self.db.execute('UPDATE conversations SET title=? WHERE id=? AND named=0', (title[:80], cid))
     def renamed(self, cid):
         """True once the learner has given the chat their own name."""
         row=self.db.execute('SELECT named FROM conversations WHERE id=?', (cid,)).fetchone()
@@ -119,12 +121,18 @@ class Store:
                 self.db.execute('DELETE FROM message_search WHERE id=?',(message['id'],))
                 self.db.execute('DELETE FROM messages WHERE id=?',(message['id'],))
     def delete(self, cid):
-        self.db.execute('DELETE FROM message_search WHERE conversation_id=?', (cid,))
-        self.db.execute('DELETE FROM messages WHERE conversation_id=?', (cid,))
-        self.db.execute('DELETE FROM conversations WHERE id=?', (cid,))
-        self.db.commit()
-        self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-        self.db.execute('VACUUM')
+        with self.db:
+            self.db.execute('DELETE FROM message_search WHERE conversation_id=?', (cid,))
+            self.db.execute('DELETE FROM messages WHERE conversation_id=?', (cid,))
+            self.db.execute('DELETE FROM conversations WHERE id=?', (cid,))
+        try:
+            self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        except sqlite3.Error:
+            pass
+        try:
+            self.db.execute('VACUUM')
+        except sqlite3.Error:
+            pass
 
 CLAIMED_SLOT = 4
 
@@ -135,13 +143,13 @@ def move_services(source, source_vault, target, target_vault):
         if secret and not target_vault.get(name):
             target_vault.set(name, secret)
         source_vault.delete(name)
-    for slot in (1, 2, 3):
-        value = source.config(slot)
-        if value is not None:
-            if target.config(slot) is None:
-                target.save_config(value, slot)
-            source.db.execute('DELETE FROM settings WHERE id=?', (slot,))
-    source.db.commit()
+    with source.db:
+        for slot in (1, 2, 3):
+            value = source.config(slot)
+            if value is not None:
+                if target.config(slot) is None:
+                    target.save_config(value, slot)
+                source.db.execute('DELETE FROM settings WHERE id=?', (slot,))
 
 def move_history(source, target):
     """Hand the chats and study data saved before accounts were separate to one account, once.

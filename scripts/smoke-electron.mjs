@@ -12,13 +12,8 @@ const answer={blocks:[
   {type:'markdown',text:'Ethanol has formula $\\ce{C2H6O}$.\n\n$$\n\\ce{CH3CH2OH + 3O2 -> 2CO2 + 3H2O}\n$$'},
   {type:'molecule',smiles:'CCO',label:'Ethanol',formula:'C2H6O'},
   {type:'reaction',reactants:[{smiles:'CCO'},{smiles:'CC(=O)O'}],products:[{smiles:'CCOC(C)=O'},{smiles:'O'}],reagents:'H2SO4',conditions:'Heat',caption:'Esterification'},
-  {type:'mechanism',steps:[{smiles:'[OH-].CBr',label:'SN2 attack',arrows:[{tail:[0],head:[1],electrons:2,bend:1},{tail:[1,2],head:[2],electrons:2,bend:-1}],limitation:''}]}
+  {type:'gene_map',title:'Lac operon',length:5300,features:[{name:'lacZ',start:1,end:3075,strand:1,kind:'gene'},{name:'lacY',start:3127,end:4380,strand:1,kind:'gene'},{name:'lacA',start:4443,end:5054,strand:1,kind:'gene'}]}
 ]};
-answer.blocks.push(
-  {type:'markdown',text:'Benzene has two equivalent Kekulé contributors, representing one delocalized aromatic molecule.'},
-  {type:'molecule',smiles:'C1=CC=CC=C1',label:'Benzene contributor I',formula:'C6H6'},
-  {type:'molecule',smiles:'C1C=CC=CC=1',label:'Benzene contributor II',formula:'C6H6'}
-);
 let providerCalls=0;
 let styledAnswerSeen=false;
 let rejectedCalls=0;
@@ -92,10 +87,12 @@ try{
   await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByText('Connected. You’re ready to chat.')).toBeVisible({timeout:30000});
   await page.getByRole('button',{name:'Start Chatting'}).click();
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol and show a reaction and mechanism.');
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol, show esterification, and map the lac operon.');
   await page.getByRole('button',{name:'Send question'}).click();
   await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible({timeout:30000});
   await expect(page.getByRole('group',{name:'Esterification'})).toBeVisible();
+  // Drawn locally by BioEZ as inline SVG.
+  await expect(page.getByRole('img',{name:'Feature map of Lac operon'})).toBeVisible();
   const participant=page.getByRole('group',{name:'Esterification'}).locator('.structure-trigger').first();
   // The answer may still be settling (layout, typesetting), so re-hover until the details open.
   await expect(async()=>{
@@ -113,13 +110,8 @@ try{
   await page.keyboard.press('Escape');
   await page.evaluate(()=>document.documentElement.dataset.diagramLayout='wrap');
 
-  await expect(page.getByRole('img',{name:'SN2 attack'})).toBeVisible();
-  await expect(page.getByRole('img',{name:'Benzene contributor I molecular structure',exact:true})).toBeVisible();
-  await expect(page.getByRole('img',{name:'Benzene contributor II molecular structure',exact:true})).toBeVisible();
   await expect(page.locator('.katex-display')).toBeVisible();
   await expect(page.locator('.katex-error')).toHaveCount(0);
-  const encoding=await page.evaluate(async()=>{const conversations=await window.bioez.request('listConversations');const conversation=await window.bioez.request('getConversation',conversations[0].id);return conversation.messages[1].content.find(block=>block.type==='molecule').encoding;});
-  if(!encoding.available||encoding.shape[0]!==150)throw new Error('Sequence diagnostics missing from saved molecule.');
   await expect(page.getByRole('button',{name:'Copy answer',exact:false})).toBeVisible();
   if(gatewayRetry&&rejectedCalls!==1)throw new Error('Transient gateway rejection was not exercised.');
   if(providerCalls<2)throw new Error(`Expected a connection check and a biology request; received ${providerCalls} provider calls.`);
@@ -154,7 +146,7 @@ try{
   await page.screenshot({path:path.join(root,'test-results',packaged?'electron-packaged.png':'electron-development.png')});
   const db=await readFile(path.join(profile,'bioez.sqlite3'));
   if(db.includes(Buffer.from('smoke-test-key')))throw new Error('API key leaked into SQLite.');
-  console.log('Electron smoke passed: native startup, real provider adapter, RDKit structures/reactions/mechanisms, seq_encode, math, PNG export, history, theme, and renderer isolation.');
+  console.log('Electron smoke passed: native startup, real provider adapter, RDKit structures/reactions, gene map, math, PNG export, history, theme, and renderer isolation.');
 }finally{
   if(instance)await instance.close();
   server.closeAllConnections();await new Promise(resolve=>server.close(resolve));

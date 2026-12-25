@@ -15,8 +15,7 @@ Neither Windows target has been verified yet.
 - Narrow, trusted Electron metadata/license/update interfaces; no arbitrary file reads.
 - Curated registry plus locked JavaScript/Python dependency inventories generate offline
   credits, license texts and distribution notices. Research-only projects are labeled.
-- NMRShiftDB2's exact upstream database license and chem-skill/remark-math license texts
-  are included. NMR-derived data retains its own license and adjacent data notices.
+- The chem-skill and remark-math license texts are included.
 - Separate native runtime/build environment and pinned dependency constraints, including
   a Windows pefile version compatible with the pinned PyInstaller.
 - App staging, native-architecture metadata, unsigned audit build, signing/readiness/size

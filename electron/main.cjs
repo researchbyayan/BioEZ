@@ -10,7 +10,10 @@ const { resolveRoute } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
 const {windowStyle} = require('./window-style.cjs');
 const publik = require('./publik.cjs');
+const { writeAtomic } = require('./atomic-write.cjs');
+const { sendToWindow, safeExternalLink, parseCallbackUrl, waitForBackendHealth, restoreAccountSession, fetchWithBackendTimeout, createFatalErrorHandler } = require('./main-helpers.cjs');
 let window, child, baseURL, activeRequest, backendReady, stopping = false;
+let pageLoaded = false, updaterStarted = false, publikVerified = false, publikLocked = false;
 let recentRestarts = [];
 const token = randomBytes(32).toString('hex');
 const root = path.join(__dirname, '..');
@@ -32,6 +35,7 @@ function launchBackend() {
     const timeout = setTimeout(() => { service.kill(); reject(new Error('The biology backend did not start within 60 seconds.')); },60000);
     let output = '';
     service.stdout.on('data', chunk => {
+      if (service !== child) return;
       output += chunk.toString();
       let newline;
       while ((newline = output.indexOf('\n')) !== -1) {
@@ -39,54 +43,62 @@ function launchBackend() {
         try {
           const data = JSON.parse(line);
           if (data.ready && Number.isInteger(data.port) && data.port > 0 && data.port < 65536) {
-            baseURL = `http://127.0.0.1:${data.port}`; ready = true; clearTimeout(timeout); resolve();
+            const url = `http://127.0.0.1:${data.port}`;
+            baseURL = url; ready = true; clearTimeout(timeout); resolve({ service, url });
           }
         } catch { /* Non-protocol output is ignored. */ }
       }
     });
-    // RDKit/encoder diagnostics go to stderr; do not forward user structures to logs.
+    // RDKit diagnostics go to stderr; do not forward user structures to logs.
     service.stderr.on('data', () => {});
     service.on('error', error => {clearTimeout(timeout); reject(error);});
     service.on('exit', () => {
       clearTimeout(timeout);
       if (!ready) reject(new Error('The biology backend exited during startup. Run npm run setup.'));
-      else if (!stopping) {
+      else if (!stopping && service === child) {
         activeRequest?.abort();
         baseURL = undefined;
         recentRestarts = recentRestarts.filter(time=>Date.now()-time<60000);
         if (recentRestarts.length < 2) {
           recentRestarts.push(Date.now());
-          backendReady = startBackend();
-          backendReady.then(()=>window?.webContents.send('bioez:event',{type:'error',message:'The local biology service restarted after a failure. Your saved chats are safe. Retry the question; session-only API keys may need reconnecting.'})).catch(()=>window?.webContents.send('bioez:event',{type:'error',message:'The local biology service could not restart. Reopen BioEZ to reconnect; your saved chats are safe.'}));
+          backendReady = startBackend().then(() => restoreAccountSession(openAccount, {
+            openHistory: (subject, cloudToken) => openHistory(subject, cloudToken, fetchBackend),
+            startBackup: () => startBackup(fetchBackend),
+          }));
+          backendReady
+            .then(()=>sendToWindow(window,'bioez:event',{type:'error',message:'The local biology service restarted after a failure. Your saved chats are safe. Retry the question; session-only API keys may need reconnecting.'}))
+            .catch(()=>sendToWindow(window,'bioez:event',{type:'error',message:'The local biology service could not restart. Reopen BioEZ to reconnect; your saved chats are safe.'}));
         } else {
           backendReady = Promise.reject(new Error('The biology service stopped repeatedly. Reopen BioEZ to reconnect.'));
           backendReady.catch(()=>{});
-          window?.webContents.send('bioez:event',{type:'error',message:'The biology service stopped repeatedly. Reopen BioEZ to reconnect; your saved chats are safe.'});
+          sendToWindow(window,'bioez:event',{type:'error',message:'The biology service stopped repeatedly. Reopen BioEZ to reconnect; your saved chats are safe.'});
         }
       }
     });
   });
 }
 async function startBackend() {
-  await launchBackend();
-  for(let attempt=0;attempt<100;attempt++){
-    try{const response=await fetch(baseURL+'/health',{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(2000)});if(response.ok)return;}catch{}
-    await new Promise(resolve=>setTimeout(resolve,100));
-  }
-  throw new Error('The biology service failed its startup health check.');
+  const { service, url } = await launchBackend();
+  await waitForBackendHealth({
+    baseURL: url,
+    token,
+    isStale: () => child !== service,
+    onTimeout: () => {
+      if (child === service) {
+        child = null;
+        baseURL = undefined;
+      }
+      try { service.kill(); } catch {}
+    },
+  });
+}
+function fetchBackend(method, route, body, signal) {
+  return fetchWithBackendTimeout({ url: baseURL + route, method, token, body, signal });
 }
 async function callBackend(method, route, body, signal) {
   await backendReady;
   // Startup readiness line is emitted just before uvicorn enters its loop.
-  const response = await fetch(baseURL+route, {
-    method, headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-    body:body === undefined ? undefined : JSON.stringify(body), signal
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(typeof data.detail === 'string' ? data.detail : response.status===422 ? 'The question or attachment could not be accepted. Use a shorter question and supported images.' : `Request failed (${response.status}).`);
-  }
-  return response;
+  return fetchBackend(method, route, body, signal);
 }
 function trusted(event) {
   if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw new Error('Untrusted IPC sender.');
@@ -161,7 +173,11 @@ const EMPTY_MASTERY = {
 function requestBody(command, payload) {
   if (command === 'resolveCitation') return {citation:payload.citation};
   if (command === 'rewindConversation') return {before_message_id:payload.before_message_id};
-  if (command === 'suggestQuestion') return {mode:payload.mode,command:payload.command||''};
+  if (command === 'suggestQuestion') {
+    const mode = payload.mode === 'mechanism' ? 'balanced' : payload.mode;
+    const cmd = ['versus','stepbystep','practice','calc'].includes(payload.command) ? payload.command : '';
+    return {mode, command: cmd};
+  }
   if (command === 'updateConversation') return {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})};
   if (['structure3d','analyseStructure'].includes(command)) return {smiles:payload.smiles};
   if (command === 'proteinStructure') return {pdb:payload.pdb};
@@ -198,8 +214,14 @@ ipcMain.handle('bioez:request', async (event, command, payload) => {
 ipcMain.handle('bioez:chat', async (event,payload) => {
   trusted(event);
   if (activeRequest) throw new Error('An answer is already in progress.');
-  if (payload?.command != null && !['versus','stepbystep','synthesis','practice','nomenclature','lab','calc','spectra'].includes(payload.command)) throw new Error('Invalid selected command.');
-  if (payload?.response_style !== undefined && !['balanced','concise','mechanism'].includes(payload.response_style)) throw new Error('Invalid answer style.');
+  const keptCommands = ['versus','stepbystep','practice','calc'];
+  const legacyCommands = ['synthesis','nomenclature','lab','spectra'];
+  if (payload?.command != null) {
+    if (legacyCommands.includes(payload.command)) payload = {...payload, command: null};
+    else if (!keptCommands.includes(payload.command)) throw new Error('Invalid selected command.');
+  }
+  if (payload?.response_style === 'mechanism') payload = {...payload, response_style: 'balanced'};
+  if (payload?.response_style !== undefined && !['balanced','concise'].includes(payload.response_style)) throw new Error('Invalid answer style.');
   if (payload?.level !== undefined && !['school','undergraduate','graduate'].includes(payload.level)) throw new Error('Invalid learner level.');
   if (!payload || typeof payload.text !== 'string' || (!payload.text.trim() && !payload.images?.length) || payload.text.length > 12000 || !Array.isArray(payload.images) || payload.images.length > 4 || payload.images.some(image=>!image||image.mime!=='image/png'||typeof image.data!=='string'||image.data.length>8_000_000)) throw new Error('Enter a question or attach up to four supported images.');
   activeRequest = new AbortController();
@@ -249,7 +271,7 @@ ipcMain.handle('bioez:credits',event=>{trusted(event);return releaseInfo.credits
 ipcMain.handle('bioez:license',(event,id)=>{trusted(event);return releaseInfo.license(id);});
 ipcMain.handle('bioez:credit-source',async(event,id)=>{trusted(event);return shell.openExternal(await releaseInfo.source(id));});
 ipcMain.handle('bioez:updates',event=>{trusted(event);return releaseInfo.updates();});
-const updater=require('./updater.cjs').createUpdater({app,shell,releaseInfo,send:value=>{if(window&&!window.isDestroyed())window.webContents.send('bioez:update',value);}});
+const updater=require('./updater.cjs').createUpdater({app,shell,releaseInfo,send:value=>pageLoaded&&sendToWindow(window,'bioez:update',value)});
 ipcMain.handle('bioez:update-download',event=>{trusted(event);return updater.download();});
 ipcMain.handle('bioez:update-install',event=>{trusted(event);updater.install();});
 ipcMain.handle('bioez:open-reference', (event, url) => {
@@ -263,8 +285,8 @@ ipcMain.handle('bioez:open-reference', (event, url) => {
 });
 ipcMain.handle('bioez:open-link', (event, url) => {
   trusted(event);
-  const target = new URL(String(url));
-  if (target.protocol === 'mailto:' || (target.protocol === 'https:' && LINK_HOSTS.includes(target.hostname))) return shell.openExternal(target.href).then(() => true);
+  const href = safeExternalLink(url, LINK_HOSTS);
+  if (href) return shell.openExternal(href).then(() => true);
   return false;
 });
 // Sign in with OpenRouter (OAuth PKCE): the browser approves, a one-off localhost listener
@@ -276,23 +298,43 @@ ipcMain.handle('bioez:openrouter-signin', async event => {
   const state = randomBytes(16).toString('hex');
   const returnStyles = await fs.readFile(path.join(root,'dist/auth/return.css'),'utf8');
   const code = await new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (err, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { server.close(); } catch {}
+      if (err) reject(err); else resolve(value);
+    };
     const server = http.createServer((request, response) => {
-      const url = new URL(request.url, 'http://localhost');
+      const url = parseCallbackUrl(request.url);
+      if (!url) { response.writeHead(400).end(); return; }
       if (url.pathname !== '/callback') { response.writeHead(404).end(); return; }
       const ok = url.searchParams.get('state') === state && url.searchParams.get('code');
       response.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(`<!doctype html><title>${ok ? 'Signed In' : 'Sign-In Failed'} | BioEZ</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>${returnStyles}</style><body><main><h1>${ok ? 'Signed In' : 'Sign-In Failed'}</h1><p>${ok ? 'You can close this tab and return to BioEZ.' : 'Return to BioEZ and try again.'}</p></main>`);
-      clearTimeout(timer); server.close();
-      ok ? resolve(url.searchParams.get('code')) : reject(new Error('OpenRouter sign-in was cancelled or did not match this request.'));
+      if (ok) finish(null, url.searchParams.get('code'));
+      else finish(new Error('OpenRouter sign-in was cancelled or did not match this request.'));
     });
-    const timer = setTimeout(() => { server.close(); reject(new Error('OpenRouter sign-in timed out after 5 minutes.')); }, 300000);
+    const timer = setTimeout(() => finish(new Error('OpenRouter sign-in timed out after 5 minutes.')), 300000);
+    server.on('error', () => finish(new Error('Could not start the local sign-in callback server. Try again.')));
     server.listen(0, '127.0.0.1', () => {
-      const callback = `http://localhost:${server.address().port}/callback`;
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        finish(new Error('Could not start the local sign-in callback server. Try again.'));
+        return;
+      }
+      const callback = `http://localhost:${address.port}/callback`;
       const auth = new URL('https://openrouter.ai/auth');
       auth.search = new URLSearchParams({callback_url:callback, code_challenge:challenge, code_challenge_method:'S256', state}).toString();
-      shell.openExternal(auth.href).catch(reject);
+      shell.openExternal(auth.href).catch(err => finish(err instanceof Error ? err : new Error('Could not open the browser for OpenRouter sign-in.')));
     });
   });
-  const exchange = await fetch('https://openrouter.ai/api/v1/auth/keys', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code, code_verifier:verifier, code_challenge_method:'S256'})});
+  const exchange = await fetch('https://openrouter.ai/api/v1/auth/keys', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code, code_verifier:verifier, code_challenge_method:'S256'}),
+    signal:AbortSignal.timeout(15000),
+  });
   const data = await exchange.json().catch(() => ({}));
   if (!exchange.ok || typeof data.key !== 'string') throw new Error('OpenRouter did not issue a key. Try signing in again.');
   await callBackend('PUT', '/config', {provider:'compatible', endpoint:'https://openrouter.ai/api/v1', model:'auto', api_key:data.key});
@@ -302,6 +344,7 @@ ipcMain.handle('bioez:cancel', event => { trusted(event); activeRequest?.abort()
 ipcMain.handle('bioez:appearance', event => {trusted(event);return {reducedTransparency:nativeTheme.prefersReducedTransparency};});
 ipcMain.handle('bioez:publik-plan', async (event) => {
   trusted(event);
+  if (!publikVerified || publikLocked) throw new Error('Sign in with Publik first.');
   const {choice}=await publik.offerPlan(publikUI);
   return {choice};
 });
@@ -309,14 +352,27 @@ ipcMain.handle('bioez:publik-plan', async (event) => {
 ipcMain.handle('bioez:publik-status', async (event) => {
   trusted(event);
   const c=publik.readCredential();
-  const status={base_url:c?.base_url||publik.DEFAULT_BASE_URL,choice:c?.choice??null,signed_in:!!c?.key,used_percent:null,plan:null};
+  const status={base_url:c?.base_url||publik.DEFAULT_BASE_URL,choice:c?.choice??null,signed_in:false,used_percent:null,plan:null};
   if(!c?.key)return status;
-  try{const {wallet}=await publik.readWallet(c.key);if(wallet){status.used_percent=typeof wallet.used_percent==='number'?wallet.used_percent:typeof wallet.prepaid_remaining_percent==='number'?100-wallet.prepaid_remaining_percent:null;status.plan=wallet.plan?.label??null;}}catch{}
+  try{
+    const {status:httpStatus,wallet}=await publik.readWallet(c.key);
+    if(wallet&&wallet.claim_state==='claimed'){
+      // Online again after an offline start, or just signed in: Publik works without a restart.
+      publikVerified=true;publikLocked=false;status.signed_in=true;
+      status.used_percent=typeof wallet.used_percent==='number'?wallet.used_percent:typeof wallet.prepaid_remaining_percent==='number'?100-wallet.prepaid_remaining_percent:null;
+      status.plan=wallet.plan?.label??null;
+    }else if(wallet||httpStatus===401){
+      publikVerified=false;publikLocked=true;
+    }
+  }catch{
+    status.signed_in=publikVerified&&!publikLocked;
+  }
   return status;
 });
 // Stop using publik keeps the install key; the stored choice stops the start-up step reconnecting it.
 ipcMain.handle('bioez:publik-use', async (event, use) => {
   trusted(event);
+  if (use && (!publikVerified || publikLocked)) throw new Error('Sign in with Publik before using Publik AI.');
   publik.setChoice(use?'publik':'own_key');
   if(use){const provider=publik.resolveProvider(null);if(provider.kind==='publik')await callBackend('PUT','/config',{provider:'compatible',endpoint:provider.baseURL,model:publik.MODELS.balanced,api_key:provider.apiKey});}
   else await callBackend('DELETE','/credentials');
@@ -324,6 +380,7 @@ ipcMain.handle('bioez:publik-use', async (event, use) => {
 });
 ipcMain.handle('bioez:window', (event, action) => {
   trusted(event);
+  if (!window || window.isDestroyed()) return false;
   if (!['minimize','toggle-maximize','toggle-fullscreen','close','repaint'].includes(action)) throw new Error('Invalid window action.');
   // The transparent window can keep stale pixels where content disappeared (e.g. the welcome
   // screen behind a new chat), especially with GPU compositing off; repaint the whole page.
@@ -399,6 +456,7 @@ ipcMain.handle('bioez:transcribe', async (event, wavBase64) => {
   return { text };
 });
 function createWindow() {
+  pageLoaded = false;
   const area=screen.getPrimaryDisplay().workAreaSize;
   const stateFile=path.join(app.getPath('userData'),'window-state.json');
   const saved=readWindowState(stateFile,screen.getAllDisplays(),area);
@@ -412,14 +470,21 @@ function createWindow() {
   });
   windowStateController = attachWindowState(window, stateFile, screen);
   windowStateController.initZoom(saved.zoom);
+  window.webContents.on('did-start-loading', () => { pageLoaded = false; });
   window.webContents.on('did-finish-load', () => {
+    pageLoaded = true;
     if (window && !window.isDestroyed()) window.webContents.setZoomFactor(windowStateController.getZoom());
+    if (!updaterStarted) {
+      updaterStarted = true;
+      updater.start();
+    }
   });
+  window.on('closed', () => { pageLoaded = false; });
   if (saved.maximized) window.maximize();
   if (process.platform === 'darwin') window.setVibrancy(nativeTheme.prefersReducedTransparency ? null : 'hud');
   window.setBackgroundColor('#00000000');
   window.webContents.setWindowOpenHandler(() => ({action:'deny'}));
-  watchBackdrop(window, value => {if (!window.isDestroyed()) window.webContents.send('bioez:backdrop', value);});
+  watchBackdrop(window, value => { sendToWindow(window, 'bioez:backdrop', value); });
   let lastRendererRecovery=0;
   window.webContents.on('render-process-gone',(_event,details)=>{
     if(stopping||details.reason==='clean-exit')return;
@@ -434,31 +499,46 @@ function createWindow() {
   window.webContents.on('will-navigate',(event,url) => {if (url !== window.webContents.getURL()) event.preventDefault();});
 }
 function loadApp() {
-  if (dev) window.loadURL('http://127.0.0.1:5174'); else window.loadFile(path.join(root,'dist','index.html'));
+  if (!window || window.isDestroyed()) return;
+  const load = dev ? window.loadURL('http://127.0.0.1:5174') : window.loadFile(path.join(root,'dist','index.html'));
+  load.catch(() => {});
 }
 // Sign in with publik: its screens are message boxes on the main window, and the sign-in is a modal child
 // window with an in-memory session. The app's own screens load only after the gate.
 function publikSignInWindow(parent, embedUrl) {
+  const parsedEmbed = publik.parsePublikEmbedUrl(embedUrl);
+  if (!parsedEmbed || !parent || parent.isDestroyed()) return Promise.resolve('closed');
+  const expectedOrigin = parsedEmbed.origin;
   return new Promise((resolve) => {
     const win = new BrowserWindow({parent,modal:true,width:480,height:720,title:'Sign in with publik',
       webPreferences:{partition:'publik-embed',sandbox:true,contextIsolation:true,nodeIntegration:false}});
     let result='closed';
+    const closeSafely=()=>{if(!win.isDestroyed())win.close();};
     const watch=(url)=>{
-      if(result==='done'||!new URL(url).pathname.startsWith('/embed/done'))return;
+      if(result==='done'||!publik.isPublikDoneUrl(url,expectedOrigin))return;
       result='done';
-      if(win.webContents.isLoading())win.webContents.once('did-finish-load',()=>win.close());else win.close();
+      if(!win.isDestroyed()&&win.webContents.isLoading())win.webContents.once('did-finish-load',closeSafely);else closeSafely();
     };
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-    win.webContents.on('will-navigate',(event)=>{if(!/^(https?|about|blob|data):/.test(event.url))event.preventDefault();});
+    const guardNav=(event,url)=>{if(!publik.isAllowedPublikNav(url??event.url,expectedOrigin))event.preventDefault();};
+    win.webContents.on('will-navigate',guardNav);
+    win.webContents.on('will-redirect',guardNav);
     win.webContents.on('did-navigate',(_event,url)=>watch(url));
     win.webContents.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if(isMainFrame)watch(url);});
     win.on('closed',()=>resolve(result));
-    void win.loadURL(embedUrl);
+    win.loadURL(parsedEmbed.href).catch(()=>{closeSafely();});
   });
 }
 const publikUI={
-  show:async(s,signal)=>s.buttons[(await dialog.showMessageBox(window,{title:s.title,message:s.title,detail:[s.body,s.note].filter(Boolean).join('\n\n'),buttons:s.buttons.map(b=>b.label),noLink:true,signal})).response].action,
-  signIn:(embedUrl)=>publikSignInWindow(window,embedUrl),
+  show:async(s,signal)=>{
+    if(!window||window.isDestroyed())return s.cancelAction??'cancel';
+    const cancelId=s.cancelAction?s.buttons.findIndex(b=>b.action===s.cancelAction):-1;
+    const options={title:s.title,message:s.title,detail:[s.body,s.note].filter(Boolean).join('\n\n'),buttons:s.buttons.map(b=>b.label),defaultId:0,noLink:true,signal};
+    if(cancelId>=0)options.cancelId=cancelId;
+    const {response}=await dialog.showMessageBox(window,options);
+    return s.buttons[response]?.action??s.cancelAction??'cancel';
+  },
+  signIn:(embedUrl)=>!window||window.isDestroyed()?Promise.resolve('closed'):publikSignInWindow(window,embedUrl),
 };
 // When the person has no model set up yet and publik is their choice, connect publik's OpenAI-compatible API.
 // Publik accounts answer with Publik; Google and email accounts use the person's own service. Saved keys are kept.
@@ -483,7 +563,7 @@ const profileFile=()=>{const key=accountKey();return path.join(app.getPath('user
 function readProfile(){try{const value=JSON.parse(require('node:fs').readFileSync(profileFile(),'utf8'));return value&&typeof value.name==='string'&&Number.isInteger(value.birth_year)&&value.consent_version?value:null;}catch{return null;}}
 function readAccount(){try{const value=JSON.parse(require('node:fs').readFileSync(accountFile(),'utf8'));return ['google','email','publik'].includes(value?.method)?value:null;}catch{return null;}}
 async function writeAccount(value){
-  await fs.writeFile(accountFile(),JSON.stringify(value));
+  await writeAtomic(accountFile(),JSON.stringify(value));
   // The profile saved before accounts were separate goes to the first account, like its chats.
   if(accountKey()&&!require('node:fs').existsSync(profileFile()))await fs.rename(path.join(app.getPath('userData'),'profile.json'),profileFile()).catch(()=>{});
   // Only now does readProfile() answer for this account, so its own policy choice decides about the backup.
@@ -509,14 +589,14 @@ async function registerComputer(identity){
   }catch{return identity;}
 }
 let openAccount=null;
-async function openHistory(subject,cloudToken=''){
-  await callBackend('POST','/history/session',{subject,token:''});
+async function openHistory(subject,cloudToken='',request=callBackend){
+  await request('POST','/history/session',{subject,token:''});
   openAccount={subject,cloudToken,backingUp:false};
 }
-async function startBackup(){
+async function startBackup(request=callBackend){
   if(!openAccount?.cloudToken||openAccount.backingUp||!backupAccepted())return;
   const account=openAccount;
-  try{await callBackend('POST','/history/session',{subject:account.subject,token:account.cloudToken});account.backingUp=true;}
+  try{await request('POST','/history/session',{subject:account.subject,token:account.cloudToken});account.backingUp=true;}
   catch{return;/* an answer is running; the next launch starts it */}
   void sendMissingProfile(account);
 }
@@ -531,7 +611,7 @@ async function sendMissingProfile(account){
 function activeCloudToken(){
   if(!CLOUD_HISTORY_ENDPOINT)return null;
   if(googleIdentity?.backup&&googleIdentity.expires>Date.now())return googleIdentity.token;
-  if(readAccount()?.method==='publik'){const c=publik.readCredential();if(c?.key)return c.key;}
+  if(publikVerified&&!publikLocked&&readAccount()?.method==='publik'){const c=publik.readCredential();if(c?.key)return c.key;}
   return null;
 }
 async function pushProfileToCloud(profile){
@@ -557,7 +637,7 @@ async function pullProfileFromCloud(){
     if(!res.ok)return null;
     const p=await res.json();
     if(p&&typeof p.name==='string'&&Number.isInteger(p.birth_year)&&p.consent_version){
-      await fs.writeFile(profileFile(),JSON.stringify(p,null,2),{mode:0o600});
+      await writeAtomic(profileFile(),JSON.stringify(p,null,2),{mode:0o600});
       await startBackup();
       return p;
     }
@@ -591,7 +671,7 @@ ipcMain.handle('bioez:profile-save', async (event, raw) => {
   if(!level)return {ok:false,message:'Choose your study level.'};
   if(!consentVersion||!consentAt)return {ok:false,message:'Please agree to the Terms and Privacy Policy to continue.'};
   const profile={name,birth_year:birthYear,country,...(school?{school}:{}),level,consent_version:consentVersion,consent_at:consentAt,updates_opt_in:updatesOptIn};
-  await fs.writeFile(profileFile(),JSON.stringify(profile,null,2),{mode:0o600});
+  await writeAtomic(profileFile(),JSON.stringify(profile,null,2),{mode:0o600});
   if(backupAccepted())void pushProfileToCloud(profile);
   await startBackup();
   return {ok:true};
@@ -602,7 +682,7 @@ async function writeSession(identity){
   try{
     if(!identity||!safeStorage?.isEncryptionAvailable?.())return;
     const encrypted=safeStorage.encryptString(JSON.stringify(identity));
-    await fs.writeFile(sessionFile(),encrypted,{mode:0o600});
+    await writeAtomic(sessionFile(),encrypted,{mode:0o600});
   }catch{/* session stays in memory only if OS keychain is unavailable */}
 }
 function readSession(){
@@ -641,6 +721,8 @@ ipcMain.handle('bioez:sign-out', async (event) => {
   await backendReady;
   await callBackend('POST','/history/session',{});
   openAccount=null;
+  publikVerified=false;
+  publikLocked=false;
   if(googleIdentity?.backup)await fetch(CLOUD_HISTORY_ENDPOINT+'/session',{method:'DELETE',headers:{'Authorization':'Bearer '+googleIdentity.token},signal:AbortSignal.timeout(6000)}).catch(()=>{});
   googleIdentity=undefined;
   sessionExpired=false;
@@ -694,6 +776,8 @@ ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
     }catch{await startBackup();return {ok:false,message:'Your online backup could not be deleted, so the account was kept. Try again.'};}
   }
   openAccount=null;
+  publikVerified=false;
+  publikLocked=false;
   try{await backendReady;await callBackend('DELETE','/study/data');}
   catch{return {ok:false,message:'Your study data could not be deleted, so the account was kept. Try again.'};}
   googleIdentity=undefined;
@@ -706,6 +790,7 @@ ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
   return {ok:true};
 });
 function publikHistorySession(result){
+  if(result?.wallet?.claim_state!=='claimed')return null;
   const key=result?.key;
   if(typeof key!=='string'||!key.startsWith('pk_'))return null;
   const handle=typeof result?.wallet?.account?.handle==='string'&&result.wallet.account.handle.trim()?result.wallet.account.handle.trim().toLowerCase():null;
@@ -750,6 +835,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
       if(!historyPayload)return {ok:false,message:'Publik sign-in did not finish. Try again.'};
     }else return {ok:false,message:'Unknown sign-in method.'};
   }catch(e){
+    googleIdentity=previousIdentity;
     return {ok:false,...(e?.code?{code:e.code}:{}),message:e?.message||'Sign-in did not finish. Try again.'};
   }
   if(method!=='publik'){googleIdentity=await registerComputer(googleIdentity);historyPayload.token=googleIdentity.backup?googleIdentity.token:'';}
@@ -757,9 +843,13 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   try{await openHistory(subject,token);}
   catch(e){googleIdentity=previousIdentity;return {ok:false,message:e?.message||'Could not open this account. Try again.'};}
   if(method==='google'||method==='email'){
+    publikVerified=false;
+    publikLocked=false;
     await writeSession(googleIdentity);
     await matchServiceToSignIn(method);
   }else{
+    publikVerified=true;
+    publikLocked=false;
     googleIdentity=undefined;
     await clearSession();
     await matchServiceToSignIn('publik');
@@ -767,9 +857,20 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   await writeAccount({method,subject,...(key_hash?{key_hash}:{})});
   return {ok:true,config:await (await callBackend('GET','/config')).json()};
 });
+const handleFatalError = createFatalErrorHandler({
+  onCleanup: () => {
+    stopping = true;
+    activeRequest?.abort();
+    try { child?.kill(); } catch {}
+    try { if (appTray) { appTray.destroy(); appTray = null; } } catch {}
+  },
+  showErrorBox: (title, message) => dialog.showErrorBox(title, message),
+  exit: code => app.exit(code),
+});
+process.on('uncaughtException', handleFatalError);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance',() => {if(window){window.restore();window.focus();}});
+  app.on('second-instance',() => {if(window&&!window.isDestroyed()){window.restore();window.focus();}});
   app.whenReady().then(() => {
     nativeTheme.themeSource='dark';
     // Paint the lightweight shell while Python warms up; IPC waits for health.
@@ -782,9 +883,11 @@ else {
     const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
     let gate=Promise.resolve();
     if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
-      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await openHistory(subject,token);await matchServiceToSignIn('publik');await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
+      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await openHistory(subject,token);publikVerified=true;publikLocked=false;await matchServiceToSignIn('publik');await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
+        publikVerified=false;
+        publikLocked=true;
         // Still this person's computer account: open their own chats, never the shared ones.
-        const subject=readAccount()?.subject;if(subject)await backendReady.then(()=>callBackend('POST','/history/session',{subject,token:''})).catch(()=>{});
+        const subject=readAccount()?.subject;if(subject)await backendReady.then(()=>openHistory(subject,'')).catch(()=>{});
       });
     }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
       const restored=readSession();
@@ -796,8 +899,7 @@ else {
         gate=clearSession();
       }
     }
-    gate.then(()=>{if(window&&!window.isDestroyed())loadApp();});
-    updater.start();
+    gate.then(()=>{if(window&&!window.isDestroyed())loadApp();}).catch(()=>{});
     captureBridge.start();
     appTray = createAppTray({
       Tray, Menu, nativeImage, root,

@@ -1,6 +1,6 @@
 import type {Block,Message} from './types';
 
-type Mode='concise'|'balanced'|'mechanism';
+type Mode='concise'|'balanced';
 
 // "Ethanol" reads as "ethanol" mid-sentence; names like "SN2" or "DMSO" keep their case.
 const plain=(name:string)=>/^[A-Z][a-z]+$/.test(name)?name.toLowerCase():name;
@@ -12,7 +12,6 @@ export function topic(messages:Message[]){
     for(const block of [...message.content as Block[]].reverse()){
       if(block.type==='reaction'&&block.caption)return 'this reaction';
       if(block.type==='molecule'&&block.label)return plain(block.label);
-      if(block.type==='resonance'&&block.contributors[0]?.label&&!/^contributor/i.test(block.contributors[0].label))return plain(block.contributors[0].label);
     }
   }
   return '';
@@ -21,17 +20,12 @@ export function topic(messages:Message[]){
 const BY_MODE:Record<Mode,(t:string)=>string>={
   concise:t=>`What is ${t} used for?`,
   balanced:t=>`Why does ${t} behave the way it does?`,
-  mechanism:t=>`Show the mechanism of a typical reaction of ${t}`,
 };
 const BY_COMMAND:Record<string,(t:string)=>string>={
   versus:t=>`${t} vs a close relative`,
   stepbystep:t=>`Calculate the moles in 10 g of ${t}`,
-  synthesis:t=>`Make ${t} from a simple starting material`,
   practice:t=>`A question on ${t}`,
-  nomenclature:t=>`Name ${t} and explain each part`,
-  lab:t=>`Prepare ${t} in the lab`,
   calc:t=>`Molar mass of ${t}`,
-  spectra:t=>`${t}`,
 };
 
 // The faded suggestion in the composer follows the chosen mode or command, using the

@@ -17,7 +17,7 @@ const ORIGINAL='Original BioEZ illustration (MIT).';
 const ANATOMY='BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Simplified for BioEZ.';
 const EAR='SPL Inner Ear Atlas (Bartling, Jakab, Kikinis), Open Anatomy Project, 3D Slicer License. Simplified for BioEZ.';
 const HRA='HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ.';
-export const DIAGRAMS:DiagramEntry[]=(catalog as Omit<DiagramEntry,'credit'>[]).map(d=>({...d,credit:d.id==='organ-ear'?EAR:d.id==='human-body-female'||d.id.startsWith('organ-')?HRA:d.id.startsWith('human-')?ANATOMY:ORIGINAL}));
+export const DIAGRAMS:DiagramEntry[]=(catalog as Omit<DiagramEntry,'credit'>[]).map(d=>({...d,credit:d.id==='organ-ear'?EAR:d.id==='human-body-female'?HRA+' Skin reshaped and hair added for BioEZ.':d.id.startsWith('organ-')?HRA:d.id==='human-body'?ANATOMY+' Hair added for BioEZ.':d.id.startsWith('human-')?ANATOMY:ORIGINAL}));
 
 // Assets are bundled into lazily loaded chunks: the packaged app loads from file://, where fetch is unavailable.
 const sections=import.meta.glob<string>('./diagrams/sections/*.svg',{query:'?raw',import:'default'});
@@ -30,10 +30,22 @@ export async function loadSection(id:string){
   return load();
 }
 
+type Uint8ArrayWithBase64=Uint8ArrayConstructor&{fromBase64?:(value:string)=>Uint8Array<ArrayBuffer>};
+function decodeBase64(b64:string):ArrayBuffer{
+  const ctor=Uint8Array as Uint8ArrayWithBase64;
+  if(typeof ctor.fromBase64==='function'){
+    try{
+      const bytes=ctor.fromBase64(b64);
+      return bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+    }catch{/* fall back to atob */}
+  }
+  const binary=atob(b64),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
 export async function loadModel(id:string){
   const [url,meta]=await Promise.all([models[`./diagrams/models/${id}.glb`]?.(),modelParts[`./diagrams/models/${id}.json`]?.()]);
   if(!url||!meta)throw new Error('Unknown model.');
-  const binary=atob(url.slice(url.indexOf(',')+1)),bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  return {glb:bytes.buffer,parts:meta.parts};
+  return {glb:decodeBase64(url.slice(url.indexOf(',')+1)),parts:meta.parts};
 }

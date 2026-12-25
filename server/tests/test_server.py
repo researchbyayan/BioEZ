@@ -125,3 +125,32 @@ def test_rate_limit_returns_429_with_retry_after():
     r = client.get("/keys", headers={"Authorization": f"Bearer {tok}"})
     assert r.status_code == 429
     assert "retry-after" in {k.lower() for k in r.headers}
+
+
+def test_delete_keys_bypasses_daily_limit_but_keeps_minute_limit():
+    jwks, make_token = _make_auth()
+    store = FakeStore()
+    app = create_app(store=store, secret_bytes=os.urandom(32), neon_auth_base_url=ISSUER, jwks_fetcher=lambda: jwks, minute_limit=4, daily_limit=1)
+    client = TestClient(app)
+    tok = make_token(USER_A)
+    headers = {"Authorization": f"Bearer {tok}"}
+    assert client.put("/keys/chat/openai", headers=headers, json={"api_key": "sk-test-demo-1234"}).status_code == 200
+    assert client.get("/keys", headers=headers).status_code == 429
+    assert client.delete("/keys/chat/openai", headers=headers).status_code == 204
+    assert client.delete("/account/keys", headers=headers).status_code == 204
+    r = client.delete("/account/keys", headers=headers)
+    assert r.status_code == 429
+
+
+def test_chat_endpoint_validation_and_bad_image_400():
+    jwks, make_token = _make_auth()
+    store = FakeStore()
+    app = create_app(store=store, secret_bytes=os.urandom(32), neon_auth_base_url=ISSUER, jwks_fetcher=lambda: jwks, minute_limit=10, daily_limit=200)
+    client = TestClient(app)
+    tok = make_token(USER_A)
+    headers = {"Authorization": f"Bearer {tok}"}
+    assert client.put("/keys/chat/compatible", headers=headers, json={"api_key": "sk-test-demo-1234"}).status_code == 200
+    assert client.put("/keys/chat/openai", headers=headers, json={"api_key": "sk-test-demo-1234"}).status_code == 200
+    assert client.post("/chat", headers=headers, json={"provider": "compatible", "model": "m", "endpoint": "http://127.0.0.1/v1", "text": "Hi"}).status_code == 400
+    assert client.post("/chat", headers=headers, json={"provider": "compatible", "model": "m", "endpoint": "https://169.254.169.254/v1", "text": "Hi"}).status_code == 400
+    assert client.post("/chat", headers=headers, json={"provider": "openai", "model": "gpt-4o-mini", "text": "Hi", "images": [{"data": "not-base64!"}]}).status_code == 400

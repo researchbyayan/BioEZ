@@ -1,6 +1,6 @@
 {
  "title": "Female body: skin and organs",
- "credit": "HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ.",
+ "credit": "HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ. Skin reshaped for BioEZ.",
  "parts": [
   {
    "id": "skin",
@@ -43,6 +43,12 @@
    "label": "Thymus",
    "info": "Immune organ behind the breastbone where T cells mature to fight infection.",
    "detail": "organ-thymus"
+  },
+  {
+   "id": "mammary-glands",
+   "label": "Mammary glands",
+   "info": "Milk-producing glands in the breasts, whose ducts lead to the nipples.",
+   "detail": "organ-breast"
   },
   {
    "id": "liver",

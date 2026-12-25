@@ -10,6 +10,9 @@ test('IPC only permits explicit routes and valid conversation IDs',()=>{
   assert.throws(()=>resolveRoute('updateConversation',{id:'../../credentials',title:'Name',pinned:true}));
   assert.deepEqual(resolveRoute('updateConversation',{id:'12345678-1234-1234-1234-123456789abc',title:'Name',pinned:true}),['PATCH','/conversations/12345678-1234-1234-1234-123456789abc']);
   assert.deepEqual(resolveRoute('getConversation','12345678-1234-1234-1234-123456789abc'),['GET','/conversations/12345678-1234-1234-1234-123456789abc']);
+  assert.deepEqual(resolveRoute('suggestQuestion',{id:'12345678-1234-1234-1234-123456789abc',mode:'balanced'}),['POST','/conversations/12345678-1234-1234-1234-123456789abc/suggest']);
+  assert.deepEqual(resolveRoute('suggestQuestion',{id:'12345678-1234-1234-1234-123456789abc',mode:'mechanism'}),['POST','/conversations/12345678-1234-1234-1234-123456789abc/suggest']);
+  assert.throws(()=>resolveRoute('suggestQuestion',{id:'12345678-1234-1234-1234-123456789abc',mode:'unknown'}));
 });
 test('3D structure requests carry only a bounded SMILES string',()=>{
   assert.deepEqual(resolveRoute('structure3d',{smiles:'CCO'}),['POST','/structure/3d']);

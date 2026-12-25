@@ -1,14 +1,5 @@
 # Third-party sources
 
-## seq_encode
-
-Vendored `seq_encode/smiles.py` and package marker from hcji/seq_encode,
-commit 9515620390910dba252c67feb17223717448e119.
-Source: https://github.com/hcji/seq_encode
-Copyright and MIT terms are preserved in backend/vendor/seq_encode/LICENSE.
-The vendored source is unmodified. BioEZ wraps it for optional diagnostics;
-the alphabet is returned with each encoding because upstream uses set ordering.
-
 ## chatbot-template
 
 Architecture reference: https://github.com/IndrajeetPatil/chatbot-template
@@ -66,16 +57,15 @@ independently with RDKit.
 BioEZ's own code follows published conventions from these projects; no source code from
 them is included:
 
-- ReShiki (MIT OR Apache-2.0, Ameyanagi): notched arrowhead and one-sided fishhook geometry.
 - markdown-simplechem (MIT, Dmitry Shintyakov): plain-text arrow tokens (`<=>`, `->`, `hnu`).
-- chemdraw-mcp (Apache-2.0): equilibrium arrow layout and tangent-oriented arrowheads.
-- Chemaxon documentation (Marvin MEFlow, Structure Checker): electron-flow source and target rules and structure checks, re-implemented with RDKit.
+- chemdraw-mcp (Apache-2.0): equilibrium arrow layout.
 
 ## BodyParts3D (3D human anatomy models)
 
 `frontend/src/diagrams/models/human-body.glb` and `human-heart.glb` are simplified
 from BodyParts3D release 3.0 (2011-09-15), via the STL conversion at
 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D, by `scripts/build-anatomy-models.py`.
+The hair on the human body is original to BioEZ (`scripts/add-male-hair.py`).
 "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International"
 (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html, licence updated 2025-02-27; it supersedes the older
 CC BY-SA 2.1 Japan notice in the source files). Please cite: Mitsuhashi N. et al. BodyParts3D: 3D structure database
@@ -89,10 +79,11 @@ are original BioEZ work under BioEZ's MIT licence.
 ## HuBMAP Human Reference Atlas (3D organ models)
 
 `frontend/src/diagrams/models/organ-*.glb` and `human-body-female.glb` are simplified and smoothed (see
-`scripts/build-organ-models.py` and `scripts/build-female-body-model.py`) from the HuBMAP
+`scripts/build-organ-models.py`, `scripts/build-breast-model.py` and `scripts/build-female-body-model.py`) from the HuBMAP
 CCF 3D Reference Object Library v1.2 (https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html,
 https://github.com/hubmapconsortium/ccf-releases), licensed under CC BY 4.0. Structures are merged across left/right
-copies and sub-pieces, simplified and recoloured by tissue type. Please cite: Börner K. et al. Human BioMolecular Atlas
+copies and sub-pieces, simplified and recoloured by tissue type. The mammary glands are v1.1 of the same library (https://cdn.humanatlas.io). In the female body the skin is
+reshaped and the hair is original to BioEZ. Please cite: Börner K. et al. Human BioMolecular Atlas
 Program (HuBMAP): 3D Human Reference Atlas construction and usage. Nature Methods (2025).
 
 `frontend/src/diagrams/models/human-skeleton.glb` (199 of the 206 bones, left and right separate) and `human-muscles.glb` (156 named

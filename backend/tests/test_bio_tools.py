@@ -1,4 +1,6 @@
 import json
+import sys
+import xml.etree.ElementTree as ET
 import pytest
 from bioez.app import prepare_answer
 from bioez import bio_tools
@@ -44,11 +46,56 @@ def test_primer_pair_analysis():
 
 
 def test_gene_map_from_listed_features_is_drawn_and_bounds_checked():
-    pytest.importorskip('dna_features_viewer')
     blocks, failed = render({'type': 'gene_map', 'title': 'Operon', 'length': 3000, 'features': [{'name': 'lacZ', 'start': 100, 'end': 2000, 'kind': 'gene'}]})
     assert not failed and blocks[0]['svg'].startswith('<svg') and blocks[0]['length'] == 3000
+    assert blocks[0]['title'] == 'Operon' and blocks[0]['accession'] == ''
+    assert 'BioEZ' in blocks[0]['source'] and 'DNA Features Viewer' not in blocks[0]['source'] and '\u2014' not in blocks[0]['source']
     blocks, failed = render({'type': 'gene_map', 'length': 500, 'features': [{'name': 'x', 'start': 400, 'end': 300}]})
     assert failed and 'outside' in blocks[0]['text']
+
+
+def test_gene_map_svg_layout_strands_labels_escaping_and_cap(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'matplotlib', None)
+    monkeypatch.setitem(sys.modules, 'dna_features_viewer', None)
+    features = [
+        {'name': 'Promoter <P1> & box', 'start': 100, 'end': 250, 'strand': 0, 'kind': 'promoter'},
+        {'name': 'lacZ forward', 'start': 260, 'end': 1400, 'strand': 1, 'kind': 'gene'},
+        {'name': 'lacI reverse', 'start': 280, 'end': 900, 'strand': -1, 'kind': 'CDS'},
+    ]
+    result = bio_tools.gene_map_result({'title': 'Operon', 'length': 3000, 'features': features})
+    assert set(result) == {'title', 'accession', 'length', 'features', 'svg', 'source'}
+    svg = result['svg']
+    root = ET.fromstring(svg)
+    ns = {'svg': 'http://www.w3.org/2000/svg'}
+    assert root.attrib['width'] == '720' and root.attrib['viewBox'].startswith('0 0 720 ')
+    # Strand +1 and -1 render as arrows (<polygon>); strand 0 renders as a plain box (<rect>), with no background rect.
+    polygons = root.findall('svg:polygon', ns)
+    rects = root.findall('svg:rect', ns)
+    assert len(polygons) == 2 and len(rects) == 1
+    assert all(el.attrib.get('fill') in bio_tools.PURPLE for el in polygons + rects)
+    # Verify +1 arrow points right (tip has max x) and -1 arrow points left (tip has min x).
+    plus_pts = [tuple(float(v) for v in p.split(',')) for p in polygons[0].attrib['points'].split()]
+    minus_pts = [tuple(float(v) for v in p.split(',')) for p in polygons[1].attrib['points'].split()]
+    assert plus_pts[2][0] == max(x for x, _ in plus_pts)
+    assert minus_pts[2][0] == min(x for x, _ in minus_pts)
+    # Round scale ticks appear as text elements, and feature labels are XML-escaped and stacked without overlap.
+    texts = root.findall('svg:text', ns)
+    tick_values = {t.text for t in texts if t.attrib.get('fill') == bio_tools.MUTED}
+    assert {'0', '500', '1000', '1500', '2000', '2500', '3000'} <= tick_values
+    label_nodes = [t for t in texts if t.attrib.get('fill') == bio_tools.INK]
+    assert len(label_nodes) == 3
+    assert '&lt;P1&gt; &amp; box' in svg
+    # Close features stack into more than one label row and have leader lines.
+    assert len({t.attrib['y'] for t in label_nodes}) >= 2
+    assert len(root.findall('svg:line', ns)) >= len(features) + 1 + len(tick_values)
+    # Short sequences keep integer ticks.
+    short = bio_tools.gene_map_result({'title': 'Short', 'length': 4, 'features': [{'name': 'site', 'start': 1, 'end': 3, 'strand': 1}]})
+    short_ticks = {t.text for t in ET.fromstring(short['svg']).findall('svg:text', ns) if t.attrib.get('fill') == bio_tools.MUTED}
+    assert short_ticks == {'0', '1', '2', '3', '4'}
+    # Direct calls cap at 40 features.
+    many = [{'name': f'f{i}', 'start': i * 20 + 1, 'end': i * 20 + 15, 'strand': 1, 'kind': 'gene'} for i in range(50)]
+    capped = bio_tools.gene_map_result({'title': 'Many', 'length': 1200, 'features': many})
+    assert len(capped['features']) == 40 and ET.fromstring(capped['svg']).attrib['width'] == '720'
 
 
 def test_protein_lookup_uses_uniprot_and_pdb(monkeypatch):

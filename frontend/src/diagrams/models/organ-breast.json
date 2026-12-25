@@ -1,0 +1,46 @@
+{
+ "title": "Human breast",
+ "credit": "HuBMAP Human Reference Atlas (CCF 3D Reference Object Library), CC BY 4.0. Simplified for BioEZ.",
+ "parts": [
+  {
+   "id": "fat",
+   "label": "Fatty tissue",
+   "info": "Soft adipose tissue that cushions the mammary gland and gives the breast its shape."
+  },
+  {
+   "id": "mammary-lobes",
+   "label": "Mammary lobes",
+   "info": "Clusters of milk-producing glands arranged around the breast and separated by fibrous and fatty tissue."
+  },
+  {
+   "id": "lactiferous-ducts",
+   "label": "Lactiferous ducts",
+   "info": "Branching tubes that carry milk from the mammary lobes towards the nipple."
+  },
+  {
+   "id": "lactiferous-sinuses",
+   "label": "Lactiferous sinuses",
+   "info": "Widened sections of the lactiferous ducts just behind the areola where milk collects before leaving through the nipple."
+  },
+  {
+   "id": "suspensory-ligaments",
+   "label": "Suspensory ligaments",
+   "info": "Bands of fibrous connective tissue that anchor the mammary gland to the skin and underlying chest wall to support the breast."
+  },
+  {
+   "id": "areola",
+   "label": "Areola",
+   "info": "Ring of darker pigmented skin surrounding the nipple that contains oil-producing glands to protect the surface."
+  },
+  {
+   "id": "nipple",
+   "label": "Nipple",
+   "info": "Raised tip at the centre of the areola where the lactiferous ducts open to release milk during breastfeeding."
+  },
+  {
+   "id": "areolar-tubercles",
+   "label": "Areolar tubercles",
+   "info": "Small bumps on the areola containing glands that secrete an oily fluid to lubricate and protect the skin."
+  }
+ ]
+}

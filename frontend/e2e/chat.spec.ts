@@ -6,7 +6,7 @@ async function mockDesktop(page:import('@playwright/test').Page){
   await page.addInitScript(()=>{
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><path d="M 180 200 L 290 140 L 400 200" stroke="#243b3c" stroke-width="3" fill="none"/><text x="405" y="205" font-size="24" fill="#b42c2c">OH</text></svg>';
     let listener:(event:unknown)=>void=()=>{};
-    const blocks=[{id:'b1',type:'markdown',text:'Ethanol is an alcohol. Its formula is $\\ce{C2H6O}$.\n\n$$\n\\ce{CH3CH2OH + 3O2 -> 2CO2 + 3H2O}\n$$\n\n```python\nprint("biology")\n```'},{id:'b2',type:'molecule',label:'Ethanol',iupac_name:'ethanol',smiles:'CCO',formula:'C2H6O',svg,encoding:{available:true,shape:[150,3],alphabet:{C:0,O:1,' ':2},one_hot_indices:[0,0,1]}},{id:'b3',type:'markdown',text:'The hydroxyl group makes it polar.'}];
+    const blocks=[{id:'b1',type:'markdown',text:'Ethanol is an alcohol. Its formula is $\\ce{C2H6O}$.\n\n$$\n\\ce{CH3CH2OH + 3O2 -> 2CO2 + 3H2O}\n$$\n\n```python\nprint("biology")\n```'},{id:'b2',type:'molecule',label:'Ethanol',iupac_name:'ethanol',smiles:'CCO',formula:'C2H6O',svg},{id:'b3',type:'markdown',text:'The hydroxyl group makes it polar.'}];
     let config={config:{provider:'openai',model:'test-model',endpoint:''},has_key:!sessionStorage.getItem('no-key'),warning:''};
     let messages:unknown[]=[];
     let turn=0;
@@ -446,14 +446,15 @@ test('glass effects switch on and off from Settings',async({page})=>{
 
 test('the likeliest follow-up is suggested in the composer and Tab accepts it',async({page})=>{
   await mockDesktop(page);await page.goto('/');
+  await page.getByRole('combobox',{name:'Answer style'}).selectOption('balanced');
   const input=page.getByRole('textbox',{name:'Biology question'});
   await input.fill('Draw ethanol');
   await input.press('Enter');
   // The answer's own follow-up is suggested when it was written for the current answer style.
   await expect(input).toHaveAttribute('placeholder',/Why is ethanol polar\?/);
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await page.getByRole('combobox',{name:'Answer style'}).selectOption('mechanism');
-  await expect(input).toHaveAttribute('placeholder',/mechanism of a typical reaction of ethanol/);
+  await page.getByRole('combobox',{name:'Answer style'}).selectOption('concise');
+  await expect(input).toHaveAttribute('placeholder',/What is ethanol used for\?/);
   // Explain keeps the model's own follow-up.
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('combobox',{name:'Answer style'}).selectOption('balanced');
@@ -527,24 +528,27 @@ test('structure explorer opens on 2D and switches to 3D on the same tab',async({
  expect(await page.evaluate(()=>(window as unknown as {threeDCalls:number}).threeDCalls)).toBe(1);
 });
 
-test('mechanism mode is sent and answer level lives in settings',async({page})=>{
+test('stored legacy answer style coerces to balanced and answer level lives in settings',async({page})=>{
+  await page.addInitScript(()=>{localStorage.setItem('bioez-answer-style','mechanism');});
   await mockDesktop(page);await page.goto('/');
   await expect(page.locator('.composer-tools').getByLabel('Biology level')).toHaveCount(0);
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await page.getByLabel('Answer style').selectOption('mechanism');
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Show the SN2 mechanism');
+  await expect(page.getByLabel('Answer style')).toHaveValue('balanced');
+  await expect(page.getByLabel('Answer style').locator('option[value="mechanism"]')).toHaveCount(0);
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Explain osmosis');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('button',{name:'Send question',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('mechanism');
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('balanced');
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.locator('.settings-pane .setting-value').first().click();
   await page.getByRole('radio',{name:/Graduate/}).click();
   await page.reload();
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
-  await expect(page.getByLabel('Answer style')).toHaveValue('mechanism');
+  await expect(page.getByLabel('Answer style')).toHaveValue('balanced');
+  await expect(page.getByLabel('Answer style').locator('option[value="mechanism"]')).toHaveCount(0);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await expect(page.locator('.settings-pane .setting-value').first()).toHaveText('Graduate');
-  await page.screenshot({path:'test-results/mechanism-level-settings.png'});
+  await page.screenshot({path:'test-results/balanced-level-settings.png'});
 });
 
 test('compound cards fit the window at every size, including after resizing',async({page})=>{
@@ -563,7 +567,7 @@ test('slash menu offers /versus',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const input=page.locator('#question');
   await input.fill('/');
-  await expect(page.locator('.slash-command')).toHaveCount(5);
+  await expect(page.locator('.slash-command')).toHaveCount(4);
   await page.locator('.slash-menu').screenshot({path:'test-results/slash-menu.png'});
   await input.fill('/ve');
   await page.getByRole('button',{name:/\/versus/}).click();
@@ -606,7 +610,7 @@ test('About credits are offline and update checks distinguish success and failur
  await mockDesktop(page);await page.goto('/');
  await page.evaluate(()=>{
   window.bioez.appInfo=async()=>({version:'1.2.3',platform:'darwin',arch:'x64',nativeArch:'arm64',build:'abcdef1234567890',dirty:false,source:'https://github.com/researchbyayan/BioEZ'});
-  window.bioez.credits=async()=>({entries:[{id:'bioez',name:'BioEZ',url:'https://github.com/researchbyayan/BioEZ',group:'software',license:'MIT',note:'Original application',licenseAvailable:true},{id:'nmr',name:'NMRShiftDB2',url:'https://nmrshiftdb.nmr.uni-koeln.de',group:'data',license:'Database license',note:'Derived data',licenseAvailable:true},{id:'rmg',name:'RMG-Py',url:'https://github.com/ReactionMechanismGenerator/RMG-Py',group:'reference',license:'Reference only',note:'Not bundled or executed',licenseAvailable:false}]});
+  window.bioez.credits=async()=>({entries:[{id:'bioez',name:'BioEZ',url:'https://github.com/researchbyayan/BioEZ',group:'software',license:'MIT',note:'Original application',licenseAvailable:true},{id:'pubchem',name:'PubChem',url:'https://pubchem.ncbi.nlm.nih.gov',group:'data',license:'Public domain',note:'Compound lookup data',licenseAvailable:true},{id:'3dmol',name:'3Dmol.js',url:'https://3dmol.org',group:'software',license:'BSD-3-Clause',note:'3D molecular and protein viewer',licenseAvailable:false}]});
   window.bioez.license=async()=> 'MIT License\nPermission is hereby granted';
   window.bioez.openCreditSource=async()=>true;
   window.bioez.checkUpdates=async()=>({status:'available',version:'1.3.0',url:'https://github.com/researchbyayan/BioEZ/releases/download/v1.3.0/BioEZ-1.3.0-mac-arm64.dmg',size:100});
@@ -651,7 +655,7 @@ test('slash commands apply when typed first or clicked, and preserve mid-sentenc
  await expect(page.locator('.composer .slash-chip')).toHaveText('Versus');await expect(input).toHaveValue('Compare chlorobenzene vs bromobenzene');
  await input.press('Enter');await expect.poll(()=>page.evaluate(()=>(window as unknown as {sentCommand:{command:string}}).sentCommand?.command)).toBe('versus');
  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
- await input.fill('Explain /');await expect(page.locator('.slash-command')).toHaveCount(5);await input.press('Tab');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
+ await input.fill('Explain /');await expect(page.locator('.slash-command')).toHaveCount(4);await input.press('Tab');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
  await input.focus();await input.press('Escape');await expect(page.locator('.slash-command')).toHaveCount(0);
 });
 

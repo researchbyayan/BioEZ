@@ -1,5 +1,8 @@
 import {it,expect} from 'vitest';
-import {commandQuery,removeCommandQuery} from './commands';
+import {COMMAND_NAMES,commandQuery,removeCommandQuery} from './commands';
+it('exposes only the kept slash commands',()=>{
+ expect(Object.keys(COMMAND_NAMES)).toEqual(['/versus','/stepbystep','/practice','/calc']);
+});
 it('finds slash menus mid-sentence and preserves text on both sides',()=>{
  const input='Compare /ve chlorobenzene and bromobenzene',caret=input.indexOf('/ve')+3;
  const query=commandQuery(input,caret)!;

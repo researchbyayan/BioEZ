@@ -7,9 +7,10 @@
 //   4. starts usage counting: app_opened now, active_session every 30 minutes (POST /api/v1/telemetry).
 // On a 402: `await offerPlan(ui, body)`.
 const { randomUUID } = require('node:crypto');
-const { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } = require('node:fs');
+const { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } = require('node:fs');
 const { arch, homedir, hostname, platform } = require('node:os');
 const { dirname, join } = require('node:path');
+const { writeAtomicSync } = require('./atomic-write.cjs');
 
 const APP_SLUG = "bioez";
 const APP_VERSION = require('../package.json').version;
@@ -49,10 +50,7 @@ function readCredential() {
   } catch { return null; }
 }
 function writeCredential(c) {
-  const file = credentialPath();
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(c ?? {}, null, 2), { mode: 0o600 });
-  chmodSync(file, 0o600);
+  writeAtomicSync(credentialPath(), JSON.stringify(c ?? {}, null, 2), { mode: 0o600 });
 }
 /** 'publik', 'own_key', or null (ask again at the next start). */
 function setChoice(choice) {
@@ -104,8 +102,10 @@ async function readWallet(key) {
 
 /** The words of the gate. The same in every publik module. */
 function gateScreen(id, w, note = null, message, browser = false) {
-  if (id === 'unreachable') return { id, title: 'Sign in with Publik', body: message ?? 'Publik is not reachable. Check your connection.', note, buttons: [{ action: 'retry', label: 'Retry' }] };
-  if (id === 'sign_in') return { id, title: 'Sign in with Publik', note, buttons: [{ action: 'sign_in', label: 'Sign in with Publik' }],
+  if (id === 'unreachable') return { id, title: 'Sign in with Publik', body: message ?? 'Publik is not reachable. Check your connection.', note,
+    buttons: [{ action: 'retry', label: 'Retry' }, { action: 'offline', label: 'Continue Offline' }], cancelAction: 'offline' };
+  if (id === 'sign_in') return { id, title: 'Sign in with Publik', note,
+    buttons: [{ action: 'sign_in', label: 'Sign in with Publik' }, { action: 'cancel', label: 'Cancel' }], cancelAction: 'cancel',
     body: browser ? 'This app uses your publik account. Click Sign in with Publik, then sign in in your browser. This window continues when you are signed in.'
       : 'This app uses your publik account. Click Sign in with Publik and sign in here. No browser opens.' };
   const who = w?.account?.handle ? `You are signed in as @${w.account.handle}.` : 'You are signed in to Publik.';
@@ -114,6 +114,48 @@ function gateScreen(id, w, note = null, message, browser = false) {
   const what = w.plan.kind === 'plan' ? `Your plan: ${w.plan.label ?? 'publik'}.` : 'You have Publik use ready.';
   return { id, title: 'Connect your plan', note, body: `${who} ${what} Connect it to use AI in this app, or use your own key.`,
     buttons: [{ action: 'connect', label: 'Connect your plan' }, { action: 'own_key', label: 'Use my own key' }] };
+}
+
+function gateExit(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
+function isLoopbackTestOrigin(parsed, expectedOrigin) {
+  return !!process.env.PUBLIK_ORIGIN && !!expectedOrigin && parsed.origin === expectedOrigin
+    && parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+}
+
+function parsePublikEmbedUrl(embedUrl) {
+  try {
+    const parsed = new URL(String(embedUrl));
+    const configuredOrigin = new URL(ORIGIN).origin;
+    if (parsed.protocol === 'https:' || isLoopbackTestOrigin(parsed, configuredOrigin)) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedPublikNav(url, expectedOrigin) {
+  if (url === 'about:blank') return true;
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol === 'https:') return true;
+    return isLoopbackTestOrigin(parsed, expectedOrigin);
+  } catch {
+    return false;
+  }
+}
+
+function isPublikDoneUrl(url, expectedOrigin) {
+  try {
+    const parsed = new URL(String(url));
+    return !!expectedOrigin && parsed.origin === expectedOrigin && parsed.pathname.startsWith('/embed/done');
+  } catch {
+    return false;
+  }
 }
 
 /** Show a screen; with `until`, also poll GET /wallet every 3 s for at most 10 minutes. */
@@ -147,19 +189,35 @@ async function ensureSignedIn(ui) {
       r = await readWallet(c.key);
     } catch (e) {
       const offline = e instanceof TypeError || (e instanceof Error && /abort|timeout/i.test(e.name));
-      await ask(ui, gateScreen('unreachable', null, null, offline ? undefined : String(e.message)));
+      const a = await ask(ui, gateScreen('unreachable', null, null, offline ? undefined : String(e.message)));
+      if (a !== 'retry') throw gateExit('PUBLIK_OFFLINE', 'Continuing offline without Publik.');
       continue;
     }
     if (r.status === 401 && !process.env.PUBLIK_API_KEY) { writeCredential(null); continue; } // a revoked key: provision again
     const w = r.wallet;
-    if (!w) { await ask(ui, gateScreen('unreachable', null, null, r.message ?? undefined)); continue; }
+    if (!w) {
+      const a = await ask(ui, gateScreen('unreachable', null, null, r.message ?? undefined));
+      if (a !== 'retry') throw gateExit('PUBLIK_OFFLINE', 'Continuing offline without Publik.');
+      continue;
+    }
     if (w.claim_state !== 'claimed') {
+      // An unclaimed install must never resolve as an active Publik provider.
+      if (!process.env.PUBLIK_API_KEY && c.choice === 'publik') writeCredential({ ...c, choice: null });
       const browser = !ui.signIn, claim = w.claim_url ?? c.claim_url;
       const a = await ask(ui, gateScreen('sign_in', w, signNote, undefined, browser), c.key, browser && signPoll ? (x) => x.claim_state === 'claimed' : undefined);
+      if (a === 'done') continue;
+      if (a === 'timeout') { signNote = 'No sign-in after 10 minutes. Click Sign in with Publik to try again.'; signPoll = false; continue; }
+      if (a !== 'sign_in') throw gateExit('PUBLIK_CANCELLED', 'Publik sign-in was cancelled.');
       const embed = w.embed_url ?? c.embed_url ?? claim?.replace('/claim/', '/embed/claim/');
-      if (a === 'sign_in' && ui.signIn) { if (embed) await ui.signIn(embed); }
-      else if (a === 'sign_in') { ui.openUrl?.(claim ?? `${ORIGIN}/wallet`); signNote = 'Waiting for you to sign in in your browser.'; signPoll = true; }
-      if (a === 'timeout') { signNote = 'No sign-in after 10 minutes. Click Sign in with Publik to try again.'; signPoll = false; }
+      if (ui.signIn) {
+        if (!embed) throw gateExit('PUBLIK_CANCELLED', 'Publik sign-in is unavailable right now.');
+        const outcome = await ui.signIn(embed);
+        if (outcome !== 'done') throw gateExit('PUBLIK_CANCELLED', 'Publik sign-in was cancelled.');
+      } else {
+        ui.openUrl?.(claim ?? `${ORIGIN}/wallet`);
+        signNote = 'Waiting for you to sign in in your browser.';
+        signPoll = true;
+      }
       continue;
     }
     let choice = USES_AI ? readCredential()?.choice ?? null : null;
@@ -255,7 +313,8 @@ async function offerPlan(ui, body) {
 }
 
 module.exports = { APP_SLUG, APP_VERSION, USES_AI, DEFAULT_BASE_URL, MODELS, credentialPath, readCredential, setChoice, resolveProvider,
-  provision, readWallet, gateScreen, ensureSignedIn, selfTest, startTelemetry, insideUrlOf, topUpUrlFrom402, offerPlan, app_opened: 'app_opened' };
+  provision, readWallet, gateScreen, ensureSignedIn, selfTest, startTelemetry, insideUrlOf, topUpUrlFrom402, offerPlan, app_opened: 'app_opened',
+  parsePublikEmbedUrl, isAllowedPublikNav, isPublikDoneUrl };
 
 /** True once this build carries a publik app token (publik-app-token.txt or PUBLIK_APP_TOKEN). */
 module.exports.hasAppToken = () => appToken().startsWith('pat_');

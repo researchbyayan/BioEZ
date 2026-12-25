@@ -5,6 +5,7 @@ so the numbers a learner sees come from Biopython, ViennaRNA, primer3 or NCBI/Un
 not from the model. Heavy or optional libraries load only when a block needs them.
 """
 import io
+import math
 import re
 
 TIMEOUT = 12
@@ -164,38 +165,155 @@ def _features_from_genbank(accession):
     return record.id, record.description, len(record), features
 
 
+def _tick_step(length, target=6):
+    if length <= target:
+        return 1
+    raw = length / target
+    power = 10 ** int(math.floor(math.log10(raw)))
+    for mult in (1, 2, 5, 10):
+        if mult * power >= raw:
+            return int(mult * power)
+    return int(10 * power)
+
+
+def _gene_map_svg(length, features):
+    """Transparent, dark-theme SVG gene map in the style of _rna_svg."""
+    from xml.sax.saxutils import escape
+    width = 720
+    pad_x = 28.0
+    plot_w = width - 2 * pad_x
+    span = max(int(length), 1)
+    to_x = lambda pos: pad_x + (pos / span) * plot_w
+
+    kinds = sorted({f.get('kind') or 'feature' for f in features})
+    colour = {kind: PURPLE[i % len(PURPLE)] for i, kind in enumerate(kinds)}
+
+    items = []
+    for idx, f in enumerate(features):
+        x1 = to_x(f['start'] - 1)
+        x2 = to_x(f['end'])
+        if x2 - x1 < 4.0:
+            mid = (x1 + x2) / 2.0
+            x1 = max(pad_x, min(pad_x + plot_w - 4.0, mid - 2.0))
+            x2 = x1 + 4.0
+        cx = (x1 + x2) / 2.0
+        label = _limited(str(f['name']), 40)
+        label_w = max(24.0, len(label) * 6.8 + 12.0)
+        half_w = label_w / 2.0
+        lx = min(max(cx, 8.0 + half_w), width - 8.0 - half_w)
+        items.append({
+            'idx': idx, 'x1': x1, 'x2': x2, 'cx': cx,
+            'strand': int(f.get('strand') or 0),
+            'fill': colour[f.get('kind') or 'feature'],
+            'label': label, 'lx': lx,
+            'l_left': lx - half_w, 'l_right': lx + half_w,
+        })
+
+    # Pack overlapping feature bars onto stacked tracks so none hide each other.
+    feat_rows = []
+    for item in sorted(items, key=lambda it: (it['x1'], -(it['x2'] - it['x1']), it['idx'])):
+        placed = None
+        for r, end_x in enumerate(feat_rows):
+            if end_x + 2.0 <= item['x1']:
+                placed = r
+                feat_rows[r] = item['x2']
+                break
+        if placed is None:
+            placed = len(feat_rows)
+            feat_rows.append(item['x2'])
+        item['feat_row'] = placed
+
+    # Stack labels into non-overlapping horizontal rows above the feature tracks.
+    label_rows = []
+    for item in sorted(items, key=lambda it: (it['l_left'], it['cx'], it['idx'])):
+        placed = None
+        for r, end_x in enumerate(label_rows):
+            if end_x + 8.0 <= item['l_left']:
+                placed = r
+                label_rows[r] = item['l_right']
+                break
+        if placed is None:
+            placed = len(label_rows)
+            label_rows.append(item['l_right'])
+        item['label_row'] = placed
+
+    top_pad = 14.0
+    label_row_h = 20.0
+    leader_gap = 12.0
+    bar_h = 16.0
+    feat_row_h = 22.0
+    n_label_rows = len(label_rows)
+    n_feat_rows = max(1, len(feat_rows))
+    feat_top_area = top_pad + n_label_rows * label_row_h + (leader_gap if n_label_rows else 0.0)
+    axis_y = feat_top_area + n_feat_rows * feat_row_h + 8.0
+    height = int(round(axis_y + 28.0))
+
+    label_y = lambda r: top_pad + (n_label_rows - 1 - r) * label_row_h + 11.0
+    feat_cy = lambda r: feat_top_area + (n_feat_rows - 1 - r) * feat_row_h + bar_h / 2.0
+
+    font = 'Inter, Helvetica, Arial, sans-serif'
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}">']
+
+    # Thin leader lines connecting stacked labels to their features.
+    for item in items:
+        ly = label_y(item['label_row']) + 3.0
+        fy = feat_cy(item['feat_row']) - bar_h / 2.0
+        parts.append(f'<line x1="{item["lx"]:.1f}" y1="{ly:.1f}" x2="{item["cx"]:.1f}" y2="{fy:.1f}" stroke="{MUTED}" stroke-width="0.9" stroke-opacity="0.65"/>')
+
+    # Base line and round-tick position scale.
+    parts.append(f'<line x1="{pad_x:.1f}" y1="{axis_y:.1f}" x2="{width - pad_x:.1f}" y2="{axis_y:.1f}" stroke="{MUTED}" stroke-width="1.5"/>')
+    step = _tick_step(span)
+    tick = 0
+    while tick <= span:
+        tx = to_x(tick)
+        parts.append(f'<line x1="{tx:.1f}" y1="{axis_y:.1f}" x2="{tx:.1f}" y2="{axis_y + 5.0:.1f}" stroke="{MUTED}" stroke-width="1.2"/>')
+        parts.append(f'<text x="{tx:.1f}" y="{axis_y + 18.0:.1f}" text-anchor="middle" font-family="{font}" font-size="10" fill="{MUTED}">{tick}</text>')
+        tick += step
+
+    # Strand arrows (+1 right, -1 left) and plain boxes (strand 0).
+    for item in items:
+        x1, x2 = item['x1'], item['x2']
+        cy = feat_cy(item['feat_row'])
+        top, bot = cy - bar_h / 2.0, cy + bar_h / 2.0
+        head = min(10.0, (x2 - x1) * 0.45)
+        strand = item['strand']
+        fill = item['fill']
+        if strand > 0:
+            body_end = max(x1, x2 - head)
+            pts = f'{x1:.1f},{top:.1f} {body_end:.1f},{top:.1f} {x2:.1f},{cy:.1f} {body_end:.1f},{bot:.1f} {x1:.1f},{bot:.1f}'
+            parts.append(f'<polygon points="{pts}" fill="{fill}" fill-opacity="0.88" stroke="{INK}" stroke-opacity="0.35" stroke-width="0.8"/>')
+        elif strand < 0:
+            body_start = min(x2, x1 + head)
+            pts = f'{x2:.1f},{top:.1f} {body_start:.1f},{top:.1f} {x1:.1f},{cy:.1f} {body_start:.1f},{bot:.1f} {x2:.1f},{bot:.1f}'
+            parts.append(f'<polygon points="{pts}" fill="{fill}" fill-opacity="0.88" stroke="{INK}" stroke-opacity="0.35" stroke-width="0.8"/>')
+        else:
+            parts.append(f'<rect x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" height="{bar_h:.1f}" rx="2" fill="{fill}" fill-opacity="0.88" stroke="{INK}" stroke-opacity="0.35" stroke-width="0.8"/>')
+
+    # Stacked non-overlapping labels.
+    for item in items:
+        ly = label_y(item['label_row'])
+        parts.append(f'<text x="{item["lx"]:.1f}" y="{ly:.1f}" text-anchor="middle" font-family="{font}" font-size="11" font-weight="500" fill="{INK}" stroke="#1d1427" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{escape(item["label"])}</text>')
+
+    parts.append('</svg>')
+    return ''.join(parts)
+
+
 def gene_map_result(block):
     if block.get('accession'):
         accession, title, length, features = _features_from_genbank(block['accession'].strip())
-        source = f'Features from NCBI GenBank record {accession}; drawn locally with DNA Features Viewer.'
+        source = f'Features from NCBI GenBank record {accession}; drawn locally by BioEZ.'
     else:
         length = int(block.get('length') or 0)
-        features = [dict(f) for f in block.get('features') or []]
+        features = [dict(f) for f in (block.get('features') or [])[:40]]
         if not features:
             raise ValueError('A gene map needs either an NCBI accession or a list of features.')
         length = max(length, max(f['end'] for f in features))
         accession, title = '', block.get('title') or 'Gene map'
-        source = 'Feature positions supplied in the answer; drawn locally with DNA Features Viewer.'
+        source = 'Feature positions supplied in the answer; drawn locally by BioEZ.'
     for f in features:
         if not 1 <= f['start'] <= f['end'] <= length:
             raise ValueError(f'Feature "{f["name"]}" lies outside the 1–{length} sequence.')
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    from dna_features_viewer import GraphicFeature, GraphicRecord
-    kinds = sorted({f.get('kind') or 'feature' for f in features})
-    colour = {kind: PURPLE[i % len(PURPLE)] for i, kind in enumerate(kinds)}
-    graphics = [GraphicFeature(start=f['start'] - 1, end=f['end'], strand=f.get('strand') or 0, color=colour[f.get('kind') or 'feature'], label=_limited(f['name'], 40)) for f in features]
-    figure_record = GraphicRecord(sequence_length=length, features=graphics)
-    with matplotlib.rc_context({'text.color': INK, 'axes.edgecolor': MUTED, 'xtick.color': MUTED, 'ytick.color': MUTED, 'axes.labelcolor': INK, 'font.family': 'sans-serif'}):
-        axis, _ = figure_record.plot(figure_width=10)
-        for text in axis.texts:
-            text.set_color('#1d1427')
-        output = io.StringIO()
-        axis.figure.savefig(output, format='svg', bbox_inches='tight', transparent=True)
-    plt.close(axis.figure)
-    svg = output.getvalue()
-    svg = svg[svg.find('<svg'):].replace('stroke: #000000', f'stroke: {MUTED}')
+    svg = _gene_map_svg(length, features)
     return {'title': title, 'accession': accession, 'length': length, 'features': features, 'svg': svg, 'source': source}
 
 

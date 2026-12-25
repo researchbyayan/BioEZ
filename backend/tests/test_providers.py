@@ -42,12 +42,12 @@ async def test_stream_error_event_is_not_silently_ignored():
 def test_gemini_biology_request_enforces_json_schema():
     from bioez.providers import SYSTEM
     adapter=Provider({'provider':'gemini','model':'gemini-3.1-flash-lite'},'SECRET')
-    _,_,body=adapter.request([{'role':'user','content':'Benzene, and resonating structures.'}])
+    _,_,body=adapter.request([{'role':'user','content':'Draw benzene.'}])
     config=body['generationConfig']
     assert config['responseFormat']['text']['mimeType']=='APPLICATION_JSON'
     assert config['responseFormat']['text']['schema']['required']==['blocks']
     variants=config['responseFormat']['text']['schema']['properties']['blocks']['items']['anyOf']
-    assert {v['properties']['type']['enum'][0] for v in variants}=={'markdown','molecule','reaction','mechanism','resonance','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'}
+    assert {v['properties']['type']['enum'][0] for v in variants}=={'markdown','molecule','reaction','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'}
     assert '$ref' not in json.dumps(config['responseFormat']['text']['schema'])
     assert 'discriminator' not in json.dumps(config['responseFormat']['text']['schema'])
     provider=Provider({'provider':'gemini','model':'gemini-3.5-flash-lite'},'test')

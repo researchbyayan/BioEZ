@@ -424,7 +424,7 @@ async def test_learner_level_shapes_the_instructions(client):
 def test_followups_prefer_model_suggestions_then_fill_from_drawings():
     from bioez.followups import suggest_followups
     blocks=[{'type':'reaction','caption':'Kolbe–Schmitt','products':[{'iupac_name':'salicylic acid'}]}]
-    assert suggest_followups(blocks,['Why is high pressure needed','<script>bad</script>'])==['Why is high pressure needed?','What is the mechanism of Kolbe–Schmitt?','Why are these reagents and conditions needed?']
+    assert suggest_followups(blocks,['Why is high pressure needed','<script>bad</script>'])==['Why is high pressure needed?','Why are these reagents and conditions needed?','What side products could form besides salicylic acid?']
     assert suggest_followups([{'type':'markdown','text':'Hi'}],None)==[]
 
 async def test_chat_returns_and_stores_followups(client):
@@ -484,120 +484,39 @@ async def test_free_question_gets_verified_structures_in_prompt(client):
     await chat_blocks(client,'Why does phosgene react with water?')
     assert 'phosgene = ClC(Cl)=O' in FakeProvider.last_system
 
-def test_one_panel_mechanism_is_incomplete():
-    from bioez.styles import diagram_issue
-    single=[{'type':'mechanism','steps':[{'smiles':'ClCl.[C-]#[O+]','arrows':[{'tail':[0],'head':[0,1]}]}]}]
-    assert 'complete' in diagram_issue(single,'What is the mechanism of phosgene synthesis?')
-    full=[{'type':'mechanism','steps':[{'smiles':'X','arrows':[{'tail':[0],'head':[1]}]},{'smiles':'Y','arrows':[]}]}]
-    assert diagram_issue(full,'What is the mechanism of phosgene synthesis?') is None
-
-
-def test_mechanism_mode_accepts_resonance_answer():
-    from bioez.styles import style_issue
-    blocks=[{'type':'markdown','text':'Benzene is delocalized.'},{'type':'resonance','contributors':[]}]
-    assert style_issue(blocks,'mechanism','Show me mechanism in detail of resonating structures of benzene step by step') is None
-
-
-def test_resonance_series_keeps_atom_order():
-    from bioez.biology import resonance_series
-    assert resonance_series('Cc1ccccc1') == ['CC1=CC=CC=C1', 'CC1C=CC=CC=1']
-    assert resonance_series('CC(=O)[O-]') == ['CC([O-])=O', 'CC(=O)[O-]']
-    assert len(resonance_series('[O-]c1ccccc1')) == 4
-
-
-def test_benzene_vs_toluene_resonance_splits_into_two_drawn_blocks():
-    from bioez.app import prepare_answer
-    import json
-    arrows=[{'tail':[i,(i+1)%6],'head':[(i+1)%6]} for i in range(6)]
-    answer={'blocks':[{'type':'resonance','caption':'Benzene vs toluene','contributors':[{'smiles':'c1ccccc1','label':'Benzene','arrows':arrows},{'smiles':'Cc1ccccc1','label':'Toluene','arrows':arrows}]}]}
-    blocks,failed=prepare_answer(json.dumps(answer))
-    assert not failed
-    assert [b['type'] for b in blocks]==['resonance','resonance']
-    assert [b['caption'] for b in blocks]==['Benzene resonance contributors','Resonance in Toluene']
-    assert all(not c.get('limitation') for b in blocks for c in b['contributors'])
-    assert blocks[1]['contributors'][0]['arrows']
-
-
-def test_bad_resonance_arrows_and_order_are_regenerated():
-    from bioez.app import prepare_answer
-    import json
-    answer={'blocks':[{'type':'resonance','contributors':[{'smiles':'CC(=O)[O-]','label':'A','arrows':[{'tail':[0],'head':[1]}]},{'smiles':'[O-]C(C)=O','label':'B'}]}]}
-    blocks,failed=prepare_answer(json.dumps(answer))
-    assert not failed and blocks[0]['type']=='resonance'
-
-
-def test_named_mechanism_shortcut_draws_verified_panels():
-    from bioez.app import prepare_answer
-    import json
-    for name,reactants in [('SN2',['CC(Br)CC','[OH-]']),('SN1',['CC(C)(C)Br','O']),('E2',['CC(Br)CC','[O-]CC']),('Fischer esterification',['CC(=O)O','CCO'])]:
-        blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'mechanism','name':name,'reactants':reactants}]}))
-        assert not failed, (name,blocks)
-        steps=blocks[0]['steps']
-        assert len(steps)>=2 and all(s['svg'] for s in steps) and not steps[-1]['arrows']
-
-
-def test_unreadable_esterification_panels_are_rebuilt():
-    from bioez.app import prepare_answer
-    import json
-    answer={'blocks':[{'type':'reaction','reactants':[{'smiles':'CC(=O)O','label':'Acetic acid'},{'smiles':'CCO','label':'Ethanol'}],'products':[{'smiles':'CC(=O)OCC','label':'Ethyl acetate'}],'reagents':'H2SO4','caption':'Acid-catalysed esterification'},
-        {'type':'mechanism','steps':[{'smiles':'CC(=O)O.CCO.H+','label':'Protonation','arrows':[{'tail':[0,1],'head':[1]}]},{'smiles':'CC(=O+H)O.CCO','label':'Attack','arrows':[]}]}]}
-    blocks,failed=prepare_answer(json.dumps(answer))
-    assert not failed and blocks[1]['type']=='mechanism' and len(blocks[1]['steps'])==7
-
-
 def test_mode_drawing_rules():
-    from bioez.styles import diagram_issue, style_issue
-    long_q='Explain in detail the resonance of phenoxide and how it compares with acetate and with nitrobenzene, and what that means for acidity across these compounds overall please'
+    from bioez.styles import diagram_issue
+    long_q='Explain in detail the acidity of phenol and how it compares with ethanol and acetic acid across biological buffers in full detail please'
     assert diagram_issue([{'type':'markdown','text':'x'}],long_q,'concise') is None
-    # Resonance drawings are now chosen after the answer, so the question alone no longer demands one.
-    assert diagram_issue([{'type':'markdown','text':'x'}],long_q,'balanced') is None
-    assert 'brief' in style_issue([{'type':'markdown','text':'word '*320},{'type':'mechanism','steps':[]}],'mechanism','SN2 mechanism')
-
-
-def test_named_species_replaces_wrong_resonance_structure():
-    from bioez.app import prepare_answer
-    import json
-    answer={'blocks':[{'type':'resonance','caption':'Resonance in the phenoxide ion','contributors':[{'smiles':'Oc1ccccc1','label':'Phenoxide 1','arrows':[{'tail':[1],'head':[2]}]},{'smiles':'O=c1ccccc1','label':'Phenoxide 2'}]}]}
-    blocks,failed=prepare_answer(json.dumps(answer))
-    assert not failed and blocks[0]['contributors'][1]['smiles']=='O=C1[CH-]C=CC=C1'
-
-
-def test_mechanism_rebuilt_from_structures_and_named_reagent():
-    from bioez.app import prepare_answer
-    import json
-    answer={'blocks':[{'type':'mechanism','steps':[{'smiles':'CC(C)(C)Br','label':'tert-butyl bromide','arrows':[]},{'smiles':'CC(C)(C)+ O','label':'carbocation and water','arrows':[{'tail':[0],'head':[1]}]},{'smiles':'CC(C)(C)O','label':'alcohol','arrows':[]}]}]}
-    blocks,failed=prepare_answer(json.dumps(answer))
-    assert not failed and blocks[0]['steps'][1]['smiles']=='C[C+](C)C.[Br-].O'
+    assert diagram_issue([{'type':'markdown','text':'x'}],'Explain the SN2 mechanism briefly in words.','balanced') is None
 
 
 def test_versus_command_is_split_from_question():
     from bioez.styles import split_command
     assert split_command('/versus phenol vs ethanol acidity')==('versus','phenol vs ethanol acidity')
     assert split_command('/other thing')==(None,'/other thing')
+    assert split_command('/spectra ethanol')==(None,'/spectra ethanol')
 
 
 def test_all_slash_commands_are_known():
     from bioez.styles import split_command, COMMANDS
-    assert set(COMMANDS)=={'versus','stepbystep','synthesis','practice','nomenclature','lab','calc','spectra'}
+    assert set(COMMANDS)=={'versus','stepbystep','practice','calc'}
     assert split_command('/calc 2 g NaOH in 250 mL, molarity?')==('calc','2 g NaOH in 250 mL, molarity?')
 
 
 async def test_each_slash_command_reaches_the_model_and_passes_checks(tmp_path):
     answers={
+        'versus':{'blocks':[{'type':'markdown','text':'| Property | DNA | RNA |\n|---|---|---|\n| Sugar | Deoxyribose | Ribose |\n\nDNA is more stable because it lacks the 2\'-OH group.'}]},
         'stepbystep':{'blocks':[{'type':'markdown','text':'1. Molar mass of NaOH is 40.00 g/mol.\n2. $n = 10 / 40.00 = 0.25$ mol.\n\n**Answer:** 0.25 mol'}]},
-        'synthesis':{'blocks':[{'type':'reaction','reactants':[{'smiles':'c1ccccc1','label':'Benzene'}],'products':[{'smiles':'Cc1ccccc1','label':'Toluene'}],'reagents':'CH3Cl, AlCl3','caption':'Friedel–Crafts methylation'},{'type':'reaction','reactants':[{'smiles':'Cc1ccccc1','label':'Toluene'}],'products':[{'smiles':'OC(=O)c1ccccc1','label':'Benzoic acid'}],'reagents':'KMnO4','conditions':'heat, then H3O+','caption':'Side-chain oxidation'}]},
-        'practice':{'blocks':[{'type':'clarification','question':'Which substrate reacts fastest by SN2?','options':['CH3Br','(CH3)3CBr','(CH3)2CHBr','CH3CH2Br']}]},
-        'nomenclature':{'blocks':[{'type':'molecule','smiles':'CC(C)CC(=O)O','label':'3-Methylbutanoic acid','formula':'C5H10O2','iupac_name':'3-methylbutanoic acid'},{'type':'markdown','text':'1. Parent: butanoic acid. 2. Methyl at C3.'}]},
-        'lab':{'blocks':[{'type':'markdown','text':'**Reagents** salicylic acid, acetic anhydride, H3PO4. **Hazards** acetic anhydride is corrosive.'}]},
+        'practice':{'blocks':[{'type':'clarification','question':'Which organelle synthesises most cellular ATP?','options':['Mitochondrion','Ribosome','Golgi apparatus','Lysosome']}]},
         'calc':{'blocks':[{'type':'markdown','text':'1. $[H^+] = 0.01$ M\n2. pH $= -\\log 0.01 = 2.00$'}]},
-        'spectra':{'blocks':[{'type':'molecule','smiles':'CCOC(C)=O','label':'Ethyl acetate','formula':'C4H8O2'},{'type':'markdown','text':'**IR**\n\n| cm⁻¹ | Bond |\n|---|---|\n| 1740 | C=O |\n\n**¹H NMR**\n\n| δ | H | m |\n|---|---|---|\n| 4.1 | 2H | q |\n| 2.0 | 3H | s |\n| 1.2 | 3H | t |\n\n**¹³C NMR**\n\n| δ | C |\n|---|---|\n| 171 | C=O |\n| 60 | OCH2 |\n| 21 | CH3 |\n| 14 | CH3 |\n\n**MS**\n\n| m/z | Ion | Relative intensity (%) |\n|---|---|---|\n| 88 | M⁺ | 100 |'}]},
     }
     class CommandProvider(FakeProvider):
         async def stream(self,messages,system=None):
             type(self).last_system=system
             command=next(name for name in answers if f'/{name}' in system)
             yield json.dumps(answers[command])
-    questions={'stepbystep':'how many moles are in 10 g of NaOH','synthesis':'benzene to benzoic acid','practice':'SN2 reactions','nomenclature':'CC(C)CC(=O)O','lab':'aspirin from salicylic acid','calc':'pH of 0.01 M HCl','spectra':'ethyl acetate'}
+    questions={'versus':'DNA vs RNA','stepbystep':'how many moles are in 10 g of NaOH','practice':'ATP synthesis','calc':'pH of 0.01 M HCl'}
     app=create_app(tmp_path,'test-token',MemoryVault(),CommandProvider)
     async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer test-token'}) as client:
         await configure(client)
@@ -614,38 +533,8 @@ def test_split_table_rows_are_joined_and_commands_checked():
     import json
     blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'markdown','text':'| A | B |'},{'type':'markdown','text':'|---|---|'},{'type':'markdown','text':'| 1 | 2 |'}]}))
     assert not failed and len(blocks)==1 and blocks[0]['text'].count('\n')==2
-    assert 'reaction block' in command_issue('synthesis',[{'type':'markdown','text':'Use KMnO4.'}])
-    assert command_issue('spectra',[{'type':'molecule'},{'type':'markdown','text':'| IR | 1740 |'}]) is None
-
-
-def test_textbook_routes_are_found_and_drawable():
-    from bioez import routes
-    from bioez.app import prepare_answer
-    from bioez.styles import command_issue
-    import json
-    for question in ['benzene to benzoic acid','ethanol to ethyl acetate','aniline from benzene','toluene into benzoic acid']:
-        route=routes.find(question)
-        assert route, question
-        blocks,failed=prepare_answer(json.dumps({'blocks':routes.blocks(route)}))
-        assert not failed and all(b['type']=='reaction' for b in blocks), (question,blocks)
-    assert routes.find('benzene to cholesterol') is None
     assert command_issue('stepbystep',[{'type':'markdown','text':'1. M = 40\n5. Calculate the resulting number of moles.'}])
     assert command_issue('stepbystep',[{'type':'markdown','text':'1. M = 40\n\n**Answer:** 0.25 mol'}]) is None
-
-
-def test_spectra_checked_against_structure_counts():
-    from bioez.nmr import facts, issue
-    from bioez.styles import command_issue
-    f=facts('CCOC(C)=O')
-    assert (f['carbons'],f['hydrogens'],f['mass'])==(4,8,88) and 'distinct carbon' in f['text']
-    good='**IR**\n\n| cm⁻¹ | Bond |\n|---|---|\n| 1740 | C=O |\n\n**¹H NMR**\n\n| δ | H | m |\n|---|---|---|\n| 4.1 | 2H | q |\n| 2.0 | 3H | s |\n| 1.2 | 3H | t |\n\n**¹³C NMR**\n\n| δ | C |\n|---|---|\n| 171 | C=O |\n| 60 | OCH2 |\n| 21 | CH3 |\n| 14 | CH3 |\n\n**MS**\n\n| m/z | Ion | Relative intensity (%) |\n|---|---|---|\n| 88 | M⁺ | 100 |'
-    assert issue('CCOC(C)=O',good) is None
-    bad=good.replace('| 14 | CH3 |\n','').replace('| 1.2 | 3H | t |','| 1.2 | 2H | t |').replace('| 88 | M⁺','| 102 | M⁺')
-    message=issue('CCOC(C)=O',bad)
-    assert '3 signals' in message and '7 H' in message and 'must be 88' in message
-    assert command_issue('spectra',[{'type':'molecule','smiles':'CCOC(C)=O'},{'type':'markdown','text':bad}])
-    assert '294 is impossible' in issue('CC(C)=O','**IR**\n| 1715 | C=O |\n\n**¹H NMR**\n\n| 2.1 | 6H | s |\n\n**¹³C NMR**\n\n| 209 | C=O |\n| 294 | CH3 |\n\n**MS**\n| 58 | M⁺ |')
-    assert '¹³C NMR table is missing' in issue('CC(=O)O','**IR** x **¹H NMR** x **MS** x')
 
 
 def test_rank_prefers_strong_chat_models():
@@ -684,12 +573,11 @@ async def test_drawing_follows_the_answer(tmp_path,monkeypatch):
             if text.startswith('A biology tutor answered'):
                 yield json.dumps({'draw':'molecules','molecules':[{'name':'phenoxide','smiles':'[O-]c1ccccc1'}]})
             else:
-                yield json.dumps({'blocks':[{'type':'markdown','text':'The major contributor has the charge on oxygen.'},
-                                            {'type':'resonance','caption':'Phenoxide','contributors':[{'smiles':'[O-]c1ccccc1','label':'Phenoxide'}],'hybrid':True}]})
+                yield json.dumps({'visual':True,'blocks':[{'type':'markdown','text':'The phenoxide ion carries a negative charge on oxygen.'}]})
     app=create_app(tmp_path,'t',MemoryVault(),DecidingProvider)
     async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer t'}) as client:
         await configure(client)
-        lines=[json.loads(l) for l in (await client.post('/chat',json={'text':'Which phenoxide resonance contributor matters most?'})).text.splitlines()]
+        lines=[json.loads(l) for l in (await client.post('/chat',json={'text':'Why is phenol more acidic than ethanol?'})).text.splitlines()]
     blocks=[l['block'] for l in lines if l['type']=='block']
     assert [b['type'] for b in blocks]==['markdown','molecule']
 
@@ -808,9 +696,9 @@ async def test_command_contract_requires_explicit_selection(tmp_path,monkeypatch
         assert response.status_code==200
     assert bool(any('/practice. Do not answer' in system for system in seen))==bool(selected)
 
-async def test_condensed_nomenclature_is_single_molecule(client):
+async def test_condensed_formula_is_single_molecule(client):
     await configure(client)
-    response=await client.post('/chat',json={'text':'/nomenclature ch2=chch2cooh or something close','command':'nomenclature'})
+    response=await client.post('/chat',json={'text':'ch2=chch2cooh or something close'})
     events=[json.loads(line) for line in response.text.splitlines()]
     blocks=[e['block'] for e in events if e['type']=='block']
     assert len(blocks)==1 and blocks[0]['type']=='molecule'
@@ -854,7 +742,208 @@ async def test_retry_keeps_latest_question_after_topic_change(tmp_path):
     assert 'Do not switch back to an earlier topic' in Capture.calls[1][-1]['content']
 
 
-def test_reduced_doctor_visits_does_not_require_mechanism():
-    from bioez.styles import style_issue
-    assert style_issue([{'type':'markdown','text':'Evidence is limited.'}],'mechanism','Does fruit juice show the same association with reduced doctor visits?') is None
-    assert style_issue([{'type':'markdown','text':'Hydride attacks.'}],'mechanism','Show reduction of acetone with sodium borohydride')
+async def test_legacy_mechanism_style_and_saved_blocks_keep_working(tmp_path):
+    class TextProvider(FakeProvider):
+        calls=0
+        async def stream(self,messages,system=None):
+            type(self).last_system=system
+            type(self).calls+=1
+            if 'suggest' in messages[-1]['content']['text'].lower() or 'next message' in messages[-1]['content']['text'].lower():
+                yield 'How does pH affect this reaction?'
+            else:
+                yield json.dumps({'blocks':[{'type':'mechanism','caption':'Brief steps','steps':[{'smiles':'[OH-].CBr','label':'Hydroxide attacks carbon'},{'smiles':'CO.[Br-]','label':'Bromide leaves'}]}]})
+    app=create_app(tmp_path,'test-token',MemoryVault(),TextProvider)
+    store=app.state.store
+    cid=store.create('Old chat')
+    store.add(cid,'user',{'command':'spectra','text':'/spectra ethanol','images':[]})
+    saved_mech={'id':'m1','type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Attack','svg':'<svg id="old"/>'}]}
+    saved_res={'id':'r1','type':'resonance','caption':'Acetate','contributors':[{'smiles':'CC(=O)[O-]','label':'Form 1','svg':'<svg id="old-r"/>'}],'hybrid':None}
+    store.add(cid,'assistant',[saved_mech,saved_res],response_style='mechanism')
+    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer test-token'}) as client:
+        await configure(client)
+        restored=(await client.get('/conversations/'+cid)).json()
+        assert restored['messages'][0]['content']['command'] is None
+        assert restored['messages'][0]['content']['text']=='/spectra ethanol'
+        assert restored['messages'][1]['response_style']=='balanced'
+        assert restored['messages'][1]['content']==[saved_mech,saved_res]
+        suggest=await client.post(f'/conversations/{cid}/suggest',json={'mode':'mechanism'})
+        assert suggest.status_code==200
+        TextProvider.calls=0
+        legacy_cmd=await client.post('/chat',json={'text':'/spectra ethanol','command':'spectra'})
+        assert legacy_cmd.status_code==200
+        assert TextProvider.calls==1
+        TextProvider.calls=0
+        chat=await client.post('/chat',json={'text':'Explain the SN2 mechanism briefly','response_style':'mechanism'})
+        assert chat.status_code==200
+        events=[json.loads(line) for line in chat.text.splitlines()]
+        blocks=[e['block'] for e in events if e['type']=='block']
+        done=next(e for e in events if e['type']=='done')
+        assert TextProvider.calls==1
+        assert done['response_style']=='balanced'
+        assert [b['type'] for b in blocks]==['markdown']
+        assert 'Brief steps' in blocks[0]['text'] and 'Hydroxide attacks carbon' in blocks[0]['text']
+
+
+def test_store_multi_statement_writes_roll_back_on_error(tmp_path):
+    import sqlite3
+    store=Store(tmp_path)
+    assert store.db.execute('PRAGMA secure_delete').fetchone()[0]==1
+    cid=store.create('Chat')
+    store.db.execute("CREATE TRIGGER fail_search BEFORE INSERT ON message_search BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    with pytest.raises(sqlite3.Error):
+        store.add(cid,'user','hello')
+    assert not store.db.in_transaction
+    assert store.messages(cid)==[]
+    store.db.execute('DROP TRIGGER fail_search')
+    store.db.execute("CREATE TRIGGER fail_archive BEFORE UPDATE OF archived ON conversations BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+    with pytest.raises(sqlite3.Error):
+        store.update_conversation(cid,'Renamed',True,True)
+    assert not store.db.in_transaction
+    assert store.conversations()[0]['title']=='Chat'
+    assert not store.renamed(cid)
+
+
+def test_store_delete_succeeds_and_wipes_text_when_vacuum_fails(tmp_path):
+    import sqlite3
+    store=Store(tmp_path)
+    cid=store.create('Private chat')
+    marker='unique-deleted-secret-marker-98765'
+    store.add(cid,'user',{'text':marker,'images':[]})
+    real_db=store.db
+    vacuum_attempts=[]
+    class FailingVacuumDB:
+        def __enter__(self):return real_db.__enter__()
+        def __exit__(self,*args):return real_db.__exit__(*args)
+        def execute(self,sql,*args):
+            if sql.strip().upper()=='VACUUM':
+                vacuum_attempts.append(sql)
+                raise sqlite3.OperationalError('database or disk is full')
+            return real_db.execute(sql,*args)
+        def __getattr__(self,name):return getattr(real_db,name)
+    store.db=FailingVacuumDB()
+    store.delete(cid)
+    assert vacuum_attempts==['VACUUM']
+    assert not store.exists(cid)
+    assert store.messages(cid)==[]
+    assert marker.encode() not in (tmp_path/'bioez.sqlite3').read_bytes()
+
+
+async def test_chat_busy_flag_never_sticks_when_response_never_starts(tmp_path):
+    app=create_app(tmp_path,'token',MemoryVault(),FakeProvider)
+    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer token'}) as client:
+        await configure(client)
+        endpoint=next(route.endpoint for route in app.routes if route.path=='/chat')
+        class Disconnected:
+            async def is_disconnected(self):return True
+        from bioez.models import ChatRequest
+        response=await endpoint(ChatRequest(text='Explain ethanol'),Disconnected())
+        assert response is not None
+        assert not app.state.busy
+        assert app.state.store.conversations()==[]
+        # Chat remains usable and is not stuck with 409.
+        follow=await client.post('/chat',json={'text':'Explain ethanol'})
+        assert follow.status_code==200
+        assert not app.state.busy
+
+
+async def test_chat_events_reject_concurrent_start_without_clearing_owner(tmp_path):
+    app=create_app(tmp_path,'token',MemoryVault(),FakeProvider)
+    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer token'}) as client:
+        await configure(client)
+        endpoint=next(route.endpoint for route in app.routes if route.path=='/chat')
+        class Connected:
+            async def is_disconnected(self):return False
+        from bioez.models import ChatRequest
+        response=await endpoint(ChatRequest(text='Explain ethanol'),Connected())
+        app.state.busy=True
+        try:
+            events=[json.loads(line) async for line in response.body_iterator]
+            assert events==[{'type':'error','message':'An answer is already being generated.'}]
+            assert app.state.busy is True
+        finally:
+            app.state.busy=False
+
+
+def test_warm_workers_retires_dead_and_locks_concurrent_prewarm():
+    import threading
+    from bioez.processing import _WarmWorkers
+    class FakeProc:
+        def __init__(self,alive=True):
+            self.alive=alive;self.killed=False;self.joined=False
+        def is_alive(self):return self.alive
+        def kill(self):self.killed=True;self.alive=False
+        def join(self,timeout=None):self.joined=True
+    class FakeConn:
+        def __init__(self):self.closed=False
+        def close(self):self.closed=True
+    pool=_WarmWorkers()
+    dead=(FakeProc(False),FakeConn())
+    alive=(FakeProc(True),FakeConn())
+    pool.idle=[alive,dead]
+    got=pool.take()
+    assert got is alive
+    assert dead[0].joined and dead[1].closed
+
+    spawned=[]
+    barrier=threading.Barrier(4)
+    def fake_spawn():
+        w=(FakeProc(True),FakeConn())
+        spawned.append(w)
+        return w
+    pool= _WarmWorkers()
+    pool._spawn=fake_spawn
+    def run():
+        barrier.wait()
+        pool.prewarm(1)
+    threads=[threading.Thread(target=run) for _ in range(4)]
+    for t in threads:t.start()
+    for t in threads:t.join()
+    assert len(spawned)==1
+    assert len(pool.idle)==1
+
+
+async def test_process_biology_send_errors_retry_once_then_raise_processing_error(monkeypatch):
+    import bioez.processing as processing
+    class BrokenConn:
+        def __init__(self):self.closed=False
+        def send(self,item):raise BrokenPipeError('pipe closed')
+        def close(self):self.closed=True
+    class GoodConn:
+        def __init__(self):self.closed=False;self.sent=[]
+        def send(self,item):self.sent.append(item)
+        def poll(self):return True
+        def recv(self):return ('ok',{'groups':[]})
+        def close(self):self.closed=True
+    class AliveProc:
+        def __init__(self):self.joined=False
+        def is_alive(self):return True
+        def kill(self):pass
+        def join(self,timeout=None):self.joined=True
+
+    retired=[]
+    given=[]
+    broken=(AliveProc(),BrokenConn())
+    good=(AliveProc(),GoodConn())
+    monkeypatch.setattr(processing.WORKERS,'take',lambda:broken)
+    monkeypatch.setattr(processing.WORKERS,'_spawn',lambda:good)
+    monkeypatch.setattr(processing.WORKERS,'retire',lambda w:retired.append(w))
+    monkeypatch.setattr(processing.WORKERS,'give',lambda w:given.append(w))
+    monkeypatch.setattr(processing.WORKERS,'prewarm',lambda count=1:None)
+
+    result=await processing.process_biology('analysis','CCO')
+    assert result=={'groups':[]}
+    assert retired==[broken]
+    assert given==[good]
+
+    retired.clear()
+    spawns=[]
+    def broken_spawn():
+        w=(AliveProc(),BrokenConn())
+        spawns.append(w)
+        return w
+    monkeypatch.setattr(processing.WORKERS,'take',lambda:(AliveProc(),BrokenConn()))
+    monkeypatch.setattr(processing.WORKERS,'_spawn',broken_spawn)
+    with pytest.raises(processing.ProcessingError):
+        await processing.process_biology('analysis','CCO')
+    assert len(spawns)==1
+    assert len(retired)==2

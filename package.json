@@ -13,7 +13,7 @@
     "build": "node scripts/build.mjs",
     "build:extension": "vite build -c vite.extension.config.ts",
     "smoke:extension": "npm run build:extension && node scripts/smoke-extension.mjs",
-    "test": "node --test electron/*.test.cjs && vitest run",
+    "test": "node --test electron/*.test.cjs scripts/*.test.mjs && vitest run",
     "test:backend": "node scripts/python.mjs -m pytest backend/tests -q",
     "test:images": "node --test shared/image-input.test.mjs",
     "check": "node scripts/check-all.mjs",
@@ -37,7 +37,6 @@
     "electron-updater": "6.8.11",
     "highlight.js": "^11.11.1",
     "katex": "^0.19.1",
-    "molstar": "^5.13.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
@@ -56,11 +55,11 @@
     "@types/react-dom": "^19.0.4",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "electron": "^45.0.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.0.12",
     "electron39": "npm:electron@39.8.10",
     "typescript": "^5.8.2",
-    "vite": "^8.3.5",
+    "vite": "^8.4.6",
     "vitest": "^5.0.5"
   },
   "build": {
@@ -71,6 +70,7 @@
       "app": "build/desktop-app"
     },
     "files": [
+      "assets/icon.png",
       "dist/**/*",
       "electron/*.cjs",
       "publik-app-token.txt",
@@ -85,10 +85,6 @@
       {
         "from": "dist/THIRD_PARTY_NOTICES.md",
         "to": "THIRD_PARTY_NOTICES.md"
-      },
-      {
-        "from": "backend/vendor/seq_encode/LICENSE",
-        "to": "seq_encode-LICENSE"
       },
       {
         "from": "frontend/src/vendor/vitrio/LICENSE",
@@ -142,7 +138,11 @@
     "compression": "maximum"
   },
   "overrides": {
-    "katex": "^0.19.1"
+    "katex": "^0.19.1",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "tar": "^8.0.2"
   },
   "type": "module"
 }

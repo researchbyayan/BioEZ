@@ -25,3 +25,16 @@ test('development About uses the project version instead of the Electron runtime
  const root=await mkdtemp(path.join(os.tmpdir(),'BioEZ version '));
  try{await writeFile(path.join(root,'package.json'),JSON.stringify({version:'1.2.3'}));const api=createReleaseInfo({root,app:{getVersion:()=> '45.0.0',isPackaged:false}});assert.equal((await api.appInfo()).version,'1.2.3');}finally{await rm(root,{recursive:true,force:true});}
 });
+test('manual update checks support Linux AppImage assets',()=>{
+ const x64=selectUpdate(release('BioEZ-1.2.0-linux-x64.AppImage'),'1.0.0','linux','x64');
+ assert.equal(x64.status,'available');
+ assert.equal(x64.version,'1.2.0');
+ assert.equal(x64.url,'https://github.com/researchbyayan/BioEZ/releases/download/v1.2.0/BioEZ-1.2.0-linux-x64.AppImage');
+ const x86_64=selectUpdate(release('BioEZ-1.2.0-linux-x86_64.AppImage'),'1.0.0','linux','x64');
+ assert.equal(x86_64.status,'available');
+ assert.equal(x86_64.url,'https://github.com/researchbyayan/BioEZ/releases/download/v1.2.0/BioEZ-1.2.0-linux-x86_64.AppImage');
+ const arm64=selectUpdate(release('BioEZ-1.2.0-linux-arm64.AppImage'),'1.0.0','linux','arm64');
+ assert.equal(arm64.status,'available');
+ assert.throws(()=>selectUpdate(release('BioEZ-1.2.0-linux-x64.AppImage'),'1.0.0','linux','arm64'));
+ assert.throws(()=>selectUpdate(release('BioEZ-1.2.0-linux-x64.deb'),'1.0.0','linux','x64'));
+});

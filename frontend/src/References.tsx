@@ -33,7 +33,7 @@ export function collectReferences(value:unknown):Source[]{
     if(typeof item.url==='string'&&typeof (item.title||item.label)==='string'){
       try{const u=new URL(item.url);if(u.protocol==='https:'&&!u.username&&!u.password)found.set(u.href,{title:String(item.title||item.label),url:u.href,provenance:item.provenance==='model'?'Suggested by model, not retrieved by BioEZ':'Compound lookup source'});}catch{/* Ignore malformed saved sources. */}
     }
-    Object.entries(item).filter(([k])=>!['svg','svg_changes','encoding'].includes(k)).forEach(([,v])=>visit(v));
+    Object.entries(item).filter(([k])=>!['svg','svg_changes'].includes(k)).forEach(([,v])=>visit(v));
   }
   visit(value);return [...found.values()];
 }

@@ -1,0 +1,130 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const publik = require('./publik.cjs');
+
+async function withTempPublikEnv(t, fn) {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'bioez-publik-'));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const keys = ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_CONFIG_HOME', 'PUBLIK_APP_TOKEN', 'PUBLIK_API_KEY', 'PUBLIK_ORIGIN'];
+  const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  process.env.HOME = dir;
+  process.env.USERPROFILE = dir;
+  process.env.LOCALAPPDATA = dir;
+  process.env.XDG_CONFIG_HOME = dir;
+  process.env.PUBLIK_APP_TOKEN = 'pat_test_bioez_token_001';
+  delete process.env.PUBLIK_API_KEY;
+  delete process.env.PUBLIK_ORIGIN;
+  try {
+    return await fn(dir);
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+}
+
+test('gateScreen offers exit buttons and cancel actions for unreachable and sign_in', () => {
+  const unreachable = publik.gateScreen('unreachable', null);
+  assert.deepEqual(unreachable.buttons, [
+    { action: 'retry', label: 'Retry' },
+    { action: 'offline', label: 'Continue Offline' },
+  ]);
+  assert.equal(unreachable.cancelAction, 'offline');
+
+  const signIn = publik.gateScreen('sign_in', null);
+  assert.deepEqual(signIn.buttons, [
+    { action: 'sign_in', label: 'Sign in with Publik' },
+    { action: 'cancel', label: 'Cancel' },
+  ]);
+  assert.equal(signIn.cancelAction, 'cancel');
+});
+
+test('ensureSignedIn leaves loop on Continue Offline when Publik is unreachable', async t => {
+  await withTempPublikEnv(t, async () => {
+    t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('offline'); });
+    const screens = [];
+    await assert.rejects(
+      () => publik.ensureSignedIn({
+        show: async screen => { screens.push(screen.id); return 'offline'; },
+        signIn: async () => 'closed',
+      }),
+      err => err.code === 'PUBLIK_OFFLINE'
+    );
+    assert.deepEqual(screens, ['unreachable']);
+    assert.deepEqual(publik.resolveProvider(null), { kind: 'needs_own_key' });
+  });
+});
+
+test('ensureSignedIn leaves loop on Cancel or closed sign-in window and keeps Publik locked', async t => {
+  await withTempPublikEnv(t, async () => {
+    // Seed a prior credential whose claim has lapsed.
+    const credFile = publik.credentialPath();
+    fs.mkdirSync(path.dirname(credFile), { recursive: true });
+    fs.writeFileSync(credFile, JSON.stringify({
+      key: 'pk_test_bioez_key_001',
+      base_url: 'https://publikhq.com/api/v1',
+      install_id: 'install-1',
+      claim_url: 'https://publikhq.com/claim/abc',
+      embed_url: 'https://publikhq.com/embed/claim/abc',
+      choice: 'publik',
+    }), { mode: 0o600 });
+
+    t.mock.method(globalThis, 'fetch', async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ claim_state: 'unclaimed', embed_url: 'https://publikhq.com/embed/claim/abc' }),
+    }));
+
+    // Clicking Cancel leaves the loop and clears active publik choice.
+    await assert.rejects(
+      () => publik.ensureSignedIn({
+        show: async () => 'cancel',
+        signIn: async () => 'done',
+      }),
+      err => err.code === 'PUBLIK_CANCELLED'
+    );
+    assert.deepEqual(publik.resolveProvider(null), { kind: 'needs_own_key' });
+
+    // Closing the sign-in window leaves the loop and keeps Publik locked.
+    let signInCalls = 0;
+    await assert.rejects(
+      () => publik.ensureSignedIn({
+        show: async () => 'sign_in',
+        signIn: async () => { signInCalls += 1; return 'closed'; },
+      }),
+      err => err.code === 'PUBLIK_CANCELLED'
+    );
+    assert.equal(signInCalls, 1);
+    assert.deepEqual(publik.resolveProvider(null), { kind: 'needs_own_key' });
+  });
+});
+
+test('Publik embed URL, navigation, and /embed/done origin guards reject unsafe URLs', () => {
+  const embed = publik.parsePublikEmbedUrl('https://publikhq.com/embed/claim/token123');
+  assert.ok(embed);
+  assert.equal(embed.origin, 'https://publikhq.com');
+
+  assert.equal(publik.parsePublikEmbedUrl('http://publikhq.com/embed/claim/token123'), null);
+  assert.equal(publik.parsePublikEmbedUrl('data:text/html,hi'), null);
+  assert.equal(publik.parsePublikEmbedUrl('not a url'), null);
+
+  assert.equal(publik.isAllowedPublikNav('https://publikhq.com/login', embed.origin), true);
+  assert.equal(publik.isAllowedPublikNav('https://accounts.google.com/o/oauth2', embed.origin), true);
+  assert.equal(publik.isAllowedPublikNav('about:blank', embed.origin), true);
+  assert.equal(publik.isAllowedPublikNav('http://example.com', embed.origin), false);
+  assert.equal(publik.isAllowedPublikNav('data:text/html,<script>', embed.origin), false);
+  assert.equal(publik.isAllowedPublikNav('blob:https://publikhq.com/123', embed.origin), false);
+  assert.equal(publik.isAllowedPublikNav('javascript:alert(1)', embed.origin), false);
+  assert.equal(publik.isAllowedPublikNav('file:///etc/passwd', embed.origin), false);
+  assert.equal(publik.isAllowedPublikNav(':::bad:::', embed.origin), false);
+
+  assert.equal(publik.isPublikDoneUrl('https://publikhq.com/embed/done?ok=1', embed.origin), true);
+  assert.equal(publik.isPublikDoneUrl('https://evil.example/embed/done', embed.origin), false);
+  assert.equal(publik.isPublikDoneUrl('https://publikhq.com/embed/claim/123', embed.origin), false);
+  assert.equal(publik.isPublikDoneUrl('not-a-url', embed.origin), false);
+});

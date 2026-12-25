@@ -93,7 +93,20 @@ dialog.utility-dialog.diagram-explorer::backdrop { background:#0a0612b8!importan
   .study-from-chat span, .navigation-action kbd { display:none; }
 }
 @media (max-height:760px) {
-  .welcome { padding-top:78px; padding-bottom:16px; }
+  .welcome { padding-top:16px; padding-bottom:16px; }
   .welcome .hero-mark { width:42px; height:45px; margin-bottom:6px; }
   .welcome h1 { font-size:27px; margin-bottom:6px; }
+  .home-start { gap:14px; padding-bottom:24px; }
+}
+@media (max-height:680px) {
+  .welcome { padding-top:12px; padding-bottom:12px; }
+  .welcome .hero-mark { width:36px; height:38px; margin-bottom:4px; }
+  .welcome h1 { font-size:24px; margin-bottom:4px; }
+  .welcome>p { font-size:13px; line-height:1.45; }
+  main:has(.welcome) .composer-area { padding-bottom:10px; }
+  main:has(.welcome) .composer { padding-block:13px 10px; }
+  main:has(.welcome) .composer textarea { min-height:44px; }
+  main:has(.welcome) .composer-caption { padding-top:7px; }
+  .home-start { gap:10px; padding-bottom:16px; }
+  .home-connect { padding:8px 10px 8px 14px; }
 }

@@ -2,8 +2,8 @@
 
 A local Electron workspace for biology questions. Bring your own API key for
 OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible endpoint. Answers combine
-Markdown, LaTeX/`mhchem`, locally validated molecular structures, reaction schemes,
-and atom-anchored electron-flow diagrams.
+Markdown, LaTeX/`mhchem`, locally validated molecular structures, and reaction
+schemes.
 
 ## Run locally
 
@@ -34,17 +34,13 @@ No external LaTeX installation or system-wide pip packages are required.
 - Places molecular drawings and reaction schemes next to the relevant explanation.
 - Handles formula-only structure requests by asking for a compound or isomers.
   Natural-language ambiguity is additionally handled by model instructions.
-- Draws mechanism panels using zero-based atom/bond anchors; unsupported or invalid
-  arrows produce an explicit diagram limitation.
-- Exposes `seq_encode` one-hot diagnostics, including the alphabet and per-row
-  indices. Encoding errors do not prevent a valid drawing.
 - Saves conversations and diagrams locally; copies answers, names and formulas, and exports PNG.
 - Uses a minimal black-and-green glass interface, stop generation, and Cmd/Ctrl+Enter to send.
 - Lazy-loads math/code rendering and Vitrio refraction; shows the shell while the biology runtime starts.
 - Uses a benzene-and-lightning logo throughout the interface and desktop icon.
 
 Chemical validation establishes that a structure is parsable and matches a supplied
-formula. It cannot establish whether an AI-proposed reaction or mechanism is
+formula. It cannot establish whether an AI-proposed reaction is
 experimentally correct. This is a study tool, not a reaction-prediction engine.
 
 ## Local data and credentials
@@ -152,9 +148,10 @@ biology question using your account. No provider credentials are bundled.
 `POST /chat` accepts `{ "text": "Draw ethanol", "conversation_id": null }`.
 Authenticated NDJSON events are `start`, `status`, `block`, and `done`. The desktop
 bridge adds `error` and `finished` lifecycle events. Model output is an ordered
-`{ "blocks": [...] }` object with `markdown`, `molecule`, `reaction`, `mechanism`,
-and `clarification` variants. The backend assigns stable IDs, canonical SMILES,
-SVG geometry, and encoding diagnostics. No model-authored HTML/SVG is accepted.
+`{ "blocks": [...] }` object with `markdown`, `molecule`, `reaction`,
+`clarification`, and biology tool (`sequence`, `rna_fold`, `gene_map`, `primers`,
+`protein`, `diagram`) variants. The backend assigns stable IDs, canonical SMILES,
+and SVG geometry. No model-authored HTML/SVG is accepted.
 
 Complete blocks are validated before display. Progress streams while the model
 composes JSON; raw JSON/token fragments are not shown as answer text. Invalid
@@ -165,8 +162,7 @@ not save an incomplete assistant answer.
 
 ## Attribution
 
-See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). `seq_encode` is vendored under
-its MIT license. The provided chatbot template was an architecture reference;
+See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). The provided chatbot template was an architecture reference;
 it had no license file at the reviewed commit, so none of its code/assets are
 redistributed. BioEZ's original code is MIT-licensed.
 
@@ -206,7 +202,7 @@ a sentence. Only an explicit menu-button activation selects a command. Typing,
 pasting, Tab and Enter in the textarea do not select one. Existing plain question
 suggestions remain independent.
 
-`POST /chat` accepts an optional `command` field with one of the eight registered
+`POST /chat` accepts an optional `command` field with one of the four registered
 command names (without `/`), or `null`. The backend applies a command contract only
 when this field names it; a raw slash prefix alone is ordinary input. Selected
 commands are stored alongside user content so newly typed literal prefixes are not

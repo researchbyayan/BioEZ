@@ -98,16 +98,3 @@ def answer(question):
         return f'Balanced locally by conserving every element with positive integer coefficients:\n\n**Answer:** {result}\n\nAtom balance alone does not establish that a reaction occurs.'
     except Exception:
         return 'This local calculation could not be completed reliably. Check the formula, compatible units, or reactant/product sides. Ionic and underdetermined balances require a more specific question.'
-
-
-def isotope_table(formula):
-    """Natural-abundance singly charged molecular-ion envelope, not fragmentation."""
-    facts=formula_info(formula)
-    if sum(facts['composition'].values())>200:return None
-    from molmass import Formula
-    rows=sorted(Formula(formula).spectrum().asdict().values(),key=lambda entry:-entry[2])[:20]
-    rows=sorted((row for row in rows if row[2]>=.1),key=lambda row:row[0])
-    return ('**MS isotope envelope (calculated)**\n\n'
-            '| m/z | Relative intensity (%) | Assignment |\n|---|---|---|\n'
-            +'\n'.join(f'| {mass-0.00054858:.4f} | {intensity:.2f} | Natural-abundance molecular ion, z = +1 |' for mass,fraction,intensity,mz in rows)
-            +'\n\nCalculated locally from natural isotope abundances using Molmass. Assumes a singly charged molecular ion; it does not predict ion formation, fragmentation, or experimental detector response.')

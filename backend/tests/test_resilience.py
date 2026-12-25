@@ -51,7 +51,7 @@ def test_nvidia_qwen_preserves_image_content_and_uses_documented_controls():
 def test_answer_modes_are_distinct_and_out_of_mode_responses_are_flagged():
     assert '50–100' in answer_system(SYSTEM,'concise')
     from bioez.styles import STYLES
-    assert set(STYLES)=={'balanced','concise','mechanism'}
+    assert set(STYLES)=={'balanced','concise'}
     verbose=[{'type':'markdown','text':'word '*170}]
     assert style_issue(verbose,'concise','Explain phenol')
 
@@ -96,26 +96,21 @@ async def test_corrupt_saved_text_is_isolated_and_health_still_responds(tmp_path
         assert (await client.get('/health')).json()['ok']
 
 
-def test_unassigned_enantiomer_names_and_atom_creating_mechanisms_are_rejected():
-    from bioez.biology import molecule_result,render_block
-    from bioez.models import Molecule,MechanismBlock
+def test_unassigned_enantiomer_names_are_rejected():
+    from bioez.biology import molecule_result
+    from bioez.models import Molecule
     with pytest.raises(ValueError,match='stereochemistry'):
         molecule_result(Molecule(smiles='CC(O)C(=O)O',label='(R)-2-hydroxypropanoic acid'))
-    mechanism=MechanismBlock.model_validate({'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Reactants'},{'smiles':'CCO.[Br-]','label':'Products: methanol and bromide'}]})
-    result=render_block(mechanism)
-    assert result['steps'][0]['svg'] is None and result['steps'][1]['svg'] is None
-    assert 'arrows' in result['steps'][0]['limitation']
-    assert 'atom inventory' in result['steps'][1]['limitation']
 
 
-def test_missing_carbon_source_and_missing_synthesis_diagram_are_flagged():
+def test_missing_carbon_source_and_missing_reaction_diagram_are_flagged():
     from bioez.models import ReactionBlock
     from bioez.biology import render_block
     from bioez.styles import diagram_issue
     reaction=ReactionBlock.model_validate({'type':'reaction','reactants':[{'smiles':'CCO'}],'products':[{'smiles':'CCOC(C)=O'}],'reagents':'H2SO4'})
     with pytest.raises(ValueError,match='creates carbon'):
         render_block(reaction)
-    assert diagram_issue([{'type':'markdown','text':'Sulfonation followed by alkali fusion gives phenol.'}],'Show a multistep benzene-to-phenol synthesis.')
+    assert diagram_issue([{'type':'markdown','text':'Ethanol oxidises to ethanal.'}],'Show the oxidation reaction of ethanol.')
 
 
 def test_standalone_biology_macros_render_without_changing_code_or_existing_math():

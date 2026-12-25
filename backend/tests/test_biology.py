@@ -2,7 +2,7 @@ import json
 from xml.etree import ElementTree as ET
 import pytest
 from bioez.biology import molecule_result, formula_only_question, render_block
-from bioez.models import Molecule, MechanismBlock, ReactionBlock
+from bioez.models import Molecule, ReactionBlock
 from bioez.app import prepare_answer
 
 @pytest.mark.parametrize('smiles,formula',[('CCO','C2H6O'),('c1ccccc1','C6H6'),('[NH4+]','H4N+'),('N[C@@H](C)C(=O)O','C3H7NO2')])
@@ -10,8 +10,7 @@ def test_molecule_preserves_formula_and_valid_svg(smiles,formula):
     result=molecule_result(Molecule(smiles=smiles,formula=formula,label='Example'))
     assert result['formula']==formula
     assert ET.fromstring(result['svg']).tag.endswith('svg')
-    assert result['encoding']['available']
-    assert len(result['encoding']['one_hot_indices'])==result['encoding']['shape'][0]
+    assert 'encoding' not in result
     if '@' in smiles:
         assert '@' in result['smiles']
 
@@ -27,12 +26,6 @@ def test_context_and_isomer_requests_pass_to_model():
     assert formula_only_question('Draw ethanol (C2H6O)') is None
     assert formula_only_question('Show possible isomers of C2H6O') is None
     assert formula_only_question('H2O')['smiles']=='O'
-
-def test_encoding_failure_does_not_prevent_drawing(monkeypatch):
-    import seq_encode.smiles
-    monkeypatch.setattr(seq_encode.smiles.smiles_coder,'fit',lambda *a,**k:(_ for _ in ()).throw(RuntimeError('unsupported')))
-    result=molecule_result(Molecule(smiles='CCO'))
-    assert result['svg'] and not result['encoding']['available']
 
 def test_reaction_composes_reagents_and_products():
     block=ReactionBlock(type='reaction',reactants=[Molecule(smiles='CCO'),Molecule(smiles='CC(=O)O')],products=[Molecule(smiles='CCOC(C)=O'),Molecule(smiles='O')],reagents='H2SO4',conditions='Heat',caption='Esterification')
@@ -63,17 +56,6 @@ def test_benzenesulfonate_fusion_has_drawn_named_participants():
     assert result['products'][0]['iupac_name']=='sodium phenolate'
     assert 'Sodium phenolate' in result['svg']
     assert result['products'][0]['formula']=='C6H5NaO'
-
-def test_mechanism_bond_and_atom_anchors():
-    block=MechanismBlock.model_validate({'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'SN2 attack','arrows':[{'tail':[0],'head':[1]},{'tail':[1,2],'head':[2]}]}]})
-    result=render_block(block)
-    assert 'electron-flow-head' in result['steps'][0]['svg']
-    assert 'No following panel' in result['steps'][0]['limitation']
-
-def test_invalid_mechanism_arrow_is_explicit_limitation():
-    block=MechanismBlock.model_validate({'type':'mechanism','steps':[{'smiles':'CCO','label':'Invalid anchor','arrows':[{'tail':[0],'head':[99]}]}]})
-    step=render_block(block)['steps'][0]
-    assert step['svg'] is None and 'not present' in step['limitation']
 
 def test_invalid_block_preserves_valid_neighbors_and_order():
     blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'markdown','text':'Before'},{'type':'molecule','smiles':'bogus'},{'type':'markdown','text':'After'}]}))
@@ -155,64 +137,12 @@ def test_halogenation_catalyst_alone_does_not_supply_halogen(symbol,catalyst):
     explicit=render_block(ReactionBlock(type='reaction',reactants=[Molecule(smiles='c1ccccc1'),Molecule(smiles=symbol+symbol)],products=[Molecule(smiles=symbol+'c1ccccc1')],reagents=catalyst))
     assert explicit['svg']
 
-def test_benzene_resonance_series_with_arrows_and_hybrid():
-    raw=json.dumps({'blocks':[{'type':'resonance','caption':'Resonance in benzene','contributors':[
-        {'smiles':'C1=CC=CC=C1','label':'Kekulé I'},
-        {'smiles':'C1C=CC=CC=1','label':'Kekulé II'}],'hybrid':True}]})
-    blocks,failed=prepare_answer(raw)
-    assert not failed
-    result=blocks[0]
-    assert all(c['svg'] and not c['limitation'] for c in result['contributors'])
-    assert 'electron-flow-head' in result['contributors'][0]['svg']
-    assert '<circle' in result['hybrid']['svg'] or 'circle' in result['hybrid']['svg']
-
-def test_resonance_rejects_contributors_that_move_atoms_or_hydrogens():
-    for second in ['C1=CCCCC1','C1=CC=CC=C1C']:
-        blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'resonance','contributors':[{'smiles':'C1=CC=CC=C1'},{'smiles':second}]}]}))
-        # The non-contributor is never drawn; BioEZ draws benzene's own series instead.
-        assert not failed and [c['smiles'] for c in blocks[0]['contributors']]==['C1=CC=CC=C1','C1C=CC=CC=1']
-
-def test_named_parent_does_not_erase_a_resonance_contributor():
-    blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'molecule','smiles':'[CH+]1[CH-]C=CC=C1','iupac_name':'benzene'}]}))
-    assert not failed and '+' in blocks[0]['smiles'] and '-' in blocks[0]['smiles']
-    # A different compound under a common name is still corrected.
-    blocks,_=prepare_answer(json.dumps({'blocks':[{'type':'molecule','smiles':'C1=CCCCC1','iupac_name':'benzene'}]}))
-    assert blocks[0]['formula']=='C6H6'
-
-
 def test_identity_structure_is_a_molecule_not_a_reaction():
     raw={'type':'reaction','reactants':[{'smiles':'CCCCO','label':'1-Butanol','iupac_name':'butan-1-ol'}],'products':[{'smiles':'CCCCO','label':'1-Butanol'}],'caption':'Structure of 1-butanol'}
     blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
     assert not failed and blocks[0]['type']=='molecule'
     assert blocks[0]['formula']=='C4H10O' and blocks[0]['iupac_name']=='butan-1-ol'
 
-
-def test_duplicate_benzene_is_two_contributors_with_three_electron_pairs():
-    blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'resonance','contributors':[{'smiles':'C1=CC=CC=C1'}]*4}]}))
-    assert not failed
-    result=blocks[0]
-    assert len(result['contributors'])==2
-    first=result['contributors'][0]
-    assert len(first['arrows'])==3
-    assert all(a['electrons']==2 and len(a['tail'])==len(a['head'])==2 for a in first['arrows'])
-    assert first['svg'].count('class="electron-flow"')==3
-    assert first['svg'].count('class="electron-pair-dot"')==6
-    assert first['smiles']!=result['contributors'][1]['smiles']
-
-
-def test_wrong_resonance_arrows_are_replaced_by_derived_ones():
-    raw={'type':'resonance','contributors':[{'smiles':'CC(=O)[O-]','arrows':[{'tail':[2],'head':[1,2]}]},{'smiles':'CC([O-])=O'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    first=blocks[0]['contributors'][0]
-    assert not failed and first['arrows_derived'] and 'electron-flow-head' in first['svg']
-    # The derived arrows are the textbook pair: O⁻ lone pair forms C=O, the C=O π bond moves onto O.
-    assert sorted((tuple(a['tail']),tuple(a['head'])) for a in first['arrows'])==[((1,2),(2,)),((3,),(1,3))]
-
-def test_unreachable_resonance_step_still_fails_verification():
-    # Four bond changes need more than three electron-pair arrows: not derivable, so it is reported.
-    raw={'type':'resonance','contributors':[{'smiles':'C=CC=CC=CC=C','arrows':[{'tail':[0,1],'head':[1]}]},{'smiles':'[CH2+]C=CC=CC=C[CH2-]'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert failed and any('do not produce' in b.get('text','') for b in blocks)
 
 @pytest.mark.parametrize('smiles,pairs',[('O',2),('[OH-]',3),('N',1),('[NH4+]',0),('[OH3+]',1),('C',0),('C#N',1),('[CH3-]',1)])
 def test_lewis_pair_count_respects_valence_and_charge(smiles,pairs):
@@ -249,139 +179,15 @@ def test_saved_butane_identity_card_is_restored_as_one_molecule():
     assert restored['formula']=='C4H10' and restored['svg']!='old reaction'
 
 
-def test_pair_step_tracks_sn2_bond_formation_and_breaking():
-    raw={'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Attack and departure','arrows':[{'tail':[0],'head':[1]},{'tail':[1,2],'head':[2]}]},{'smiles':'CO.[Br-]','label':'Products','limitation':'Final products.'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed
-    step=blocks[0]['steps'][0]
-    assert step['svg'] and 'lone-pair-electron' in step['svg']
-    assert {change['action'] for change in step['bond_changes']}=={'FORM_BOND','BREAK_BOND'}
-    assert step['svg'].count('class="electron-flow"')==2
-
-
-def test_wrong_pair_step_arrows_are_replaced_not_kept():
-    # O⁻ attacking Br is wrong: BioEZ replaces it with the verified SN2 pair and says so.
-    raw={'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Incorrect attack','arrows':[{'tail':[0],'head':[2]}]},{'smiles':'CO.[Br-]','label':'Products','limitation':'Final products.'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    first=blocks[0]['steps'][0]
-    assert not failed and first['arrows_derived'] and first['svg']
-    assert {(tuple(a['tail']),tuple(a['head'])) for a in first['arrows']}=={((0,),(0,1)),((1,2),(2,))}
-
-
-def test_resonance_displays_lone_pairs():
-    raw={'type':'resonance','contributors':[{'smiles':'CC(=O)[O-]','arrows':[{'tail':[3],'head':[1,3]},{'tail':[1,2],'head':[2]}]},{'smiles':'CC([O-])=O'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed
-    assert all('lone-pair-electron' in c['svg'] for c in blocks[0]['contributors'])
-
-
 def test_identity_scheme_never_becomes_a_fake_transformation_even_with_labels():
     blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'reaction','reactants':[{'smiles':'CCCC','label':'Butane'}],'products':[{'smiles':'CCCC','label':'Butane'}],'reagents':'not needed','conditions':'room temperature'}]}))
     assert not failed and blocks[0]['type']=='molecule'
-
-@pytest.mark.parametrize('source,target,arrows',[
- ('CBr','[CH3+].[Br-]',[{'tail':[0,1],'head':[1]}]),
- ('[OH-].CC=O','CC(O)[O-]',[{'tail':[0],'head':[2]},{'tail':[2,3],'head':[3]}]),
- ('[OH-].[H]OC','O.C[O-]',[{'tail':[0],'head':[1]},{'tail':[1,2],'head':[2]}]),
-])
-def test_heterolysis_carbonyl_addition_and_explicit_proton_transfer(source,target,arrows):
-    raw={'type':'mechanism','steps':[{'smiles':source,'label':'Electron-pair movement','arrows':arrows},{'smiles':target,'label':'Result','limitation':'Final products.'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed,blocks
-    assert blocks[0]['steps'][0]['bond_changes']
-    assert blocks[0]['steps'][0]['svg']
-
-
-def test_old_resonance_drawings_gain_lone_pairs_when_restored():
-    from bioez.app import restored_block
-    raw={'id':'old-acetate','type':'resonance','caption':'Acetate','hybrid':None,'contributors':[{'smiles':'CC(=O)[O-]','arrows':[{'tail':[3],'head':[1,3]},{'tail':[1,2],'head':[2]}],'svg':'old'},{'smiles':'CC([O-])=O','svg':'old'}]}
-    result=restored_block(raw)
-    assert result['type']=='resonance' and result['id']=='old-acetate'
-    assert all('lone-pair-electron' in c['svg'] for c in result['contributors'])
-
-
-def test_final_product_panel_does_not_need_an_arrow_warning():
-    raw={'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'SN2','arrows':[{'tail':[0],'head':[1]},{'tail':[1,2],'head':[2]}]},{'smiles':'CO.[Br-]','label':'Products'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed and not blocks[0]['steps'][-1]['limitation']
-
-
-def test_benzene_pi_flow_uses_aligned_ring_layout_and_pair_summary():
-    raw={'type':'resonance','contributors':[{'smiles':'c1ccccc1'},{'smiles':'c1ccccc1'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed
-    result=blocks[0]
-    first,second=[ET.fromstring(c['svg']) for c in result['contributors']]
-    assert first.get('viewBox')==second.get('viewBox')
-    assert first.get('width')==second.get('width')
-    paths=[el for el in first.iter() if el.get('class')=='electron-flow']
-    assert len(paths)==3 and all(p.get('data-layout')=='ring' and p.get('data-electrons')=='2' for p in paths)
-    assert result['contributors'][0]['svg'].count('class="electron-pair-dot"')==6
-    assert 'σ-bond framework stays intact' in result['flow_summary']
-
-
-def test_acetone_resonance_keeps_standard_carbonyl_arrow_and_lone_pairs():
-    raw={'type':'resonance','contributors':[{'smiles':'CC(=O)C','arrows':[{'tail':[1,2],'head':[2]}]},{'smiles':'C[C+]([O-])C'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert not failed,blocks
-    result=blocks[0]
-    assert not result.get('flow_summary')
-    first=ET.fromstring(result['contributors'][0]['svg'])
-    paths=[el for el in first.iter() if el.get('class')=='electron-flow']
-    assert len(paths)==1 and paths[0].get('data-layout')=='standard'
-    assert all('lone-pair-electron' in c['svg'] for c in result['contributors'])
-
-def test_full_benzene_series_passes_electron_flow_and_always_gets_hybrid():
-    series=[{'smiles':'C1=CC=CC=C1','arrows':[{'tail':[0,1],'head':[1]}]},
-        {'smiles':'[CH+]1[CH-]C=CC=C1','arrows':[{'tail':[1],'head':[1,2]},{'tail':[2,3],'head':[3]}]},
-        {'smiles':'[CH+]1C=C[CH-]C=C1','arrows':[{'tail':[3],'head':[3,4]},{'tail':[4,5],'head':[5]}]},
-        {'smiles':'[CH+]1C=CC=C[CH-]1','arrows':[{'tail':[5],'head':[5,0]}]},
-        {'smiles':'C1C=CC=CC=1'}]
-    blocks,failed=prepare_answer(json.dumps({'blocks':[{'type':'resonance','contributors':series,'hybrid':False}]}))
-    assert not failed and not any(c.get('limitation') for c in blocks[0]['contributors'])
-    assert blocks[0]['hybrid'] and 'circle' in blocks[0]['hybrid']['svg']
-
-def test_sn2_with_missing_arrow_and_forgotten_bromide_is_completed():
-    raw={'type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Reactants','arrows':[{'tail':[0],'head':[1]}]},{'smiles':'CO','label':'Products'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    first,second=blocks[0]['steps']
-    assert not failed and first['svg'] and first['arrows_derived']
-    assert {(tuple(a['tail']),tuple(a['head'])) for a in first['arrows']}=={((0,),(1,)),((1,2),(2,))}
-    assert second['smiles']=='CO.[Br-]' and 'bromide' in second['completed']
-
-def test_impossible_mechanism_step_gets_a_plain_language_error():
-    raw={'type':'mechanism','steps':[{'smiles':'[OH-].CBr','arrows':[{'tail':[0],'head':[1]}]},{'smiles':'OCC(O)O'}]}
-    blocks,failed=prepare_answer(json.dumps({'blocks':[raw]}))
-    assert failed and 'Explicit valence' not in json.dumps(blocks)
 
 
 def test_condensed_formula_written_as_smiles_is_drawn():
     from bioez.models import ReactionBlock
     result = render_block(ReactionBlock(type='reaction', reactants=[{'smiles': 'CHCl3'}, {'smiles': 'O=O'}], products=[{'smiles': 'COCl2'}, {'smiles': 'HCl'}]))
     assert [m['formula'] for m in result['products']] == ['CCl2O', 'HCl']
-
-
-def test_fishhook_homolysis_and_radical_coupling_are_verified():
-    from bioez.models import MechanismBlock
-    from bioez.biology import render_block
-    homolysis={'type':'mechanism','steps':[{'smiles':'ClCl','label':'Homolysis','arrows':[{'tail':[0,1],'head':[0],'electrons':1},{'tail':[0,1],'head':[1],'electrons':1}],'limitation':''},{'smiles':'[Cl].[Cl]','label':'Chlorine radicals','arrows':[],'limitation':''}]}
-    step=render_block(MechanismBlock(**homolysis))['steps'][0]
-    assert step['svg'] and step['bond_changes'][0]['action']=='BREAK_BOND' and 'single-electron' not in step['limitation'].lower()
-    assert step['svg'].count('class="electron-flow-head"')==2
-    coupling={'type':'mechanism','steps':[{'smiles':'[CH3].[Cl]','label':'Coupling','arrows':[{'tail':[0],'head':[0,1],'electrons':1},{'tail':[1],'head':[0,1],'electrons':1}],'limitation':''},{'smiles':'CCl','label':'Chloromethane','arrows':[],'limitation':''}]}
-    assert render_block(MechanismBlock(**coupling))['steps'][0]['bond_changes'][0]['action']=='FORM_BOND'
-
-
-def test_bond_electrons_only_move_to_an_adjacent_bond_or_own_atom():
-    from rdkit import Chem
-    from bioez.electron_flow import verify_pair_step
-    from bioez.models import Arrow
-    mol=Chem.MolFromSmiles('C=CC=C')
-    try:
-        verify_pair_step(mol,Chem.MolFromSmiles('C=CC=C'),[Arrow(tail=[0,1],head=[2,3])])
-        assert False
-    except ValueError as problem:
-        assert 'shares one of its atoms' in str(problem)
 
 
 def test_unbracketed_charges_and_structure_checks():
@@ -405,4 +211,27 @@ def test_reaction_arrow_kinds():
     base={'type':'reaction','reactants':[{'smiles':'CC(=O)O','label':'Acetic acid'}],'products':[{'smiles':'CC(=O)OCC','label':'Ethyl acetate'}]}
     assert ReactionBlock(**base).arrow=='forward'
     assert ReactionBlock(**base,arrow='reversible').arrow=='equilibrium'
-    assert ReactionBlock(**base,arrow='retrosynthesis').arrow=='retrosynthesis'
+    assert ReactionBlock(**base,arrow='no reaction').arrow=='no_reaction'
+    assert ReactionBlock(**base,arrow='retrosynthesis').arrow=='forward'
+
+
+def test_model_mechanism_and_resonance_blocks_become_text_without_error():
+    raw=json.dumps({'blocks':[
+        {'type':'mechanism','caption':'Substitution','steps':[{'smiles':'[OH-].CBr','label':'Nucleophilic attack → transition state'},{'smiles':'CO.[Br-]','label':'Products'}]},
+        {'type':'resonance','caption':'Acetate delocalisation','contributors':[{'smiles':'CC(=O)[O-]','label':'Oxygen 1 negative'},{'smiles':'CC([O-])=O','label':'Oxygen 2 negative'}],'hybrid':{'label':'Delocalised hybrid'}},
+    ]})
+    blocks,failed=prepare_answer(raw)
+    assert not failed
+    assert [b['type'] for b in blocks]==['markdown','markdown']
+    assert 'Substitution' in blocks[0]['text'] and 'Nucleophilic attack' in blocks[0]['text'] and 'Products' in blocks[0]['text']
+    assert 'Acetate delocalisation' in blocks[1]['text'] and 'Oxygen 1 negative' in blocks[1]['text'] and 'Oxygen 2 negative' in blocks[1]['text'] and 'Delocalised hybrid' in blocks[1]['text']
+
+
+def test_saved_mechanism_and_resonance_blocks_restore_untouched():
+    from bioez.app import restored_block
+    saved_mech={'id':'old-mech','type':'mechanism','steps':[{'smiles':'[OH-].CBr','label':'Step 1','svg':'<svg id="s1"/>'},{'smiles':'CO.[Br-]','label':'Products','svg':'<svg id="s2"/>'}]}
+    saved_res={'id':'old-res','type':'resonance','caption':'Acetate','contributors':[{'smiles':'CC(=O)[O-]','label':'Contributor 1','svg':'<svg id="c1"/>'}],'hybrid':{'label':'Hybrid','svg':'<svg id="h"/>'}}
+    saved_retro={'id':'old-retro','type':'reaction','arrow':'retrosynthesis','reactants':[{'smiles':'CCO','label':'Ethanol','svg':'<svg/>'}],'products':[{'smiles':'CC=O','label':'Ethanal','svg':'<svg/>'}],'reagents':'PCC','conditions':'','caption':'Oxidation','svg':'<svg/>'}
+    assert restored_block(saved_mech)==saved_mech
+    assert restored_block(saved_res)==saved_res
+    assert restored_block(saved_retro)['arrow']=='forward'

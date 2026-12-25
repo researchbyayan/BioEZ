@@ -5,7 +5,8 @@ import {createExploder} from './explodeModel';
 import {DiagramThumb} from './DiagramThumb';
 import {DIAGRAMS,GROUP_ORDER,ORGANISMS,shortTitle,viewName,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
 
-export const webgl=()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch{return false;}};
+let webglOk:boolean|null=null;
+export const webgl=()=>{if(webglOk!==null)return webglOk;try{const c=document.createElement('canvas');const gl=c.getContext('webgl2')||c.getContext('webgl');gl?.getExtension('WEBGL_lose_context')?.loseContext();return webglOk=!!gl;}catch{return webglOk=false;}};
 
 /** Starts work only once the element is on screen, so a long chat doesn't open many WebGL contexts. */
 function useVisible(ref:React.RefObject<HTMLElement|null>,always:boolean){
@@ -16,15 +17,19 @@ function useVisible(ref:React.RefObject<HTMLElement|null>,always:boolean){
 
 function PartList({parts,active,hidden,onHover,onSelect,onToggle,onSetHidden}:{parts:Part[];active:string|null;hidden?:Set<string>;onHover:(id:string|null)=>void;onSelect:(id:string)=>void;onToggle?:(id:string)=>void;onSetHidden?:(ids:Set<string>)=>void}){
   const [filter,setFilter]=useState('');
-  const shown=filter?parts.filter(p=>p.label.toLowerCase().includes(filter.toLowerCase())):parts;
+  const shown=useMemo(()=>filter?parts.filter(p=>p.label.toLowerCase().includes(filter.toLowerCase())):parts,[parts,filter]);
   const visible=parts.length-(hidden?.size||0);
-  const systems=[...new Set(parts.map(p=>p.system).filter((x):x is string=>!!x))];
+  const {systems,bySystem}=useMemo(()=>{
+    const map=new Map<string,string[]>();
+    for(const p of parts){if(p.system){const list=map.get(p.system);if(list)list.push(p.id);else map.set(p.system,[p.id]);}}
+    return {systems:[...map.keys()],bySystem:map};
+  },[parts]);
   const ids=(list:Part[])=>new Set(list.map(p=>p.id));
   return <div className="explorer-parts-panel">
     {(parts.length>8||onSetHidden)&&<div className="parts-toolbar">
       {parts.length>8&&<input className="parts-filter" type="search" placeholder={`Filter ${parts.length} parts`} value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter parts"/>}
       {onSetHidden&&hidden&&systems.length>1&&<div className="parts-bulk" role="group" aria-label="Show or hide systems">{systems.map(system=>{
-        const own=parts.filter(p=>p.system===system).map(p=>p.id),on=own.some(partId=>!hidden.has(partId));
+        const own=bySystem.get(system)!,on=own.some(partId=>!hidden.has(partId));
         return <button type="button" key={system} aria-pressed={on} onClick={()=>onSetHidden(on?new Set([...hidden,...own]):new Set([...hidden].filter(partId=>!own.includes(partId))))}>{system}</button>;})}</div>}
       {onSetHidden&&hidden&&<div className="parts-bulk" role="group" aria-label="Show or hide parts">
         <span className="parts-count">{visible}/{parts.length} shown</span>
@@ -148,6 +153,199 @@ const BODY_SYSTEMS:Record<string,string>={skin:'Skin',muscles:'Muscles',skeleton
 const systemOf=(entry:string,part:string)=>entry==='human-body'||entry==='human-body-female'?BODY_SYSTEMS[part]||'Organs':'';
 const stillMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/* Shared 3D caches: keep up to 4 parsed model templates (LRU) and 1 idle WebGLRenderer (with its
+   studio environment and compiled shader anchors) so reopening or switching models avoids
+   re-decoding, re-parsing, recreating WebGL contexts, baking PMREM, and relinking shaders. */
+type ThreeMod=typeof import('three');
+type GltfLoaderCtor=(typeof import('three/examples/jsm/loaders/GLTFLoader.js'))['GLTFLoader'];
+
+interface CachedModel{
+  id:string;
+  parts:Part[];
+  template:import('three').Group;
+  box:import('three').Box3;
+  geometries:Set<import('three').BufferGeometry>;
+  attributes:Set<unknown>;
+  materials:Set<import('three').Material>;
+  refs:number;
+  evicted:boolean;
+}
+
+interface PooledRenderer{
+  renderer:import('three').WebGLRenderer;
+  holoMaterial:import('three').ShaderMaterial;
+  anchors:Map<string,import('three').Material>;
+  disposeEnv:(renderer:import('three').WebGLRenderer)=>void;
+  lost:boolean;
+  width:number;
+  height:number;
+  dpr:number;
+  onContextLost:()=>void;
+}
+
+const MAX_CACHED_MODELS=4;
+const MAX_IDLE_RENDERERS=1;
+const MAX_PROGRAM_ANCHORS=12;
+const modelCache=new Map<string,CachedModel>();
+const inFlightModels=new Map<string,Promise<CachedModel>>();
+const inFlightRaw=new Map<string,Promise<{glb:ArrayBuffer;parts:Part[]}>>();
+const idleRenderers:PooledRenderer[]=[];
+
+function loadModelOnce(id:string){
+  let p=inFlightRaw.get(id);
+  if(!p){p=loadModel(id);inFlightRaw.set(id,p);p.finally(()=>{if(inFlightRaw.get(id)===p)inFlightRaw.delete(id);}).catch(()=>{});}
+  return p;
+}
+
+function disposeCachedModel(entry:CachedModel){
+  entry.geometries.forEach(g=>g.dispose());
+  entry.materials.forEach(m=>m.dispose());
+  entry.geometries.clear();
+  entry.attributes.clear();
+  entry.materials.clear();
+}
+
+function evictModelCache(){
+  while(modelCache.size>MAX_CACHED_MODELS){
+    const oldestKey=modelCache.keys().next().value;
+    if(oldestKey===undefined)break;
+    const oldest=modelCache.get(oldestKey)!;
+    modelCache.delete(oldestKey);
+    oldest.evicted=true;
+    if(oldest.refs<=0)disposeCachedModel(oldest);
+  }
+}
+
+function releaseParsedModel(entry:CachedModel){
+  entry.refs=Math.max(0,entry.refs-1);
+  if(entry.evicted&&entry.refs===0)disposeCachedModel(entry);
+}
+
+async function acquireParsedModel(THREE:ThreeMod,GLTFLoader:GltfLoaderCtor,id:string,raw?:{glb:ArrayBuffer;parts:Part[]}):Promise<CachedModel>{
+  const hit=modelCache.get(id);
+  if(hit){modelCache.delete(id);modelCache.set(id,hit);hit.refs++;return hit;}
+  let pending=inFlightModels.get(id);
+  if(!pending){
+    pending=(async()=>{
+      const data=raw??await loadModelOnce(id);
+      const gltf=await new GLTFLoader().parseAsync(data.glb,'');
+      const template=gltf.scene;
+      template.updateMatrixWorld(true);
+      const geometries=new Set<import('three').BufferGeometry>(),attributes=new Set<unknown>(),materials=new Set<import('three').Material>();
+      template.traverse(o=>{
+        const m=o as import('three').Mesh;
+        if(!m.isMesh)return;
+        if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();
+        if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+        geometries.add(m.geometry);
+        for(const attr of Object.values(m.geometry.attributes))attributes.add(attr);
+        if(Array.isArray(m.material))m.material.forEach(mat=>materials.add(mat));
+        else if(m.material)materials.add(m.material);
+      });
+      const box=new THREE.Box3().setFromObject(template);
+      return {id,parts:data.parts,template,box,geometries,attributes,materials,refs:0,evicted:false};
+    })();
+    inFlightModels.set(id,pending);
+    pending.finally(()=>{if(inFlightModels.get(id)===pending)inFlightModels.delete(id);}).catch(()=>{});
+  }
+  const entry=await pending;
+  if(entry.evicted&&entry.refs===0)return acquireParsedModel(THREE,GLTFLoader,id);
+  entry.refs++;
+  if(!entry.evicted){modelCache.delete(id);modelCache.set(id,entry);evictModelCache();}
+  return entry;
+}
+
+function disposeDetachedGeometry(geometry:import('three').BufferGeometry|undefined,cachedModels:CachedModel[]){
+  if(!geometry||cachedModels.some(cm=>cm.geometries.has(geometry)))return;
+  // Geometries created by bilateral splitting share vertex attributes with the cached template;
+  // detach those shared attributes before disposing so cached GPU vertex buffers stay intact.
+  for(const attrName of Object.keys(geometry.attributes)){
+    const attr=geometry.attributes[attrName];
+    if(cachedModels.some(cm=>cm.attributes.has(attr)))geometry.deleteAttribute(attrName);
+  }
+  geometry.dispose();
+}
+
+function resizeRenderer(pooled:PooledRenderer,width:number,height:number){
+  const w=Math.max(1,width),h=Math.max(1,height),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(pooled.width===w&&pooled.height===h&&pooled.dpr===dpr)return;
+  if(pooled.dpr!==dpr){pooled.renderer.setPixelRatio(dpr);pooled.dpr=dpr;}
+  pooled.renderer.setSize(w,h,false);
+  pooled.width=w;pooled.height=h;
+}
+
+function destroyRenderer(pooled:PooledRenderer){
+  pooled.renderer.domElement.removeEventListener('webglcontextlost',pooled.onContextLost);
+  pooled.anchors.forEach(mat=>mat.dispose());
+  pooled.anchors.clear();
+  pooled.holoMaterial.dispose();
+  pooled.disposeEnv(pooled.renderer);
+  pooled.renderer.dispose();
+}
+
+function acquireRenderer(THREE:ThreeMod,disposeEnv:(r:import('three').WebGLRenderer)=>void,width:number,height:number):PooledRenderer{
+  let pooled:PooledRenderer|undefined;
+  while(idleRenderers.length){
+    const candidate=idleRenderers.pop()!;
+    if(!candidate.lost&&!candidate.renderer.getContext().isContextLost()){pooled=candidate;break;}
+    destroyRenderer(candidate);
+  }
+  if(!pooled){
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    if(import.meta.env.PROD)renderer.debug.checkShaderErrors=false;
+    renderer.setClearColor(0x000000,0);
+    renderer.localClippingEnabled=true;
+    renderer.domElement.classList.add('model-canvas');
+    const holoMaterial=new THREE.ShaderMaterial({vertexShader:HOLO_VERTEX,fragmentShader:HOLO_FRAGMENT,uniforms:{tint:{value:new THREE.Color(0xb47cff)},strength:{value:0.42}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+    const entry:PooledRenderer={
+      renderer,holoMaterial,anchors:new Map(),disposeEnv,lost:false,width:0,height:0,dpr:renderer.getPixelRatio(),
+      onContextLost:()=>{
+        entry.lost=true;
+        entry.disposeEnv(renderer);
+        const idx=idleRenderers.indexOf(entry);
+        if(idx>=0){idleRenderers.splice(idx,1);destroyRenderer(entry);}
+      },
+    };
+    renderer.domElement.addEventListener('webglcontextlost',entry.onContextLost);
+    pooled=entry;
+  }
+  resizeRenderer(pooled,width,height);
+  pooled.renderer.clippingPlanes=[];
+  pooled.holoMaterial.clippingPlanes=[];
+  pooled.holoMaterial.uniforms.strength.value=0.42;
+  pooled.holoMaterial.visible=true;
+  pooled.renderer.domElement.classList.remove('shown');
+  return pooled;
+}
+
+function releaseRenderer(pooled:PooledRenderer,materials:Set<import('three').Material>,canAnchor:boolean){
+  pooled.renderer.domElement.classList.remove('shown');
+  pooled.renderer.domElement.remove();
+  pooled.renderer.clippingPlanes=[];
+  pooled.holoMaterial.clippingPlanes=[];
+  const keep=!pooled.lost&&!pooled.renderer.getContext().isContextLost()&&idleRenderers.length<MAX_IDLE_RENDERERS;
+  materials.forEach(mat=>{
+    if(keep&&canAnchor&&pooled.anchors.size<MAX_PROGRAM_ANCHORS){
+      const std=mat as import('three').MeshStandardMaterial;
+      const key=`${std.side}:${std.transparent?1:0}:${std.vertexColors?1:0}:${std.alphaTest>0?1:0}:${std.clippingPlanes?.length?1:0}`;
+      if(!pooled.anchors.has(key)){std.clippingPlanes=null;pooled.anchors.set(key,std);return;}
+    }
+    mat.dispose();
+  });
+  materials.clear();
+  if(keep){pooled.renderer.clear();idleRenderers.push(pooled);}
+  else destroyRenderer(pooled);
+}
+
+function flush3dCaches(){
+  while(idleRenderers.length)destroyRenderer(idleRenderers.pop()!);
+  modelCache.forEach(entry=>{entry.evicted=true;if(entry.refs<=0)disposeCachedModel(entry);});
+  modelCache.clear();
+}
+
+if(typeof window!=='undefined'){window.addEventListener('pagehide',flush3dCaches);}
+import.meta.hot?.dispose(()=>{if(typeof window!=='undefined')window.removeEventListener('pagehide',flush3dCaches);flush3dCaches();});
+
 function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
   const host=useRef<HTMLDivElement>(null);
   const visible=useVisible(host,!compact);
@@ -163,45 +361,86 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
     setState('loading');
     let live=true,dispose=()=>{};
     (async()=>{try{
-      const [THREE,{GLTFLoader},{OrbitControls},look,model]=await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js'),import('./modelLook'),loadModel(entry.id)]);
+      const [THREE,{GLTFLoader},{OrbitControls},look,raw]=await Promise.all([
+        import('three'),
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+        import('three/examples/jsm/controls/OrbitControls.js'),
+        import('./modelLook'),
+        modelCache.has(entry.id)||inFlightModels.has(entry.id)?Promise.resolve(undefined):loadModelOnce(entry.id),
+      ]);
       if(!live||!host.current)return;
+      const cached=await acquireParsedModel(THREE,GLTFLoader,entry.id,raw);
+      if(!live||!host.current){releaseParsedModel(cached);return;}
       type Mesh=import('three').Mesh;type Std=import('three').MeshStandardMaterial;
       const el=host.current,width=el.clientWidth,height=el.clientHeight;
-      const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));renderer.setSize(width,height);renderer.setClearColor(0x000000,0);renderer.localClippingEnabled=true;renderer.domElement.classList.add('model-canvas');el.querySelectorAll('canvas.model-canvas').forEach(c=>c.remove());el.prepend(renderer.domElement);
-      const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,width/height,0.01,5000);
+      let stageW=width,stageH=height;
+      const acquiredModels:CachedModel[]=[cached];
+      const ownedMaterials=new Set<import('three').Material>();
+      const holoSet=new Set<Mesh>();
+      const pooled=acquireRenderer(THREE,look.disposeEnvironment,width,height);
+      const {renderer,holoMaterial}=pooled;
+      const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,Math.max(1,width)/Math.max(1,height),0.01,5000);
+      let frame=0,showFrame=0,observer:ResizeObserver|null=null,controls:InstanceType<typeof OrbitControls>|null=null;
+      let detachListeners=()=>{},released=false,compiled=false;
+      dispose=()=>{
+        if(released)return;
+        released=true;
+        cancelAnimationFrame(frame);cancelAnimationFrame(showFrame);
+        observer?.disconnect();
+        detachListeners();
+        controls?.dispose();
+        scene.environment=null;
+        scene.traverse(o=>{const m=o as Mesh;if(m.isMesh&&!holoSet.has(m))disposeDetachedGeometry(m.geometry,acquiredModels);});
+        holoSet.clear();
+        releaseRenderer(pooled,ownedMaterials,compiled);
+        acquiredModels.forEach(releaseParsedModel);
+      };
+      el.querySelectorAll('canvas.model-canvas').forEach(c=>{if(c!==renderer.domElement)c.remove();});
+      el.prepend(renderer.domElement);
       look.light(THREE,renderer,scene);
-      const gltf=await new GLTFLoader().parseAsync(model.glb,'');
-      // Cancelled while parsing (closed, or React re-running the effect): don't leave a frozen canvas behind.
-      if(!live){renderer.dispose();renderer.domElement.remove();return;}
-      const root=gltf.scene;scene.add(root);
-      const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()).length(),center=box.getCenter(new THREE.Vector3());
+      const root=cached.template.clone(true);scene.add(root);
+      const size=cached.box.getSize(new THREE.Vector3()).length(),center=cached.box.getCenter(new THREE.Vector3());
       root.position.sub(center);root.updateMatrixWorld(true);
+      const modelBox=cached.box.clone().translate(center.clone().negate());
       const fit=(target:import('three').Box3,margin:number)=>{const dims=target.getSize(new THREE.Vector3()),fov=camera.fov*Math.PI/180;return Math.max(dims.y/2/Math.tan(fov/2),Math.max(dims.x,dims.z)/2/Math.tan(fov/2)/camera.aspect)*margin+Math.max(dims.x,dims.z)/2;};
       const direction=new THREE.Vector3(0.55,0.25,0.8).normalize();
-      camera.position.copy(direction.clone().multiplyScalar(fit(new THREE.Box3().setFromObject(root),1.25)));camera.near=size/500;camera.far=size*20;camera.updateProjectionMatrix();
-      const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotate=!focus&&!quizModeRef.current;controls.autoRotateSpeed=0.8;controls.enableZoom=!compact||quizModeRef.current;controls.addEventListener('start',()=>{controls.autoRotate=false;});
-      const byPart=new Map<string,Mesh[]>(),holo:Mesh[]=[];
-      const holoMaterial=new THREE.ShaderMaterial({vertexShader:HOLO_VERTEX,fragmentShader:HOLO_FRAGMENT,uniforms:{tint:{value:new THREE.Color(0xb47cff)},strength:{value:0.42}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+      camera.position.copy(direction.clone().multiplyScalar(fit(modelBox,1.25)));camera.near=size/500;camera.far=size*20;camera.updateProjectionMatrix();
+      controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotate=!focus&&!quizModeRef.current;controls.autoRotateSpeed=0.8;controls.enableZoom=!compact||quizModeRef.current;controls.addEventListener('start',()=>{controls!.autoRotate=false;});
+      const byPart=new Map<string,Mesh[]>();
+      let holoOn=hologram;
       const meshes:Mesh[]=[];root.traverse(o=>{if((o as Mesh).isMesh)meshes.push(o as Mesh);});
-      const register=(key:string,m:Mesh)=>{(byPart.get(key)||byPart.set(key,[]).get(key)!).push(m);const glow=new THREE.Mesh(m.geometry,holoMaterial);glow.raycast=()=>{};m.add(glow);holo.push(glow);};
-      const prepare=(m:Mesh,parts:Part[],model:string,size:number)=>{if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();const id=m.name.replace(/_\d+$/,'');const key=(parts.find(p=>id===p.id)||parts.find(p=>id.startsWith(p.id+'_')))?.id||id;m.material=look.material(THREE,{model,part:key,base:m.material as Std,size});register(key,m);};
-      meshes.forEach(m=>prepare(m,model.parts,entry.id,size));
+      const register=(key:string,m:Mesh)=>{(byPart.get(key)||byPart.set(key,[]).get(key)!).push(m);const glow=new THREE.Mesh(m.geometry,holoMaterial);glow.raycast=()=>{};glow.visible=holoOn;m.add(glow);holoSet.add(glow);};
+      const prepare=(m:Mesh,partList:Part[],partIds:Set<string>,modelName:string,modelSize:number)=>{
+        if(!m.geometry.getAttribute('normal'))m.geometry.computeVertexNormals();
+        const id=m.name.replace(/_\d+$/,'');
+        const key=partIds.has(id)?id:(partList.find(p=>id.startsWith(p.id+'_'))?.id||id);
+        const mat=look.material(THREE,{model:modelName,part:key,base:m.material as Std,size:modelSize});
+        mat.userData.opacity=mat.opacity;
+        mat.opacity=xray(mat.userData.opacity,holoOn);
+        mat.transparent=mat.opacity<1;
+        ownedMaterials.add(mat);
+        m.material=mat;
+        register(key,m);
+      };
+      let parts=cached.parts;
+      const partById=new Map<string,Part>(parts.map(p=>[p.id,p]));
+      const initialPartIds=new Set(parts.map(p=>p.id));
+      meshes.forEach(m=>prepare(m,parts,initialPartIds,entry.id,size));
       const swatch=(id:string)=>{const m=byPart.get(id)?.[0]?.material as Std|undefined;return m?.color?'#'+m.color.getHexString():undefined;};
-      let parts=model.parts;
       const announce=()=>onParts?.(parts.filter(p=>byPart.has(p.id)).map(p=>({...p,colour:swatch(p.id),system:p.system??systemOf(entry.id,p.id)})));
       announce();
       // Smoothly move the camera to frame one part (or the whole model).
-      let tween:{from:import('three').Vector3;to:import('three').Vector3;tFrom:import('three').Vector3;tTo:import('three').Vector3;t:number}|null=null;let holoOn=hologram;let lastCut:Cut['mode']='off';
-      const plane=new THREE.Plane(),modelBox=new THREE.Box3().setFromObject(root);
+      let tween:{from:import('three').Vector3;to:import('three').Vector3;tFrom:import('three').Vector3;tTo:import('three').Vector3;t:number}|null=null;let lastCut:Cut['mode']='off';
+      const plane=new THREE.Plane();
       const focusOn=(id:string|null)=>{
         // Reset while expanded: frame all the pieces again.
         if(!id&&exploder?.amount){tween=null;follow=true;return;}
-        const meshes=id?byPart.get(id):null,target=new THREE.Box3();
-        if(meshes?.length)meshes.forEach(m=>target.expandByObject(m));else target.setFromObject(root);
+        const partMeshes=id?byPart.get(id):null,target=new THREE.Box3();
+        if(partMeshes?.length)partMeshes.forEach(m=>target.expandByObject(m));else target.setFromObject(root);
         follow=false;
-        const c=target.getCenter(new THREE.Vector3()),distance=fit(target,meshes?.length?3.2:1.25);
-        const dir=camera.position.clone().sub(controls.target).normalize();
-        tween={from:camera.position.clone(),to:c.clone().add(dir.multiplyScalar(distance)),tFrom:controls.target.clone(),tTo:c,t:performance.now()};controls.autoRotate=false;
+        const c=target.getCenter(new THREE.Vector3()),distance=fit(target,partMeshes?.length?3.2:1.25);
+        const dir=camera.position.clone().sub(controls!.target).normalize();
+        tween={from:camera.position.clone(),to:c.clone().add(dir.multiplyScalar(distance)),tFrom:controls!.target.clone(),tTo:c,t:performance.now()};controls!.autoRotate=false;
       };
       // Expanding: pieces and camera glide to their places; touching the view hands the camera to the learner.
       let exploder:ReturnType<typeof createExploder>|null=null,follow=false,detailed=entry.id!=='human-body',selected:string|null=null;
@@ -215,34 +454,76 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
       const addDetail=async()=>{
         detailed=true;setDetail('loading');
         try{
-          for(const [lump,{model:name,system}] of Object.entries(BODY_DETAIL)){
-            const data=await loadModel(name),extra=(await new GLTFLoader().parseAsync(data.glb,'')).scene;
-            if(!live)return;
+          const entries=Object.entries(BODY_DETAIL);
+          const settled=await Promise.allSettled(entries.map(async([lump,{model:name,system}])=>({lump,name,system,cm:await acquireParsedModel(THREE,GLTFLoader,name)})));
+          const loaded:{lump:string;name:string;system:string;cm:CachedModel}[]=[];
+          let failed:unknown=null;
+          for(const res of settled){
+            if(res.status==='fulfilled')loaded.push(res.value);
+            else if(failed===null)failed=res.reason;
+          }
+          if(failed!==null||!live){
+            loaded.forEach(item=>releaseParsedModel(item.cm));
+            if(failed!==null)throw failed;
+            return;
+          }
+          loaded.forEach(item=>acquiredModels.push(item.cm));
+          const prepared:{lump:string;system:string;wanted:Part[];extra:import('three').Group}[]=[];
+          const tmpBox=new THREE.Box3(),extraBox=new THREE.Box3();
+          for(const {lump,name,system,cm} of loaded){
+            const extra=cm.template.clone(true);
             // The muscle model carries a plain skeleton for context; the real bones come from their own model.
-            const wanted=data.parts.filter(p=>p.id!=='skeleton');
-            const found:Mesh[]=[];extra.traverse(o=>{if((o as Mesh).isMesh&&!/^skeleton(_\d+)?$/.test(o.name))found.push(o as Mesh);});
+            const wanted=cm.parts.filter(p=>p.id!=='skeleton');
+            const wantedIds=new Set(wanted.map(p=>p.id));
+            const found:Mesh[]=[],context:Mesh[]=[];
+            extra.traverse(o=>{if((o as Mesh).isMesh){if(/^skeleton(_\d+)?$/.test(o.name))context.push(o as Mesh);else found.push(o as Mesh);}});
+            context.forEach(m=>m.removeFromParent());
+            extra.updateMatrixWorld(true);
+            extraBox.makeEmpty();
+            for(const m of found){
+              if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+              extraBox.union(tmpBox.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld));
+            }
+            const extent=extraBox.getSize(new THREE.Vector3()).length();
+            found.forEach(m=>prepare(m,wanted,wantedIds,name,extent));
+            prepared.push({lump,system,wanted,extra});
+          }
+          if(selected)api.current?.highlight(selected);
+          if(typeof renderer.compileAsync==='function'){
+            await Promise.all(prepared.map(p=>renderer.compileAsync(p.extra,camera,scene)));
+            if(!live)return;
+          }
+          for(const {lump,system,wanted,extra} of prepared){
             // Same source and coordinates as the body, so they drop straight into place.
             root.add(extra);extra.updateMatrixWorld(true);
-            const context:Mesh[]=[];extra.traverse(o=>{if((o as Mesh).isMesh&&!found.includes(o as Mesh))context.push(o as Mesh);});context.forEach(m=>{m.removeFromParent();m.geometry.dispose();});
             const at=exploder!.remove(lump);
-            byPart.get(lump)?.forEach(m=>{m.removeFromParent();m.geometry.dispose();});byPart.delete(lump);
-            const extent=new THREE.Box3().setFromObject(extra).getSize(new THREE.Vector3()).length();
-            found.forEach(m=>prepare(m,wanted,name,extent));
+            byPart.get(lump)?.forEach(m=>{
+              m.children.forEach(c=>{if(holoSet.has(c as Mesh))holoSet.delete(c as Mesh);});
+              m.removeFromParent();
+              disposeDetachedGeometry(m.geometry,acquiredModels);
+              const mat=m.material as import('three').Material|undefined;
+              if(mat&&ownedMaterials.delete(mat))mat.dispose();
+            });
+            byPart.delete(lump);
             wanted.forEach(p=>{const list=byPart.get(p.id);if(list)exploder!.add(p.id,system,[...list],at);});
             parts=[...parts.filter(p=>p.id!==lump),...wanted.map(p=>({...p,system}))];
           }
+          partById.clear();
+          parts.forEach(p=>partById.set(p.id,p));
           exploder!.set({});exploder!.step(0);
           // The layout just grew, so frame it again even if the camera had already settled on the first pieces.
           if(exploder!.amount)follow=true;
-          api.current?.hologram(holoOn);api.current?.highlight(selected);announce();setDetail('');
-        }catch(error){console.error('Detailed body failed',error);if(live)setDetail('error');}
+          announce();setDetail('');
+        }catch(error){
+          console.error('Detailed body failed',error);if(live)setDetail('error');
+        }
       };
       const steer=()=>{
         const amount=exploder!.amount,box=exploder!.bounds(),fov=camera.fov*Math.PI/180;
         if(box.isEmpty())return null;
         const {width:w,height:h}=exploder!.flat,front=Math.max(0,Math.min(1,(amount-.45)/.45)),turn=front*front*(3-2*front);
         // Keep the bottom rows clear of the slider and the hint.
-        const tall=el.clientHeight||600,clear=Math.min(.3,92/tall);
+        const tall=stageH||600,clear=Math.min(.3,92/tall);
         const flatDistance=Math.max(h/2/Math.tan(fov/2)/(1-clear),w/2/Math.tan(fov/2)/camera.aspect)*1.06;
         const way=home.clone().lerp(new THREE.Vector3(0,0,1),turn).normalize(),target=box.getCenter(new THREE.Vector3()).lerp(new THREE.Vector3(0,-clear*flatDistance*Math.tan(fov/2),0),turn);
         return {target,position:target.clone().add(way.multiplyScalar(THREE.MathUtils.lerp(fit(box,1.15),flatDistance,turn)))};
@@ -251,23 +532,27 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
         expand:(amount,hiddenNow)=>{
           if(!exploder){if(!amount)return;startExpanding();}
           const changed=amount!==exploder!.amount;
-          if(changed&&!exploder!.amount)home.copy(camera.position).sub(controls.target).normalize();
+          if(changed&&!exploder!.amount)home.copy(camera.position).sub(controls!.target).normalize();
           exploder!.set({amount,...(hiddenNow?{hidden:hiddenNow}:{})});
-          if(changed||amount>0){follow=true;tween=null;controls.autoRotate=false;}
-          const flatView=amount>.8;controls.enableRotate=!flatView;controls.mouseButtons.LEFT=flatView?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;controls.touches.ONE=flatView?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
+          if(changed||amount>0){follow=true;tween=null;controls!.autoRotate=false;}
+          const flatView=amount>.8;controls!.enableRotate=!flatView;controls!.mouseButtons.LEFT=flatView?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;controls!.touches.ONE=flatView?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
           if(amount>0&&!detailed)void addDetail();
         },
-        highlight:id=>{selected=id;byPart.forEach((meshes,key)=>meshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=key===id;
+        highlight:id=>{selected=id;byPart.forEach((partMeshes,key)=>partMeshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=key===id;
+          const wasTransparent=mat.transparent;
           mat.emissive?.setHex(on?0x9333ea:0x000000);mat.emissiveIntensity=on?1.1:0;
-          const faded=!!id&&!on;mat.opacity=faded?Math.min(base,0.2):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;mat.needsUpdate=true;}));},
+          const faded=!!id&&!on;mat.opacity=faded?Math.min(base,0.2):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;
+          if(mat.transparent!==wasTransparent)mat.needsUpdate=true;}));},
         highlightQuiz:feedback=>{
           const ids=new Set(feedback?.partIds?.length?feedback.partIds:feedback?.partId?[feedback.partId]:[]);
           const status=feedback?.status;
           const colour=status==='correct'?0x22c55e:status==='wrong'?0xef4444:0xf59e0b;
           const intensity=status==='reveal'?1.35:1.15;
-          byPart.forEach((meshes,key)=>meshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=ids.has(key);
+          byPart.forEach((partMeshes,key)=>partMeshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const on=ids.has(key);
+            const wasTransparent=mat.transparent;
             mat.emissive?.setHex(on?colour:0x000000);mat.emissiveIntensity=on?intensity:0;
-            const faded=status==='reveal'&&ids.size>0&&!on;mat.opacity=faded?Math.min(base,0.16):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;mat.needsUpdate=true;}));
+            const faded=status==='reveal'&&ids.size>0&&!on;mat.opacity=faded?Math.min(base,0.16):xray(base,holoOn);mat.transparent=mat.opacity<1;mat.depthWrite=!faded;
+            if(mat.transparent!==wasTransparent)mat.needsUpdate=true;}));
         },
         visible:(id,on)=>byPart.get(id)?.forEach(m=>{m.visible=on;}),
         focus:focusOn,
@@ -286,67 +571,94 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
               const centre=modelBox.getCenter(new THREE.Vector3()),onPlane=centre.clone().add(normal.clone().multiplyScalar(lo+(hi-lo)*t-centre.dot(normal)));
               const across=[dims.x,dims.y,dims.z].filter((_,i)=>i!==axes.findIndex(a=>Math.abs(a.dot(normal))>0.5)),fov=camera.fov*Math.PI/180;
               const distance=Math.max(across[0]/2/Math.tan(fov/2)/camera.aspect,across[1]/2/Math.tan(fov/2),across[0]/2/Math.tan(fov/2))*1.45;
-              tween={from:camera.position.clone(),to:onPlane.clone().add(normal.clone().multiplyScalar(-distance)).add(Math.abs(normal.y)>0.9?new THREE.Vector3(0,0,distance*0.06):new THREE.Vector3(0,0,0)),tFrom:controls.target.clone(),tTo:onPlane,t:performance.now()};controls.autoRotate=false;}
+              tween={from:camera.position.clone(),to:onPlane.clone().add(normal.clone().multiplyScalar(-distance)).add(Math.abs(normal.y)>0.9?new THREE.Vector3(0,0,distance*0.06):new THREE.Vector3(0,0,0)),tFrom:controls!.target.clone(),tTo:onPlane,t:performance.now()};controls!.autoRotate=false;}
           }else if(lastCut!=='off'){focusOn(null);}
           lastCut=mode;
-          byPart.forEach(meshes=>meshes.forEach(m=>{const mat=m.material as Std;mat.clippingPlanes=planes;mat.clipShadows=true;mat.needsUpdate=true;}));
-          holoMaterial.clippingPlanes=planes;holoMaterial.needsUpdate=true;
+          const hasClip=planes.length>0;
+          byPart.forEach(partMeshes=>partMeshes.forEach(m=>{const mat=m.material as Std;const hadClip=!!mat.clippingPlanes?.length;mat.clippingPlanes=planes;mat.clipShadows=true;if(hadClip!==hasClip)mat.needsUpdate=true;}));
+          const hadHoloClip=!!holoMaterial.clippingPlanes?.length;
+          holoMaterial.clippingPlanes=planes;if(hadHoloClip!==hasClip)holoMaterial.needsUpdate=true;
         },
-        hologram:on=>{holoOn=on;holo.forEach(g=>{g.visible=on;});byPart.forEach(meshes=>meshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);mat.opacity=xray(base,on);mat.transparent=mat.opacity<1;mat.needsUpdate=true;}));},
+        hologram:on=>{holoOn=on;holoSet.forEach(g=>{g.visible=on;});byPart.forEach(partMeshes=>partMeshes.forEach(m=>{const mat=m.material as Std;const base=(mat.userData.opacity??=mat.opacity);const wasTransparent=mat.transparent;mat.opacity=xray(base,on);mat.transparent=mat.opacity<1;if(mat.transparent!==wasTransparent)mat.needsUpdate=true;}));},
       };
-      api.current.hologram(hologram);
       hidden?.forEach(id=>api.current?.visible(id,false));
       if(cut&&cut.mode!=='off')api.current.cut(cut);
       if(focus&&!quizModeRef.current){api.current.highlight(focus);if(!cut||cut.mode==='off')focusOn(focus);setActive(focus);}
-      const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-      let down={x:0,y:0};
+      if(typeof renderer.compileAsync==='function'){await renderer.compileAsync(scene,camera);if(!live)return;}
+      compiled=true;
+      const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),flatPlane=new THREE.Plane(new THREE.Vector3(0,0,1),0),flatAt=new THREE.Vector3();
+      let down={x:0,y:0},pendingMove:{x:number;y:number}|null=null,lastTipKey:string|null=null;
       const press=(e:PointerEvent)=>{down={x:e.clientX,y:e.clientY};};
       // Laid out flat, each piece owns its rectangle, so thin nerves and tiny bones are easy to point at.
-      const flatKey=(event:PointerEvent)=>{
+      const flatKey=(clientX:number,clientY:number,r:DOMRect)=>{
         if(!exploder||exploder.amount<.95)return null;
-        const r=renderer.domElement.getBoundingClientRect();pointer.set(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);
-        const at=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),new THREE.Vector3());
-        return at?exploder.at(at.x,at.y):null;
+        pointer.set(((clientX-r.left)/r.width)*2-1,-((clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);
+        return ray.ray.intersectPlane(flatPlane,flatAt)?exploder.at(flatAt.x,flatAt.y):null;
       };
       const name=(event:PointerEvent)=>{
-        const label=tip.current;if(!label)return;
-        const key=event.buttons?null:flatKey(event),part=key?parts.find(p=>p.id===key):null;
-        label.hidden=!part;if(!part)return;
-        const r=el.getBoundingClientRect(),x=event.clientX-r.left;
-        label.textContent=part.label;label.style.top=`${event.clientY-r.top+16}px`;
-        label.style.left=x>r.width/2?'auto':`${x+12}px`;label.style.right=x>r.width/2?`${r.width-x+12}px`:'auto';
+        if(event.buttons||!exploder||exploder.amount<.95){
+          pendingMove=null;
+          if(lastTipKey!==null){lastTipKey=null;if(tip.current&&!tip.current.hidden)tip.current.hidden=true;}
+          return;
+        }
+        pendingMove={x:event.clientX,y:event.clientY};
       };
-      const leave=()=>{if(tip.current)tip.current.hidden=true;};
+      const leave=()=>{pendingMove=null;lastTipKey=null;if(tip.current&&!tip.current.hidden)tip.current.hidden=true;};
       const pick=(event:PointerEvent)=>{if(Math.abs(event.clientX-down.x)+Math.abs(event.clientY-down.y)>4)return;const r=renderer.domElement.getBoundingClientRect();pointer.set(((event.clientX-r.left)/r.width)*2-1,-((event.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);
-        const hits=ray.intersectObjects(root.children,true).filter(h=>h.object.visible&&(h.object as Mesh).isMesh&&h.object.raycast!==undefined&&!holo.includes(h.object as Mesh));
+        const hits=ray.intersectObjects(root.children,true).filter(h=>h.object.visible&&(h.object as Mesh).isMesh&&h.object.raycast!==undefined&&!holoSet.has(h.object as Mesh));
         if(quizModeRef.current){
           const hitIds:string[]=[];
           for(const h of hits){
-            for(const [key,meshes] of byPart){
-              if(meshes.includes(h.object as Mesh)){if(!hitIds.includes(key))hitIds.push(key);break;}
+            for(const [key,partMeshes] of byPart){
+              if(partMeshes.includes(h.object as Mesh)){if(!hitIds.includes(key))hitIds.push(key);break;}
             }
           }
           if(hitIds.length)onPartClickRef.current?.(hitIds[0],hitIds);
           return;
         }
         const hit=hits[0];
-        if(!hit){const near=flatKey(event);setActive(near);if(near&&!compact)focusOn(near);return;}
-        for(const [key,meshes] of byPart)if(meshes.includes(hit.object as Mesh)){setActive(key);if(!compact)focusOn(key);return;}};
+        if(!hit){const near=flatKey(event.clientX,event.clientY,r);setActive(near);if(near&&!compact)focusOn(near);return;}
+        for(const [key,partMeshes] of byPart)if(partMeshes.includes(hit.object as Mesh)){setActive(key);if(!compact)focusOn(key);return;}};
       renderer.domElement.addEventListener('pointerdown',press);renderer.domElement.addEventListener('pointerup',pick);renderer.domElement.addEventListener('pointermove',name);renderer.domElement.addEventListener('pointerleave',leave);
-      const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();if(exploder){exploder.set({aspect:w/h});if(exploder.amount)follow=true;}};
-      const observer=new ResizeObserver(resize);observer.observe(el);
-      let frame=0,last=performance.now();const tick=()=>{frame=requestAnimationFrame(tick);
+      detachListeners=()=>{renderer.domElement.removeEventListener('pointerdown',press);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('pointermove',name);renderer.domElement.removeEventListener('pointerleave',leave);};
+      const resize=()=>{
+        const w=el.clientWidth,h=el.clientHeight;
+        if(!w||!h)return;
+        const changed=w!==stageW||h!==stageH;
+        stageW=w;stageH=h;
+        resizeRenderer(pooled,w,h);
+        if(!changed)return;
+        camera.aspect=w/h;camera.updateProjectionMatrix();
+        if(exploder){exploder.set({aspect:w/h});if(exploder.amount)follow=true;}
+      };
+      observer=new ResizeObserver(resize);observer.observe(el);
+      let last=performance.now();const tick=()=>{frame=requestAnimationFrame(tick);
         const time=performance.now(),share=stillMotion()?1:1-Math.exp(-7*Math.min(.1,(time-last)/1000));last=time;
+        if(pendingMove){
+          const mv=pendingMove;pendingMove=null;
+          const label=tip.current;
+          if(label){
+            const r=el.getBoundingClientRect();
+            const key=flatKey(mv.x,mv.y,r),part=key?partById.get(key):undefined;
+            if(!part){if(lastTipKey!==null||!label.hidden){lastTipKey=null;label.hidden=true;}}
+            else{
+              if(lastTipKey!==part.id){lastTipKey=part.id;label.textContent=part.label;}
+              if(label.hidden)label.hidden=false;
+              const x=mv.x-r.left;
+              label.style.top=`${mv.y-r.top+16}px`;
+              label.style.left=x>r.width/2?'auto':`${x+12}px`;label.style.right=x>r.width/2?`${r.width-x+12}px`:'auto';
+            }
+          }
+        }
         if(exploder){
           const moving=exploder.step(share);
-          if(follow){const view=steer();if(view){camera.position.lerp(view.position,share);controls.target.lerp(view.target,share);if(!moving&&camera.position.distanceTo(view.position)<size*1e-4)follow=false;}}
+          if(follow){const view=steer();if(view){camera.position.lerp(view.position,share);controls!.target.lerp(view.target,share);if(!moving&&camera.position.distanceTo(view.position)<size*1e-4)follow=false;}}
         }
-        if(tween){const p=Math.min(1,(performance.now()-tween.t)/700),e=1-Math.pow(1-p,3);camera.position.lerpVectors(tween.from,tween.to,e);controls.target.lerpVectors(tween.tFrom,tween.tTo,e);if(p>=1)tween=null;}
+        if(tween){const p=Math.min(1,(time-tween.t)/700),e=1-Math.pow(1-p,3);camera.position.lerpVectors(tween.from,tween.to,e);controls!.target.lerpVectors(tween.tFrom,tween.tTo,e);if(p>=1)tween=null;}
         
-        holoMaterial.uniforms.strength.value=0.42+Math.sin(performance.now()/700)*0.08;controls.update();renderer.render(scene,camera);};tick();
-      setState('ready');requestAnimationFrame(()=>renderer.domElement.classList.add('shown'));
-      dispose=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',press);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('pointermove',name);renderer.domElement.removeEventListener('pointerleave',leave);controls.dispose();scene.environment?.dispose();renderer.dispose();holoMaterial.dispose();scene.traverse(o=>{const m=o as Mesh;if(!holo.includes(m)){m.geometry?.dispose();(m.material as import('three').Material|undefined)?.dispose?.();}});renderer.domElement.remove();};
-    }catch(error){console.error('3D model failed',error);if(live)setState('error');}})();
+        holoMaterial.uniforms.strength.value=0.42+Math.sin(time/700)*0.08;controls!.update();renderer.render(scene,camera);};tick();
+      setState('ready');showFrame=requestAnimationFrame(()=>{if(live)renderer.domElement.classList.add('shown');});
+    }catch(error){dispose();console.error('3D model failed',error);if(live)setState('error');}})();
     return()=>{live=false;dispose();api.current=null;};
   },[entry.id,visible]);
   useEffect(()=>{if(!quizMode)api.current?.highlight(active);},[active,quizMode]);

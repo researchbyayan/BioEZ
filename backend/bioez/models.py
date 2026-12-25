@@ -21,12 +21,6 @@ class Molecule(StrictModel):
     formula: str | None = Field(default=None, max_length=100)
     iupac_name: str = Field(default='', max_length=300)
 
-class Arrow(StrictModel):
-    tail: list[int] = Field(min_length=1, max_length=2)
-    head: list[int] = Field(min_length=1, max_length=2)
-    electrons: Literal[1, 2] = 2
-    bend: Literal[-1, 1] = 1
-
 class MarkdownBlock(StrictModel):
     type: Literal['markdown']
     text: str = Field(max_length=60000)
@@ -41,14 +35,14 @@ class ReactionBlock(StrictModel):
     reagents: str = Field(default='', max_length=300)
     conditions: str = Field(default='', max_length=300)
     caption: str = Field(default='', max_length=1000)
-    # forward →, equilibrium ⇌, retrosynthesis ⇒ (product back to starting materials),
-    # no_reaction (crossed arrow: these conditions give no reaction).
-    arrow: Literal['forward', 'equilibrium', 'retrosynthesis', 'no_reaction'] = 'forward'
+    # forward →, equilibrium ⇌, no_reaction (crossed arrow: these conditions give no reaction).
+    arrow: Literal['forward', 'equilibrium', 'no_reaction'] = 'forward'
     @field_validator('arrow', mode='before')
     @classmethod
     def arrow_alias(cls, value):
-        aliases = {'reversible': 'equilibrium', '<=>': 'equilibrium', '⇌': 'equilibrium', 'retro': 'retrosynthesis', '=>': 'retrosynthesis', 'none': 'no_reaction', 'no reaction': 'no_reaction', '->': 'forward', '→': 'forward'}
-        return aliases.get(str(value).strip().lower(), value) if value else 'forward'
+        aliases = {'reversible': 'equilibrium', '<=>': 'equilibrium', '⇌': 'equilibrium', 'none': 'no_reaction', 'no reaction': 'no_reaction', '->': 'forward', '→': 'forward'}
+        mapped = aliases.get(str(value).strip().lower(), value) if value else 'forward'
+        return mapped if mapped in ('forward', 'equilibrium', 'no_reaction') else 'forward'
     @field_validator('reagents', 'conditions', mode='before')
     @classmethod
     def join_list(cls, value):
@@ -56,29 +50,6 @@ class ReactionBlock(StrictModel):
         if isinstance(value, list) and all(isinstance(v, str) for v in value):
             return ', '.join(v.strip() for v in value if v.strip())
         return value
-
-class MechanismStep(StrictModel):
-    smiles: str = Field(min_length=1, max_length=2000)
-    label: str = Field(max_length=500)
-    iupac_name: str = Field(default='', max_length=300)
-    arrows: list[Arrow] = Field(default_factory=list, max_length=12)
-    limitation: str = Field(default='', max_length=500)
-
-class MechanismBlock(StrictModel):
-    type: Literal['mechanism']
-    steps: list[MechanismStep] = Field(min_length=1, max_length=20)
-    family: str = Field(default='', max_length=60)  # e.g. "SN2", shown as a badge
-
-class ResonanceContributor(StrictModel):
-    smiles: str = Field(min_length=1, max_length=2000)
-    label: str = Field(default='', max_length=200)
-    arrows: list[Arrow] = Field(default_factory=list, max_length=12)
-
-class ResonanceBlock(StrictModel):
-    type: Literal['resonance']
-    contributors: list[ResonanceContributor] = Field(min_length=2, max_length=8)
-    hybrid: bool = True
-    caption: str = Field(default='', max_length=1000)
 
 class ClarificationBlock(StrictModel):
     type: Literal['clarification']
@@ -133,7 +104,7 @@ class DiagramBlock(StrictModel):
 
 BIO_TYPES = ('sequence', 'rna_fold', 'gene_map', 'primers', 'protein', 'diagram')
 
-Block = Annotated[MarkdownBlock | MoleculeBlock | ReactionBlock | MechanismBlock | ResonanceBlock | ClarificationBlock | SequenceBlock | RnaFoldBlock | GeneMapBlock | PrimersBlock | ProteinBlock | DiagramBlock, Field(discriminator='type')]
+Block = Annotated[MarkdownBlock | MoleculeBlock | ReactionBlock | ClarificationBlock | SequenceBlock | RnaFoldBlock | GeneMapBlock | PrimersBlock | ProteinBlock | DiagramBlock, Field(discriminator='type')]
 
 class Answer(StrictModel):
     references: list[Reference] = Field(default_factory=list, max_length=12)
@@ -146,12 +117,20 @@ class ImageAttachment(StrictModel):
     data: str = Field(min_length=1, max_length=8_000_000, pattern=r'^[A-Za-z0-9+/]+={0,2}$')
 
 class ChatRequest(StrictModel):
-    command: Literal['versus','stepbystep','synthesis','practice','nomenclature','lab','calc','spectra'] | None = None
+    command: Literal['versus', 'stepbystep', 'practice', 'calc'] | None = None
     conversation_id: str | None = None
     text: str = Field(default='', max_length=12000)
     images: list[ImageAttachment] = Field(default_factory=list, max_length=4)
-    response_style: Literal['balanced','concise','mechanism'] = 'balanced'
+    response_style: Literal['balanced', 'concise'] = 'balanced'
     level: Literal['school','undergraduate','graduate'] = 'undergraduate'
+    @field_validator('command', mode='before')
+    @classmethod
+    def legacy_command(cls, value):
+        return None if value in ('synthesis', 'nomenclature', 'lab', 'spectra') else value
+    @field_validator('response_style', mode='before')
+    @classmethod
+    def legacy_response_style(cls, value):
+        return 'balanced' if value == 'mechanism' else value
     @model_validator(mode='after')
     def has_content(self):
         if not self.text.strip() and not self.images:

@@ -25,13 +25,8 @@ def suggest_followups(blocks, proposed=None, limit=3):
         kind = block.get('type')
         if kind == 'reaction':
             product = next((_name(p) for p in block.get('products', []) if _name(p)), '')
-            local += [f'What is the mechanism of {block.get("caption") or "this reaction"}?'.replace('of The ', 'of the '),
-                      'Why are these reagents and conditions needed?',
+            local += ['Why are these reagents and conditions needed?',
                       f'What side products could form besides {product}?' if product else 'What side products could form?']
-        elif kind == 'mechanism':
-            local += ['Which step is rate-determining, and why?', 'How would the mechanism change under different conditions?']
-        elif kind == 'resonance':
-            local += ['Which resonance contributor matters most, and why?', 'How does resonance make this species more stable?']
         elif kind == 'molecule' and _name(block):
             local += [f'What functional groups does {_name(block)} have?', f'How is {_name(block)} made?']
     for item in local:

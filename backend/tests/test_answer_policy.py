@@ -1,4 +1,6 @@
 import json
+import pytest
+from bioez import drawing
 from bioez.answer_policy import condensed,prose,references
 from bioez.app import prepare_answer,restored_block
 from bioez.models import Molecule
@@ -45,24 +47,6 @@ def test_citation_list_without_heading_moves_and_escapes_are_shown():
     assert prose('g\\u00b7mol') == 'g·mol'
 
 
-def test_step_by_step_splits_the_series_it_is_given_into_one_move_per_step():
-    import json
-    from bioez import stepwise
-    series=[{'smiles':'C1=CC=CC=C1','arrows':[{'tail':[0,1],'head':[1]}]},
-            {'smiles':'[CH+]1[CH-]C=CC=C1','arrows':[{'tail':[1],'head':[1,2]},{'tail':[2,3],'head':[3]}]},
-            {'smiles':'[CH+]1C=C[CH-]C=C1'}]
-    raw=json.dumps({'blocks':[{'type':'markdown','text':'Benzene delocalises its π electrons.'},
-                              *[{'type':'markdown','text':'**Step 1.** model wording'},{'type':'resonance','caption':'Benzene','contributors':series}]*2,
-                              {'type':'markdown','text':'**Answer:** see the steps.'}]})
-    blocks=json.loads(stepwise.steps(raw))['blocks']
-    pairs=[[c['smiles'] for c in b['contributors']] for b in blocks if b['type']=='resonance']
-    assert pairs==[['C1=CC=CC=C1','[CH+]1[CH-]C=CC=C1'],['[CH+]1[CH-]C=CC=C1','[CH+]1C=C[CH-]C=C1']]
-    texts=[b['text'] for b in blocks if b['type']=='markdown']
-    assert texts[1]=='**Step 1.** The bonding electrons of the C1–C2 bond move onto C2, so C2 becomes negative and C1 positive. Each curved arrow is one electron pair.'
-    assert 'model wording' not in ' '.join(texts) and texts[-1]=='**Answer:** see the steps.'
-    assert stepwise.wanted(None,'show the moving electrons') and not stepwise.wanted(None,'what is benzene')
-
-
 def test_title_only_and_linked_references_can_coexist():
     from bioez.answer_policy import references
     result=references([{'title':'Book without URL'},{'title':'Linked article','url':'https://example.org/article'}])
@@ -80,3 +64,13 @@ def test_saved_and_generated_study_text_never_shows_an_em_dash():
     row = ('1', 'Cells', 'A \u2014 B', 'C\u2014D', None, None, '2026-01-01T00:00:00+00:00', None, 0, 0, 0, None, 'x', 'x')
     card = _row_to_flashcard(row)
     assert (card['front'], card['back']) == ('A, B', 'C, D')
+
+@pytest.mark.parametrize('raw,text,expected', [
+    ('{"blocks":[],"visual":false}', 'Hi! How can I help?', False),
+    ('{"blocks":[]}', 'I am doing well, thanks for asking.', False),
+    ('{"blocks":[]}', 'Chloroform oxidises to COCl2 and HCl.', True),
+    ('{"blocks":[]}', 'Water is $\\ce{H2O}$.', True),
+    ('{"blocks":[],"visual":true}', 'Benzene is aromatic.', True),
+])
+def test_the_drawing_step_runs_only_when_the_answer_calls_for_it(raw, text, expected):
+    assert drawing.needed(raw, [{'type': 'markdown', 'text': text}]) is expected

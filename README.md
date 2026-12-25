@@ -53,10 +53,9 @@ BioEZ is part of [LabEZ](https://labezhq.github.io/), with its chemistry sibling
 | **A protein** | Facts from UniProt and an interactive 3D structure from the Protein Data Bank. |
 | **DNA, RNA or primers** | Sequence analysis, RNA folding, gene maps and primer checks. |
 | **A molecule or reaction** | A validated 2D drawing with its name and formula, and a 3D view when available. |
-| **A mechanism** | Ordered steps with bond changes, lone pairs and curved arrows. |
 | **An image explanation** | An attached, pasted or dropped image read by a capable model or a separate image reader. |
 
-Choose **Quick answer**, **Explain** or **Mechanism** for the amount of detail you need. Your study level (high school, university or graduate) lives in Settings.
+Choose **Quick answer** or **Explain** for the amount of detail you need. Your study level (high school, university or graduate) lives in Settings.
 
 ### Study
 
@@ -66,7 +65,7 @@ Choose **Quick answer**, **Explain** or **Mechanism** for the amount of detail y
 
 ### What makes the answers useful
 
-- **71 built-in diagrams.** 31 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
+- **72 built-in diagrams.** 32 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
 - **Expandable 3D models.** Slide **Expand** to pull a model apart until every piece is laid out flat. The whole body separates into its systems, then into 381 named parts.
 - **Calculated, not guessed.** Sequence results come from Biopython, RNA folding from ViennaRNA and primer checks from Primer3. Gene and protein records come from NCBI, UniProt and the Protein Data Bank.
 - **Checked structures.** RDKit validates supported molecules, formulas, charge and stereochemistry before they are drawn.
@@ -92,7 +91,7 @@ Show the structure of human hemoglobin and explain how it carries oxygen.
 Translate this DNA into protein: ATGGCCAAATTTGGGTAA
 ```
 
-Type `/` while writing a question, then **click** a command in the menu to activate it. Commands include comparison, step-by-step work, practice, lab questions, calculations, nomenclature, synthesis and spectra.
+Type `/` while writing a question, then **click** a command in the menu to activate it. Commands include comparison, step-by-step work, practice and calculations.
 
 ## Your data
 

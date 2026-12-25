@@ -1,7 +1,7 @@
 """Representative offline workload for profiling BioEZ's backend (no network, no AI provider).
 
-It runs the answer pipeline the way a chat does: validating and drawing molecules, reactions,
-mechanisms and resonance, cleaning Markdown, and the offline biology tools. Used with
+It runs the answer pipeline the way a chat does: validating and drawing molecules and
+reactions, cleaning Markdown, and the offline biology tools. Used with
 fast-anything: fast-anything scan -- .venv/bin/python scripts/perf_workload.py
 """
 import json
@@ -11,17 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
 
-from bioez import mechanisms  # noqa: E402
 from bioez.app import prepare_answer  # noqa: E402
 
-FAMILIES = [
-    ('SN2', ['CCBr', '[OH-]']), ('E1', ['CC(C)(C)Br', 'O']), ('HX addition', ['CC=C', 'Br']),
-    ('halogen addition', ['C=C', 'BrBr']), ('nucleophilic addition', ['CC=O', '[C-]#N']),
-    ('hydride reduction', ['CC(C)=O', '[BH4-]']), ('nucleophilic acyl substitution', ['CC(=O)Cl', 'N']),
-    ('saponification', ['CC(=O)OCC', '[OH-]']), ('electrophilic aromatic substitution', ['c1ccccc1', 'O=[N+]=O']),
-    ('Diels-Alder', ['C=CC=C', 'C=C']), ('aldol', ['CC=O']), ('Michael addition', ['CC(C)=O', 'C=CC(C)=O']),
-    ('pinacol', ['CC(C)(O)C(C)(C)O']), ('acid-base', ['CC(=O)O', 'N']),
-]
 MOLECULES = ['CCO', 'CC(=O)Oc1ccccc1C(=O)O', 'CC(C)Cc1ccc(C(C)C(=O)O)cc1', 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',
              'OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O', 'NC(Cc1ccccc1)C(=O)O', 'C1=CC=C2C(=C1)C=CC=C2',
              'CC(C)=O', 'OC(=O)CC(O)(CC(=O)O)C(=O)O', 'Nc1ncnc2[nH]cnc12']
@@ -38,10 +29,11 @@ def answers():
     yield {'blocks': [{'type': 'molecule', 'smiles': s, 'label': s} for s in MOLECULES]}
     yield {'blocks': [{'type': 'reaction', 'reactants': [{'smiles': 'CCO'}, {'smiles': 'CC(=O)O'}],
                        'products': [{'smiles': 'CCOC(C)=O'}, {'smiles': 'O'}], 'reagents': 'H2SO4', 'conditions': 'heat'}]}
-    yield {'blocks': [{'type': 'resonance', 'caption': 'Acetate', 'contributors': [{'smiles': 'CC(=O)[O-]'}, {'smiles': 'CC([O-])=O'}]}]}
-    for name, reactants in FAMILIES:
-        yield {'blocks': [mechanisms.build(name, reactants)]}
     yield {'blocks': [{'type': 'sequence', 'kind': 'dna', 'sequence': DNA},
+                      {'type': 'gene_map', 'title': 'Lac operon', 'length': 5300,
+                       'features': [{'name': 'lacZ', 'start': 1, 'end': 3075, 'strand': 1, 'kind': 'gene'},
+                                    {'name': 'lacY', 'start': 3127, 'end': 4380, 'strand': 1, 'kind': 'gene'},
+                                    {'name': 'lacA', 'start': 4443, 'end': 5054, 'strand': 1, 'kind': 'gene'}]},
                       {'type': 'primers', 'primers': [{'name': 'F', 'sequence': 'ATGGTGCATCTGACTCCTGA'}, {'name': 'R', 'sequence': 'TTAGTGATACTTGTGGGCCA'}]},
                       {'type': 'rna_fold', 'sequence': 'GGGCGCAAGCCUUCGGGCUUGCGCCCAGGGAAACCCUGCAUGCAAAGCAUGC'}]}
 

@@ -62,7 +62,8 @@ function createCaptureBridge({ app, nativeImage, dialog, getWindow, deliver, can
       return res.end();
     }
     if (req.method === 'GET' && req.url === '/ping') return send(200, { app: 'bioez', version: app.getVersion() });
-    const url = new URL(req.url, 'http://127.0.0.1');
+    let url;
+    try { url = new URL(req.url || '/', 'http://127.0.0.1'); } catch { return send(400, { error: 'Bad request.' }); }
     // The side panel reads the answer as it arrives. Only an extension the person already allowed may read it.
     // POST, because an extension's GET under its host permission carries no Origin to check.
     if (req.method === 'POST' && url.pathname === '/result') {

@@ -5,9 +5,25 @@
 import {createRequire} from 'node:module';
 import path from 'node:path';
 const require=createRequire(import.meta.url);
-const choice=process.env.BIOEZ_ELECTRON;
-export const legacy=choice?choice==='legacy':process.platform==='darwin'&&process.arch==='x64';
-const packageName=legacy?'electron39':'electron';
-export const electronBinary=require(packageName);
-export const electronVersion=require(`${packageName}/package.json`).version;
-export const electronDist=path.join(path.dirname(require.resolve(`${packageName}/package.json`)),'dist');
+export function isLegacyTarget(platform=process.platform,arch=process.arch,choice=process.env.BIOEZ_ELECTRON){
+ return choice?choice==='legacy':platform==='darwin'&&arch==='x64';
+}
+export function electronTarget({platform=process.platform,arch=process.arch,choice=process.env.BIOEZ_ELECTRON,resolve=id=>require.resolve(id),load=id=>require(id)}={}){
+ const isLegacy=isLegacyTarget(platform,arch,choice);
+ const packageName=isLegacy?'electron39':'electron';
+ const packageDir=path.dirname(resolve(`${packageName}/package.json`));
+ const version=load(`${packageName}/package.json`).version;
+ const dist=path.join(packageDir,'dist');
+ return {legacy:isLegacy,packageName,packageDir,version,dist};
+}
+const target=electronTarget();
+export const legacy=target.legacy;
+export const electronDir=target.packageDir;
+export const electronBinary=require(target.packageName);
+export const electronVersion=target.version;
+export const electronDist=target.dist;
+export function electronLicenseCandidates(name,{version=electronVersion,dist=electronDist,rootDir}={}){
+ const dir=path.dirname(dist);
+ if(name==='Electron')return [path.join(dir,'LICENSE'),path.join(dist,'LICENSE')];
+ return [path.join(dist,'LICENSES.chromium.html'),...(version==='45.8.2'&&rootDir?[path.join(rootDir,'licenses/chromium-LICENSES-electron-45.html.gz')]:[])];
+}

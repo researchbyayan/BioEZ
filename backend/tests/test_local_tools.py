@@ -37,11 +37,3 @@ def test_only_explicit_calculations_are_intercepted():
 def test_offline_element_reference():
     result=answer('atomic properties of oxygen')
     assert 'Oxygen (O)' in result and '| Atomic number | 8 |' in result
-
-
-def test_calculated_chlorine_isotope_envelope():
-    from bioez.local_tools import isotope_table
-    table=isotope_table('Cl2')
-    assert '100.00' in table and '63.99' in table and '10.24' in table
-    assert 'fragmentation' in table and 'z = +1' in table
-    assert isotope_table('C201H404') is None

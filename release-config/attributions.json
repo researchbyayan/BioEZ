@@ -13,17 +13,6 @@
       ]
     },
     {
-      "id": "seq-encode",
-      "name": "seq_encode",
-      "url": "https://github.com/hcji/seq_encode",
-      "group": "software",
-      "license": "MIT",
-      "note": "Optional sequence diagnostics; vendored commit 9515620390910dba252c67feb17223717448e119.",
-      "licenseFiles": [
-        "backend/vendor/seq_encode/LICENSE"
-      ]
-    },
-    {
       "id": "vitrio",
       "name": "Vitrio",
       "url": "https://github.com/eamonliu/vitrio",
@@ -100,48 +89,12 @@
       "licenseFiles": []
     },
     {
-      "id": "reshiki",
-      "name": "ReShiki",
-      "url": "https://github.com/Ameyanagi/ReShiki",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Arrow conventions reference; no upstream code redistributed.",
-      "licenseFiles": []
-    },
-    {
       "id": "markdown-simplechem",
       "name": "markdown-simplechem",
       "url": "https://github.com/dmishin/markdown-simplechem",
       "group": "reference",
       "license": "Reference only",
       "note": "Plain-text biology arrow conventions; no upstream code redistributed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "chemaxon",
-      "name": "Chemaxon documentation",
-      "url": "https://docs.chemaxon.com",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Electron-flow conventions reference; no proprietary editor code/assets redistributed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "rmg",
-      "name": "RMG-Py",
-      "url": "https://github.com/ReactionMechanismGenerator/RMG-Py",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Reaction-recipe research reference. The full RMG solver is not bundled or executed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "molbart",
-      "name": "MolBART",
-      "url": "https://github.com/MolecularAI/MolBART",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "SMILES-model research reference; no model/checkpoint bundled or executed.",
       "licenseFiles": []
     },
     {

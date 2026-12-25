@@ -6,10 +6,21 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 type Three = typeof THREE_NS;
 type Std = THREE_NS.MeshStandardMaterial;
 
+// One baked studio PMREM per WebGLRenderer; reused across model openings and freed when the renderer is disposed.
+const studioEnvs = new WeakMap<THREE_NS.WebGLRenderer, THREE_NS.WebGLRenderTarget>();
+
+export function disposeEnvironment(renderer: THREE_NS.WebGLRenderer) {
+  const target = studioEnvs.get(renderer);
+  if (target) {
+    target.dispose();
+    studioEnvs.delete(renderer);
+  }
+}
+
 export function light(THREE: Three, renderer: THREE_NS.WebGLRenderer, scene: THREE_NS.Scene) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.94;
-  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace && renderer.outputColorSpace !== THREE.SRGBColorSpace) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
   }
 
@@ -19,36 +30,41 @@ export function light(THREE: Three, renderer: THREE_NS.WebGLRenderer, scene: THR
   // colour), which would blow out front views relative to the back; capping them
   // to gentle ~1.0-2.2 nit softboxes keeps colours rich while giving crisp small
   // wet specular highlights.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new RoomEnvironment();
-  envScene.traverse((o) => {
-    const obj = o as unknown as {isLight?: boolean; intensity: number; isMesh?: boolean; material?: Std & {isMeshBasicMaterial?: boolean}};
-    if (obj.isLight) {
-      obj.intensity *= 0.08;
-    } else if (obj.isMesh && obj.material) {
-      const m = obj.material;
-      if (m.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0)) {
-        const ei = typeof m.emissiveIntensity === 'number' ? m.emissiveIntensity : 1;
-        const peak = Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * ei;
-        const target = Math.min(peak * 0.055, 2.0);
-        if (peak > 0) m.emissive.multiplyScalar(target / peak);
-      }
-      if (m.isMeshBasicMaterial && m.color) {
-        const peak = Math.max(m.color.r, m.color.g, m.color.b);
-        if (peak > 1.0) {
-          const target = Math.min(peak * 0.055, 2.0);
-          m.color.multiplyScalar(target / peak);
-        } else {
+  let target = studioEnvs.get(renderer);
+  if (!target) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new RoomEnvironment();
+    envScene.traverse((o) => {
+      const obj = o as unknown as {isLight?: boolean; intensity: number; isMesh?: boolean; material?: Std & {isMeshBasicMaterial?: boolean}};
+      if (obj.isLight) {
+        obj.intensity *= 0.08;
+      } else if (obj.isMesh && obj.material) {
+        const m = obj.material;
+        if (m.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0)) {
+          const ei = typeof m.emissiveIntensity === 'number' ? m.emissiveIntensity : 1;
+          const peak = Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * ei;
+          const cap = Math.min(peak * 0.055, 2.0);
+          if (peak > 0) m.emissive.multiplyScalar(cap / peak);
+        }
+        if (m.isMeshBasicMaterial && m.color) {
+          const peak = Math.max(m.color.r, m.color.g, m.color.b);
+          if (peak > 1.0) {
+            const cap = Math.min(peak * 0.055, 2.0);
+            m.color.multiplyScalar(cap / peak);
+          } else {
+            m.color.multiplyScalar(0.14);
+          }
+        } else if (m.color) {
           m.color.multiplyScalar(0.14);
         }
-      } else if (m.color) {
-        m.color.multiplyScalar(0.14);
       }
-    }
-  });
-  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-  envScene.dispose();
-  pmrem.dispose();
+    });
+    target = pmrem.fromScene(envScene, 0.04);
+    envScene.dispose();
+    pmrem.dispose();
+    studioEnvs.set(renderer, target);
+  }
+  scene.environment = target.texture;
 
   // Gentle cool-top / dark-plum-bottom studio fill grounded in #0f0a1a
   const fillHemi = new THREE.HemisphereLight(0xeae6ff, 0x1c1030, 0.46);
@@ -441,6 +457,8 @@ const FRAG_FRESNEL = /* glsl */ `
 }
 `;
 
+const PROGRAM_CACHE_KEY = () => 'bioez-std-v7';
+
 export function material(THREE: Three, { model, part, base, size }: { model: string; part: string; base: Std; size: number }): Std {
   const kind = classify(model, part, base);
   const p = PRESETS[kind];
@@ -468,7 +486,7 @@ export function material(THREE: Three, { model, part, base, size }: { model: str
   if (base.alphaTest) opts.alphaTest = base.alphaTest;
 
   const mat = new THREE.MeshStandardMaterial(opts);
-  mat.customProgramCacheKey = () => 'bioez-std-v7';
+  mat.customProgramCacheKey = PROGRAM_CACHE_KEY;
 
   const uBioScale = { value: new THREE.Vector3(sx, sy, sx) };
   const uBioNoise = { value: new THREE.Vector4(p.bump, p.colorVar, p.roughVar, p.rimWhiten) };

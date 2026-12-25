@@ -33,6 +33,7 @@ function resolveRoute(command, payload) {
     return ['POST','/conversations/'+payload.id+'/rewind'];
   }
   if (command === 'suggestQuestion') {
+    // Legacy 'mechanism' mode is accepted here and coerced to 'balanced' in main.cjs.
     if (!payload || !UUID.test(payload.id) || !['concise','balanced','mechanism'].includes(payload.mode) || (payload.command && !/^[a-z]{2,20}$/.test(payload.command))) throw new Error('Invalid suggestion request.');
     return ['POST','/conversations/'+payload.id+'/suggest'];
   }

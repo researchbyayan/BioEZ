@@ -10,7 +10,7 @@ export function formulaText(formula:string){
   return match?sub(match[1])+sup(match[3]+match[2]):sub(formula);
 }
 // Reagent text without LaTeX: "$\text{AlCl}_3$" -> "AlCl₃", "CH3OH" -> "CH₃OH".
-// Plain-text arrows and symbols, after markdown-simplechem (MIT): "<=>" ⇌, "<->" ↔ (resonance), "->" →, "hnu" hν.
+// Plain-text arrows and symbols, after markdown-simplechem (MIT): "<=>" ⇌, "<->" ↔, "->" →, "hnu" hν.
 const ARROWS:[RegExp,string][]=[[/<=>|<>/g,'⇌'],[/<->/g,'↔'],[/->/g,'→'],[/=>/g,'⇒'],[/\bhnu\b/g,'hν']];
 export const chemArrows=(text:string)=>ARROWS.reduce((value,[pattern,glyph])=>value.replace(pattern,glyph),text);
 export function plainChem(text:string){
@@ -25,9 +25,4 @@ export function moleculeCaption(smiles:string,label:string,formula?:string){
   const normalize=(value:string)=>value.replace(/[₀-₉]/g,d=>String(subscripts.indexOf(d))).replace(/\s/g,'').toLowerCase();
   if(known[smiles]&&(!label||normalize(label)===normalize(formula||'')||normalize(label)===normalize(smiles)))return known[smiles];
   return formula&&normalize(label)===normalize(formula)?formulaText(formula):label;
-}
-
-export function spectralAssignment(text:string){
-  return plainChem(text.replace(/(?<![A-Za-z0-9])(13|35|37|79|81)(C|Cl|Br)(?=\d|\b)/g,(_,mass:string,element:string)=>sup(mass)+element))
-    .replace(/\]([+-])/g,(_,sign:string)=>']'+sup(sign));
 }

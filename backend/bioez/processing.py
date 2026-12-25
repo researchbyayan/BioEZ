@@ -1,6 +1,7 @@
 """Keep native biology failures and expensive depictions out of the API process."""
 import asyncio
 import multiprocessing
+import threading
 
 
 class ProcessingError(ValueError):
@@ -70,6 +71,8 @@ class _WarmWorkers:
 
     def __init__(self):
         self.idle = []
+        self._lock = threading.Lock()
+        self._spawning = 0
 
     def _spawn(self):
         context = multiprocessing.get_context('spawn')
@@ -80,28 +83,87 @@ class _WarmWorkers:
         return process, parent
 
     def take(self):
-        while self.idle:
-            worker = self.idle.pop()
-            if worker[0].is_alive():
-                return worker
-        return self._spawn()
+        dead = []
+        worker = None
+        with self._lock:
+            while self.idle:
+                candidate = self.idle.pop()
+                if candidate[0].is_alive():
+                    worker = candidate
+                    break
+                dead.append(candidate)
+        for item in dead:
+            self.retire(item)
+        return worker if worker is not None else self._spawn()
 
     def give(self, worker):
-        if worker[0].is_alive() and len(self.idle) < self.LIMIT:
-            self.idle.append(worker)
-        else:
-            self.retire(worker)
+        dead = []
+        with self._lock:
+            alive = []
+            for item in self.idle:
+                if item[0].is_alive():
+                    alive.append(item)
+                else:
+                    dead.append(item)
+            self.idle = alive
+            if worker[0].is_alive() and len(self.idle) < self.LIMIT:
+                self.idle.append(worker)
+            else:
+                dead.append(worker)
+        for item in dead:
+            self.retire(item)
 
     def retire(self, worker):
         process, connection = worker
-        if process.is_alive():
-            process.kill()
-        process.join(1)
-        connection.close()
+        try:
+            if process.is_alive():
+                process.kill()
+        except Exception:
+            pass
+        try:
+            process.join(1)
+        except Exception:
+            pass
+        try:
+            connection.close()
+        except Exception:
+            pass
 
     def prewarm(self, count=1):
-        while len([w for w in self.idle if w[0].is_alive()]) < min(count, self.LIMIT):
-            self.idle.append(self._spawn())
+        target = min(count, self.LIMIT)
+        while True:
+            dead = []
+            with self._lock:
+                alive = []
+                for item in self.idle:
+                    if item[0].is_alive():
+                        alive.append(item)
+                    else:
+                        dead.append(item)
+                self.idle = alive
+                if len(self.idle) + self._spawning >= target:
+                    need = False
+                else:
+                    self._spawning += 1
+                    need = True
+            for item in dead:
+                self.retire(item)
+            if not need:
+                return
+            worker = None
+            try:
+                worker = self._spawn()
+            finally:
+                extra = None
+                with self._lock:
+                    self._spawning -= 1
+                    if worker is not None:
+                        if worker[0].is_alive() and len(self.idle) < self.LIMIT:
+                            self.idle.append(worker)
+                        else:
+                            extra = worker
+                if extra is not None:
+                    self.retire(extra)
 
 
 WORKERS = _WarmWorkers()
@@ -128,16 +190,25 @@ async def process_biology(operation, payload, timeout=25):
                 blocks=[]
         else:
             blocks=[block for text in payload for block in complete_blocks(text)]
-        if not any(isinstance(block,dict) and block.get('type') in ('molecule','reaction','mechanism','resonance','sequence','rna_fold','gene_map','primers','protein') for block in blocks):
+        if not any(isinstance(block,dict) and block.get('type') in ('molecule','reaction','sequence','rna_fold','gene_map','primers','protein') for block in blocks):
             if operation=='partial':
                 return _partial_result(payload)
             from .app import prepare_answer
             return prepare_answer(payload)
-    worker = WORKERS.take()
-    process, connection = worker
+    worker = None
     healthy = False
     try:
-        connection.send((operation, payload))
+        for attempt in range(2):
+            worker = WORKERS.take() if attempt == 0 else WORKERS._spawn()  # no await: a cancelled question must not lose a worker
+            process, connection = worker
+            try:
+                connection.send((operation, payload))
+                break
+            except (EOFError, OSError) as exc:
+                failed_worker, worker = worker, None
+                await asyncio.to_thread(WORKERS.retire, failed_worker)
+                if attempt == 1:
+                    raise ProcessingError('The structure renderer stopped unexpectedly. Your chat is safe; retry this answer.') from exc
         # poll() is nonblocking. Receive the potentially large SVG result off the API loop.
         async def receive():
             while True:
@@ -162,9 +233,10 @@ async def process_biology(operation, payload, timeout=25):
             raise ProcessingError(result)
         return result
     finally:
-        if healthy:
-            WORKERS.give(worker)
-        else:
-            await asyncio.to_thread(WORKERS.retire, worker)
+        if worker is not None:
+            if healthy:
+                WORKERS.give(worker)
+            else:
+                await asyncio.to_thread(WORKERS.retire, worker)
         # Keep one warm worker ready for the next job.
         await asyncio.to_thread(WORKERS.prewarm, 1)

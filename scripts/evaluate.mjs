@@ -51,7 +51,7 @@ page.on('crash',()=>crashes.push({time:new Date().toISOString(),type:'renderer-c
 page.on('pageerror',error=>pageErrors.push(error.message));
 const summary={kind:'live-nvidia',model:config.model,endpoint:config.endpoint,profile,started:new Date().toISOString(),results,crashes};
 async function persist(){await writeFile(path.join(directory,'results.json'),JSON.stringify(summary,null,2));}
-function flatten(blocks){return blocks.flatMap(b=>[b,...flatten(b.reactants||[]),...flatten(b.products||[]),...flatten(b.steps||[])]);}
+function flatten(blocks){return blocks.flatMap(b=>[b,...flatten(b.reactants||[]),...flatten(b.products||[])]);}
 async function screenshotAnswer(id){
   const files=[];
   const scroller=page.locator('.conversation-scroll');
@@ -111,7 +111,7 @@ try{
       const all=flatten(blocks),prose=blocks.filter(b=>b.type==='markdown').map(b=>b.text).join('\n');
       const combined=JSON.stringify(all).toLowerCase();
       const errors=all.filter(b=>b.type==='error').map(b=>b.text).concat(events.filter(e=>e.type==='error').map(e=>e.message));
-      const observations={wordCount:prose.split(/\s+/).filter(Boolean).length,markdownBlocks:blocks.filter(b=>b.type==='markdown').length,molecules:all.filter(b=>b.svg&&b.smiles).length,reactions:blocks.filter(b=>b.type==='reaction').length,mechanisms:blocks.filter(b=>b.type==='mechanism').length,clarifications:blocks.filter(b=>b.type==='clarification').length,hasQuestion:/\?\s*$/.test(prose),katexErrors:await page.locator('.katex-error').count(),missingTerms:test.terms.filter(t=>!combined.includes(t.toLowerCase())),smiles:all.filter(b=>b.smiles).map(b=>b.smiles)};
+      const observations={wordCount:prose.split(/\s+/).filter(Boolean).length,markdownBlocks:blocks.filter(b=>b.type==='markdown').length,molecules:all.filter(b=>b.svg&&b.smiles).length,reactions:blocks.filter(b=>b.type==='reaction').length,clarifications:blocks.filter(b=>b.type==='clarification').length,hasQuestion:/\?\s*$/.test(prose),katexErrors:await page.locator('.katex-error').count(),missingTerms:test.terms.filter(t=>!combined.includes(t.toLowerCase())),smiles:all.filter(b=>b.smiles).map(b=>b.smiles)};
       const screenshots=await screenshotAnswer(test.id);
       result={...result,status:errors.length?'answer-error':'completed',durationMs:Date.now()-started,conversation_id:cid,blocks,errors,observations,screenshots,pageErrors:pageErrors.slice(errorStart)};
     }catch(error){

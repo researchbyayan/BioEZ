@@ -1,13 +1,13 @@
 export type ProviderName = 'openai' | 'anthropic' | 'gemini' | 'compatible' | 'ollama';
 export interface Config {provider:ProviderName;model:string;endpoint:string;api_key?:string;auth_mode?:'api_key'|'none';fallbacks?:string[]}
 export interface ConfigState {vision_config?:Config|null;vision_has_key?:boolean;config:Config|null;has_key:boolean;warning:string;ready?:boolean;image_support?:'supported'|'unsupported'|'unknown';saved_keys?:Partial<Record<string,boolean>>;vision_saved_keys?:Partial<Record<string,boolean>>}
-export interface Molecule {properties?:[string,string][];source?:{label:string;url:string};interpreted?:string;smiles:string;label:string;formula?:string;iupac_name?:string;name_source?:'local'|'model'|'unavailable';svg:string;svg_changes?:string;atom_charges?:number[];encoding?:{available:boolean;shape?:number[];warning?:string;alphabet?:Record<string,number>;one_hot_indices?:number[]}}
+export interface Molecule {properties?:[string,string][];source?:{label:string;url:string};interpreted?:string;smiles:string;label:string;formula?:string;iupac_name?:string;name_source?:'local'|'model'|'unavailable';svg:string;svg_changes?:string}
 export type Block = {id:string;references?:{title:string;url?:string;provenance:string}[]} & (
   | {type:'markdown';text:string}
   | ({type:'molecule'} & Molecule)
-  | {type:'reaction';reactants:Molecule[];products:Molecule[];svg:string;caption:string;reagents:string;conditions:string;arrow?:'forward'|'equilibrium'|'retrosynthesis'|'no_reaction'}
-  | {type:'mechanism';family?:string;steps:{arrows_derived?:boolean;completed?:string;bond_changes?:{action:string;label:string;before:number;after:number}[];smiles:string;label:string;svg:string|null;limitation:string;iupac_name?:string;formula?:string;name_source?:string}[]}
-  | {type:'resonance';flow_summary?:string;caption:string;contributors:{bond_changes?:{action:string;label:string;before:number;after:number}[];smiles:string;label:string;svg:string;formula?:string;limitation:string;arrows_derived?:boolean}[];hybrid:{svg:string;label:string}|null}
+  | {type:'reaction';reactants:Molecule[];products:Molecule[];svg:string;caption:string;reagents:string;conditions:string;arrow?:'forward'|'equilibrium'|'no_reaction'}
+  | {type:'mechanism';caption?:string;steps:{label?:string;svg?:string|null}[]}
+  | {type:'resonance';caption?:string;contributors:{label?:string;svg?:string|null}[];hybrid?:{svg?:string|null;label?:string}|null}
   | {type:'clarification';question:string;options:string[]}
   | {type:'error';text:string}
   | {type:'sequence';kind:'dna'|'rna'|'protein';label:string;sequence:string;length:number;facts:[string,string][];reverse_complement?:string;transcript?:string;translation?:string;source:string}
@@ -56,7 +56,7 @@ export interface Bridge {
   request(command:'structure3d',payload:{smiles:string}):Promise<Structure3D>;
   request(command:'proteinStructure',payload:{pdb:string}):Promise<{pdb:string;data:string}>;
   request(command:'analyseStructure',payload:{smiles:string}):Promise<StructureAnalysis>;
-  request(command:'suggestQuestion',payload:{id:string;mode:'concise'|'balanced'|'mechanism';command?:string}):Promise<{question:string}>;
+  request(command:'suggestQuestion',payload:{id:string;mode:'concise'|'balanced';command?:string}):Promise<{question:string}>;
   request(command:'rewindConversation',payload:{id:string;before_message_id:string}):Promise<{id:string;messages:Message[]}>;
   windowAction(action:'minimize'|'toggle-maximize'|'toggle-fullscreen'|'close'|'repaint'):Promise<boolean>;
   zoom?(action:'in'|'out'|'reset'):Promise<number>;
@@ -106,7 +106,7 @@ export interface Bridge {
   request(command:'getMastery',payload?:{source?:import('./mastery').QuizSource;limit?:number}):Promise<import('./mastery').MasterySummary>;
   request(command:'recordQuizResult',payload:{topic:string;source:import('./mastery').QuizSource;correct:number;total:number;details?:Record<string,unknown>|null}):Promise<import('./mastery').QuizResultItem>;
   request(command:'clearMastery',payload?:{topic?:string}):Promise<{ok:boolean;deleted:number}>;
-  chat(payload:{command?:string|null;text:string;images:ImageAttachment[];conversation_id:string|null;response_style?:'balanced'|'concise'|'mechanism';level?:'school'|'undergraduate'|'graduate'}):Promise<void>;
+  chat(payload:{command?:string|null;text:string;images:ImageAttachment[];conversation_id:string|null;response_style?:'balanced'|'concise';level?:'school'|'undergraduate'|'graduate'}):Promise<void>;
   cancel():Promise<void>;
   saveImage(payload:{format:'svg'|'png';data:string}):Promise<boolean>;
   onEvent(callback:(event:ChatEvent)=>void):()=>void;

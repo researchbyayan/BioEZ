@@ -9,7 +9,7 @@ async function mockChats(page:Page){
     const chats=new Map<string,Chat>();
     const add=(id:string,title:string,question:string,answer:string)=>chats.set(id,{id,title,pinned:false,archived:false,updated:'2026-10-29T10:00:00Z',messages:[{id:id+'-u',role:'user',content:{text:question,images:[]}},{id:id+'-a',role:'assistant',content:[{id:'m',type:'markdown',text:answer}]}]});
     add('chat-1','Ethanol polarity','Why is ethanol polar?','Ethanol has an O–H bond.');
-    add('chat-2','Benzene resonance','Draw benzene resonance','Benzene has two Kekulé structures.');
+    add('chat-2','Glucose structure','Draw glucose','Glucose is a six-carbon monosaccharide.');
     let listener:(event:unknown)=>void=()=>{};let next=3;
     const w=window as unknown as {bioez:unknown;release:()=>void};
     w.bioez={
@@ -69,8 +69,8 @@ test('a new chat shows in the history as soon as its answer starts',async({page}
 
 test('a new conversation opened mid-answer stays empty and the answer lands in its own chat',async({page})=>{
   await mockChats(page);await page.goto('/');
-  await history(page).getByTitle('Benzene resonance',{exact:true}).click();
-  await ask(page,'And toluene?');
+  await history(page).getByTitle('Glucose structure',{exact:true}).click();
+  await ask(page,'And fructose?');
   await expect(page.getByText('First part of the answer.')).toBeVisible();
   await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await expect(page.locator('.message')).toHaveCount(0);
@@ -78,9 +78,9 @@ test('a new conversation opened mid-answer stays empty and the answer lands in i
   await expect(page.getByRole('button',{name:'Stop',exact:false})).toHaveCount(0);
   await finish(page);
   await expect(page.locator('.message')).toHaveCount(0);
-  await history(page).getByTitle('Benzene resonance',{exact:true}).click();
+  await history(page).getByTitle('Glucose structure',{exact:true}).click();
   await expect(page.getByText('Second part of the answer.')).toBeVisible();
-  await expect(page.locator('.message').getByText('And toluene?')).toBeVisible();
+  await expect(page.locator('.message').getByText('And fructose?')).toBeVisible();
 });
 
 test('a new chat started mid-answer then left shows nothing of the running answer',async({page})=>{
@@ -130,10 +130,10 @@ test('composer stays open on the home page, collapses in a chat, preserves a dra
 
 
 test('streamed answers do not force the reader to the bottom',async({page})=>{
-  await mockChats(page);await page.goto('/');await ask(page,'Explain a long mechanism');
+  await mockChats(page);await page.goto('/');await ask(page,'Explain cellular respiration');
   await expect(page.getByText('First part of the answer.')).toBeVisible();
   const emit=(text:string)=>page.evaluate(text=>(window as unknown as {emit:(e:unknown)=>void}).emit({type:'block',block:{id:String(text.length),type:'markdown',text}}),text);
-  await emit(Array.from({length:90},(_,i)=>`Paragraph ${i}. Electron movement is shown in the mechanism.`).join('\n\n'));
+  await emit(Array.from({length:90},(_,i)=>`Paragraph ${i}. Pyruvate enters the citric acid cycle.`).join('\n\n'));
   const scroller=page.locator('.conversation-scroll');
   await scroller.evaluate(el=>{el.scrollTop=0;});
   const before=await scroller.evaluate(el=>el.scrollTop);
@@ -218,7 +218,7 @@ test('floating chatbox stays put, follows up on an answer and clears on chat nav
   await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
   await expect(page.locator('.message.user').last().locator('.user-reply-quote')).toContainText('Ethanol has an O–H bond.');
   await expect(page.getByText('First part of the answer.')).toBeVisible();await finish(page);
-  await history(page).getByTitle('Benzene resonance',{exact:true}).click();
+  await history(page).getByTitle('Glucose structure',{exact:true}).click();
   await expect(page.locator('.composer-context-header')).toHaveCount(0);
 });
 
@@ -331,36 +331,6 @@ test('double-clicking the scrollbar thumb snaps to the latest message',async({pa
   await page.mouse.dblclick(thumb.x+thumb.width/2,thumb.y+8);
   await expect.poll(()=>page.locator('.conversation-scroll').evaluate(e=>Math.round(e.scrollHeight-e.scrollTop-e.clientHeight))).toBeLessThan(16);
   await page.screenshot({path:test.info().outputPath('scrollbar-thumb.png'),clip:{x:1260,y:60,width:60,height:780}});
-});
-
-test('spectra tables always receive local graphs with axes and prediction limits',async({page})=>{
-  await mockChats(page);await page.goto('/');await ask(page,'Show ethanol spectra');
-  await page.evaluate(()=>{
-    const emit=(window as unknown as {emit:(e:unknown)=>void}).emit;
-    emit({type:'block',block:{id:'spectra',type:'markdown',text:'**IR**\n\n| cm⁻¹ | Assignment |\n|---|---|\n| 3350 | O–H |\n\n**¹H NMR**\n\n| δ ppm | Assignment |\n|---|---|\n| 1.2 | CH3 |\n| , | no protons |\n\n**¹³C NMR**\n\n| δ ppm | Assignment |\n|---|---|\n| 58 | CH2 |\n\n**MS**\n\n| m/z | Ion |\n|---|---|\n| 46 | M+ |'}});
-  });
-  await expect(page.locator('.spectrum-figure svg')).toHaveCount(4);
-  await expect(page.locator('.spectrum-figure').first()).toContainText('Transmittance (%)');
-  await expect(page.locator('.spectrum-figure').first()).toContainText('cm⁻¹');
-  // The figure can re-render as the answer settles, so retry until a peak is selected.
-  const graph=page.locator('.spectrum-figure svg').first();
-  await expect(async()=>{
-    if(await graph.getAttribute('tabindex')!=='0')await page.getByRole('button',{name:'Highlight IR peaks',exact:true}).click();
-    await expect(graph).toHaveAttribute('tabindex','0',{timeout:1000});await graph.focus();await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.spectral-table-selected')).toHaveCount(1,{timeout:1000});
-  }).toPass({timeout:10000});
-  // The selected band shows through its highlighted table row; no separate list.
-  await expect(page.locator('.spectrum-selection')).toHaveCount(0);
-
-  await expect(page.getByRole('cell',{name:'–',exact:true})).toBeVisible();
-  const tableFrame=page.locator('.markdown-table-scroll').first();
-  await expect(tableFrame).toHaveCSS('border-top-width','1px');await expect(tableFrame).toHaveCSS('border-bottom-width','1px');
-  await page.locator('.spectrum-figure').first().scrollIntoViewIfNeeded();
-  await page.evaluate(()=>{window.bioez.saveImage=async payload=>{(window as unknown as {savedSpectrum:string}).savedSpectrum=payload.data;return true;};});
-  await page.getByRole('button',{name:'Save IR graph as PNG',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>(window as unknown as {savedSpectrum?:string}).savedSpectrum?.slice(0,8))).toBe('iVBORw0K');
-  await page.screenshot({path:test.info().outputPath('spectra-graphs.png')});
-  await finish(page);
 });
 
 test('reference dialog resolves an inline citation to an openable DOI and copies corrected metadata',async({page})=>{
