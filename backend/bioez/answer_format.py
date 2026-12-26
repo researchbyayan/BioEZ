@@ -65,7 +65,7 @@ def decode_answer(text):
 
 
 def normalize_json_strings(text):
-    """Escape invalid JSON string characters while preserving the exact text/SMILES."""
+    """Escape invalid JSON string characters while preserving the exact text."""
     output=[]
     inside=False
     index=0
@@ -102,7 +102,7 @@ def biology_markdown(text):
 def readable_fallback(text):
     """Keep prose after one failed repair, but never dump malformed JSON into chat."""
     text = text.strip()
-    if len(text) < 30 or text.startswith(('{', '[', '`', '"')) or re.search(r'"(?:blocks|type|smiles)"\s*:', text):
+    if len(text) < 30 or text.startswith(('{', '[', '`', '"')) or re.search(r'"(?:blocks|type)"\s*:', text):
         return None
     return text[:60000]
 
@@ -124,7 +124,7 @@ def complete_blocks(text):
             value,end=decoder.raw_decode(text,match.start())
         except ValueError:
             continue
-        if isinstance(value,dict) and value.get('type') in ('markdown','molecule','reaction','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'):
+        if isinstance(value,dict) and value.get('type') in ('markdown','molecule','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'):
             blocks.append(value)
             consumed=end
     return blocks

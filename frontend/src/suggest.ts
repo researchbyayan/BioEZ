@@ -2,34 +2,46 @@ import type {Block,Message} from './types';
 
 type Mode='concise'|'balanced';
 
-// "Ethanol" reads as "ethanol" mid-sentence; names like "SN2" or "DMSO" keep their case.
+// "Mitosis" reads as "mitosis" mid-sentence; names like "ATP" or "D-Glucose" keep their case.
 const plain=(name:string)=>/^[A-Z][a-z]+$/.test(name)?name.toLowerCase():name;
 
-// The compound the conversation is about: the last one BioEZ drew.
+// The biology topic the conversation is about: the latest visual or molecular block BioEZ showed.
 export function topic(messages:Message[]){
   for(const message of [...messages].reverse()){
     if(message.role!=='assistant'||!Array.isArray(message.content))continue;
     for(const block of [...message.content as Block[]].reverse()){
-      if(block.type==='reaction'&&block.caption)return 'this reaction';
-      if(block.type==='molecule'&&block.label)return plain(block.label);
+      if(block.type==='diagram'){
+        const label=block.focus_label||block.title;
+        if(label)return plain(label);
+      }
+      if(block.type==='protein'){
+        const label=block.name||block.label;
+        if(label)return plain(label);
+      }
+      if(block.type==='gene_map'&&block.title)return plain(block.title);
+      if(block.type==='sequence'&&block.label)return plain(block.label);
+      if(block.type==='molecule'){
+        const label=block.name||block.label;
+        if(label)return plain(label);
+      }
     }
   }
   return '';
 }
 
 const BY_MODE:Record<Mode,(t:string)=>string>={
-  concise:t=>`What is ${t} used for?`,
-  balanced:t=>`Why does ${t} behave the way it does?`,
+  concise:t=>`What is the main role of ${t}?`,
+  balanced:t=>`How does ${t} work in biology?`,
 };
 const BY_COMMAND:Record<string,(t:string)=>string>={
-  versus:t=>`${t} vs a close relative`,
-  stepbystep:t=>`Calculate the moles in 10 g of ${t}`,
-  practice:t=>`A question on ${t}`,
-  calc:t=>`Molar mass of ${t}`,
+  versus:t=>`${t} vs a related structure or process`,
+  stepbystep:t=>`Walk through ${t} step by step`,
+  practice:t=>`A practice question on ${t}`,
+  calc:t=>`Calculate concentrations or yields involving ${t}`,
 };
 
 // The faded suggestion in the composer follows the chosen mode or command, using the
-// compound in context. Explain keeps the model's own follow-up when it proposed one.
+// topic in context. Explain keeps the model's own follow-up when it proposed one.
 export function composerSuggestion(messages:Message[],mode:Mode,command:string){
   const last=messages[messages.length-1];
   const proposed=last?.role==='assistant'?cleanSuggestion(last.follow_ups?.[0]):undefined;

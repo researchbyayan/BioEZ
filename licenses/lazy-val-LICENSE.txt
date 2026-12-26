@@ -1,6 +1,9 @@
+lazy-val declares the MIT license in its package.json but publishes no license file.
+This is the standard MIT text with the author named there.
+
 MIT License
 
-Copyright (c) 2025 Geoff Hutchison
+Copyright (c) Vladimir Krivosheev
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

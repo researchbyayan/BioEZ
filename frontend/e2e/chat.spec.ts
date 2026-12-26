@@ -6,11 +6,11 @@ async function mockDesktop(page:import('@playwright/test').Page){
   await page.addInitScript(()=>{
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><path d="M 180 200 L 290 140 L 400 200" stroke="#243b3c" stroke-width="3" fill="none"/><text x="405" y="205" font-size="24" fill="#b42c2c">OH</text></svg>';
     let listener:(event:unknown)=>void=()=>{};
-    const blocks=[{id:'b1',type:'markdown',text:'Ethanol is an alcohol. Its formula is $\\ce{C2H6O}$.\n\n$$\n\\ce{CH3CH2OH + 3O2 -> 2CO2 + 3H2O}\n$$\n\n```python\nprint("biology")\n```'},{id:'b2',type:'molecule',label:'Ethanol',iupac_name:'ethanol',smiles:'CCO',formula:'C2H6O',svg},{id:'b3',type:'markdown',text:'The hydroxyl group makes it polar.'}];
+    const blocks=[{id:'b1',type:'markdown',text:'D-Glucose is a primary cellular fuel. Its formula is $\\ce{C6H12O6}$.\n\n$$\n\\ce{C6H12O6 + 6O2 -> 6CO2 + 6H2O}\n$$\n\n```python\nprint("biology")\n```'},{id:'b2',type:'molecule',molecule_id:'d-glucose',name:'D-Glucose',iupac_name:'(2R,3S,4R,5R)-2,3,4,5,6-pentahydroxyhexanal',formula:'C6H12O6',svg},{id:'b3',type:'markdown',text:'Its hydroxyl groups make it highly water-soluble.'}];
     let config={config:{provider:'openai',model:'test-model',endpoint:''},has_key:!sessionStorage.getItem('no-key'),warning:''};
     let messages:unknown[]=[];
     let turn=0;
-    let title='Draw ethanol';let pinned=false;
+    let title='Explain D-Glucose';let pinned=false;
     let archived=false;let activeID='12345678-1234-1234-1234-123456789abc';
     const originals=new Map<string,{id:string;title:string;pinned:boolean;archived:boolean;updated:string;messages:unknown[]}>();
     (window as unknown as {bioez:unknown}).bioez={
@@ -24,7 +24,7 @@ async function mockDesktop(page:import('@playwright/test').Page){
         if(command==='listConversations')return [...Array.from(originals.values()).map(({messages,...chat})=>chat),...(messages.length?[{id:activeID,title,pinned,archived,updated:'2026-10-25T00:00:00Z'}]:[])];
         if(command==='updateConversation'){const data=payload as {id:string;title:string;pinned:boolean;archived?:boolean};if(originals.has(data.id)){Object.assign(originals.get(data.id)!,data);}else{title=data.title;pinned=data.pinned;archived=data.archived??archived;}return {ok:true};}
         if(command==='getConversation'){if(originals.has(payload as string)){originals.set(activeID,{id:activeID,title,pinned,archived,updated:'2026-10-25',messages:[...messages]});const target=originals.get(payload as string)!;activeID=target.id;title=target.title;pinned=target.pinned;archived=target.archived;messages=[...target.messages];originals.delete(activeID);}return {messages};}
-        if(command==='searchConversations')return [...Array.from(originals.values()),{id:activeID,title,pinned,archived,updated:'2026-10-25',messages}].filter(chat=>(chat.title+JSON.stringify(chat.messages)).toLowerCase().includes(String(payload).toLowerCase())).map(({messages,...chat})=>({...chat,snippet:'Ethanol is an alcohol. Its formula is C2H6O.'}));
+        if(command==='searchConversations')return [...Array.from(originals.values()),{id:activeID,title,pinned,archived,updated:'2026-10-25',messages}].filter(chat=>(chat.title+JSON.stringify(chat.messages)).toLowerCase().includes(String(payload).toLowerCase())).map(({messages,...chat})=>({...chat,snippet:'D-Glucose is a primary cellular fuel. Its formula is C6H12O6.'}));
         if(command==='rewindConversation'){const data=payload as {before_message_id:string};const index=(messages as {id:string}[]).findIndex(message=>message.id===data.before_message_id);messages=messages.slice(0,index);return {id:activeID,messages};}
         if(command==='deleteConversation'){messages=[];return {ok:true};}
       },
@@ -35,15 +35,18 @@ async function mockDesktop(page:import('@playwright/test').Page){
       chat:async({text,images=[],response_style='balanced',command=null}:{text:string;images:unknown[];response_style?:string;command?:string|null})=>{
         (window as unknown as {lastResponseStyle:string}).lastResponseStyle=response_style;
         const userID='u'+(++turn);const assistantID='a'+turn;
-        const long='INT FOR BUTADIENE, HEPTENES, SEC-BUTYL ALC, BUTYLENE OXIDE; PRODN OF HIGH-DENSITY POLYETHYLENE & POLYMER GASOLINES, a deliberately long unbroken value: H220ExtremelyFlammableGasH270MayCauseOrIntensifyFire';
-        const compound=['trans','cis'].map((form,index)=>({id:'c'+index,type:'molecule',label:form+'-2-butene',smiles:'C/C=C/C',formula:'C4H8',svg,properties:[['Formula','C4H8'],['Molar mass','56.11 g/mol'],['Hazards (GHS)',long],['Common uses',long],['SMILES','C/C=C/C']],source:{label:'PubChem',url:'https://pubchem.ncbi.nlm.nih.gov/compound/62695'}}));
-        const reply=text==='simulate provider failure'?[{id:'failure',type:'error',text:'Provider returned HTTP 503.'}]:text==='compound cards'?compound:blocks;
-        messages=[...messages,{id:userID,role:'user',content:{text,images,command}},{id:assistantID,role:'assistant',content:reply,...(reply===blocks?{follow_ups:['Why is ethanol polar?']}:{})}];
+        const bioAnswer=[
+          {id:'m1',type:'molecule',molecule_id:'d-glucose',name:'D-Glucose',formula:'C6H12O6',svg},
+          {id:'m2',type:'molecule',molecule_id:'atp',name:'ATP',formula:'C10H16N5O13P3',svg},
+          {id:'seq1',type:'sequence',kind:'dna',label:'INS coding region',sequence:'ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGG',length:51,facts:[['Length','51 nt'],['GC content','70.6%']],source:'Local sequence analysis',references:[{title:'UniProt P01308',url:'https://www.uniprot.org/uniprotkb/P01308',provenance:'database'}]},
+        ];
+        const reply=text==='simulate provider failure'?[{id:'failure',type:'error',text:'Provider returned HTTP 503.'}]:text==='biology cards'?bioAnswer:blocks;
+        messages=[...messages,{id:userID,role:'user',content:{text,images,command}},{id:assistantID,role:'assistant',content:reply,...(reply===blocks?{follow_ups:['How does D-Glucose enter glycolysis?']}:{})}];
         listener({type:'start',conversation_id:activeID,user_id:userID});
         listener({type:'status',message:'Checking biology…'});
         if(text==='simulate slow answer')await new Promise(resolve=>setTimeout(resolve,1800));
         for(const block of reply)listener({type:'block',block});
-        listener({type:'done',message_id:assistantID,follow_ups:['Why is ethanol polar?']});listener({type:'finished'});
+        listener({type:'done',message_id:assistantID,follow_ups:['How does D-Glucose enter glycolysis?']});listener({type:'finished'});
       },cancel:async()=>{},saveImage:async()=>true
     };
   });
@@ -67,20 +70,20 @@ test('glass canvas, aligned glyphs, drafts and chat management',async({page})=>{
   await page.keyboard.press('Escape');
   const input=page.getByRole('textbox',{name:'Biology question'});
   await input.fill('Draft question');await page.reload();await expect(input).toHaveValue('Draft question');
-  await input.fill('Draw ethanol');await input.press('Enter');
+  await input.fill('Explain D-Glucose');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();
+  await page.getByRole('button',{name:'Actions for Explain D-Glucose'}).click();
   await page.getByRole('menuitem',{name:'Rename'}).click();
-  await page.getByLabel('Conversation name').fill('Organic revision');
+  await page.getByLabel('Conversation name').fill('Metabolism revision');
   await page.getByRole('button',{name:'Save',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Organic revision',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Actions for Organic revision'}).click();
+  await expect(page.getByRole('button',{name:'Metabolism revision',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Actions for Metabolism revision'}).click();
   await page.getByRole('menuitem',{name:'Pin',exact:true}).click();
   await expect(page.getByLabel('Pinned',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Export conversation'}).click();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {exported:string}).exported)).toContain('## BioEZ');
   await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async(text:string)=>{(window as unknown as {copiedText:string}).copiedText=text;}},configurable:true});});
-  await page.getByRole('button',{name:'Copy question'}).click();await expect.poll(()=>page.evaluate(()=>(window as unknown as {copiedText:string}).copiedText)).toBe('Draw ethanol');await expect(input).toHaveValue('');
+  await page.getByRole('button',{name:'Copy question'}).click();await expect.poll(()=>page.evaluate(()=>(window as unknown as {copiedText:string}).copiedText)).toBe('Explain D-Glucose');await expect(input).toHaveValue('');
   await page.screenshot({path:'test-results/chat-controls-glass.png',omitBackground:true});
 });
 test('pasted and dropped images are processed locally before sending',async({page})=>{
@@ -103,23 +106,23 @@ test('pasted and dropped images are processed locally before sending',async({pag
 test('full-text search and reversible archive manage existing chats',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const input=page.getByRole('textbox',{name:'Biology question'});
-  await input.fill('Draw ethanol');await input.press('Enter');
+  await input.fill('Explain D-Glucose');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Search all chats'}).click();
-  await page.getByRole('textbox',{name:'Search messages and structures'}).fill('hydroxyl');
-  await expect(page.getByRole('dialog',{name:'Search chats'}).getByRole('button',{name:/Draw ethanol/})).toBeVisible();
+  await page.getByRole('textbox',{name:'Search messages and diagrams'}).fill('hydroxyl');
+  await expect(page.getByRole('dialog',{name:'Search chats'}).getByRole('button',{name:/Explain D-Glucose/})).toBeVisible();
   await page.screenshot({path:'test-results/ux-fulltext-search.png',omitBackground:true});
-  await page.getByRole('dialog',{name:'Search chats'}).getByRole('button',{name:/Draw ethanol/}).click();
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();
+  await page.getByRole('dialog',{name:'Search chats'}).getByRole('button',{name:/Explain D-Glucose/}).click();
+  await page.getByRole('button',{name:'Actions for Explain D-Glucose'}).click();
   await page.getByRole('menuitem',{name:'Archive',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Draw ethanol',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Explain D-Glucose',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Undo',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Draw ethanol',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();await page.getByRole('menuitem',{name:'Archive',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Explain D-Glucose',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Actions for Explain D-Glucose'}).click();await page.getByRole('menuitem',{name:'Archive',exact:true}).click();
   await page.getByRole('button',{name:'Archived Chats',exact:true}).click();
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
+  await page.getByRole('button',{name:'Actions for Explain D-Glucose'}).click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
   await page.getByRole('button',{name:'Back to Chats',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Draw ethanol',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Explain D-Glucose',exact:true})).toBeVisible();
 });
 test('editing and retrying continue the same chat',async({page})=>{
   await mockDesktop(page);await page.goto('/');
@@ -140,12 +143,12 @@ test('drafts survive navigation and images have accessible zoom previews',async(
   const input=page.getByRole('textbox',{name:'Biology question'});
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.locator('.composer-area').hover();await page.getByRole('button',{name:'Chat tools',exact:true}).click();await page.getByRole('menuitem',{name:/Add Image/}).click();
-  await input.fill('Draw ethanol');await input.press('Enter');
+  await input.fill('Explain D-Glucose');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
   await input.fill('Keep this follow-up');
   await page.getByRole('button',{name:'New Conversation',exact:true}).click();
   await input.fill('New chat draft');
-  await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
+  await page.getByRole('button',{name:'Explain D-Glucose',exact:true}).click();
   await expect(input).toHaveValue('Keep this follow-up');
   await page.getByRole('button',{name:'Preview image 1'}).click();
   await expect(page.getByRole('dialog',{name:'Image preview'})).toBeVisible();
@@ -179,18 +182,20 @@ test('generation leaves the next draft editable and failed sends keep the questi
   await page.keyboard.press('Meta+k');
   await expect(page.getByRole('dialog',{name:'Search chats'})).toBeVisible();
 });
-test('answer styles reach the provider request and a structure opens its details',async({page})=>{
+test('answer styles reach the provider request and built-in molecule cards show clean metadata',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await expect(page.getByRole('combobox',{name:'Answer style'}).locator('option[value="tutor"]')).toHaveCount(0);
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('combobox',{name:'Answer style'}).selectOption('concise');
   const input=page.getByRole('textbox',{name:'Biology question'});
-  await input.fill('Draw ethanol');await input.press('Enter');
+  await input.fill('Explain D-Glucose');await input.press('Enter');
   await expect(page.getByRole('button',{name:'Copy answer',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('concise');
-  await page.mouse.move(5,5);await page.locator('.molecule-card .structure-trigger').hover();
-  await expect(page.getByRole('button',{name:'Copy molecular formula',exact:true})).toBeVisible();
+  await expect(page.locator('.molecule-card')).toContainText('D-Glucose');
+  await expect(page.locator('.molecule-card .molecule-formula')).toHaveText('C6H12O6');
+  await expect(page.getByRole('button',{name:'Save PNG'})).toBeVisible();
+  await expect(page.locator('.structure-popover')).toHaveCount(0);
 });
 for(const variant of ['default','reduced-motion','reduced-transparency']){
   test(`formatted answer and inline molecule with ${variant} appearance`,async({page})=>{
@@ -203,20 +208,18 @@ for(const variant of ['default','reduced-motion','reduced-transparency']){
     await expect(page.getByRole('heading',{name:/Biology, clearer/})).toBeVisible();
     await page.screenshot({path:`test-results/welcome-${variant}.png`,fullPage:true,omitBackground:true});
     if(variant==='default'){await page.setViewportSize({width:1040,height:740});await page.setViewportSize({width:1320,height:900});}
-    await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
+    await page.getByRole('textbox',{name:'Biology question'}).fill('Explain D-Glucose');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
     await page.getByRole('button',{name:'Send question'}).click();
-    await expect(page.getByRole('img',{name:'Ethanol molecular structure'})).toBeVisible();
+    await expect(page.getByRole('img',{name:'D-Glucose structure'})).toBeVisible();
     await expect(page.locator('.katex-display')).toBeVisible();
     await expect(page.locator('.katex-error')).toHaveCount(0);
     await expect(page.locator('.hljs')).toBeVisible();
-    await expect(page.getByText('The hydroxyl group makes it polar.')).toBeVisible();
-    await expect(page.getByRole('button',{name:'Save PNG'})).toHaveCount(0);
+    await expect(page.getByText('Its hydroxyl groups make it highly water-soluble.')).toBeVisible();
     const order=await page.locator('.answer-flow').evaluate(el=>Array.from(el.children).map(x=>x.className));
     expect(order.indexOf('molecule-row')).toBeGreaterThan(0);
-    await page.locator('.molecule-card .structure-trigger').hover();
-    await expect(page.getByRole('dialog',{name:'Ethanol molecular structure details'})).toContainText('Ethanol');
-    await expect(page.getByRole('button',{name:'Copy molecular formula'})).toHaveText('C2H6O');
+    await expect(page.locator('.molecule-card')).toContainText('D-Glucose');
+    await expect(page.locator('.molecule-card .molecule-formula')).toHaveText('C6H12O6');
     await page.getByRole('button',{name:'Save PNG'}).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.screenshot({path:`test-results/answer-${variant}.png`,fullPage:true,omitBackground:true});
@@ -232,17 +235,15 @@ test('settings and conversation restoration/deletion',async({page})=>{
   await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByRole('status')).toContainText('Connected. You’re ready to chat.');
   await page.getByRole('button',{name:'Close settings'}).click();
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Explain D-Glucose');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('button',{name:'Send question'}).click();
-  await page.locator('.molecule-card .structure-trigger').hover();
-  await expect(page.getByRole('button',{name:'Copy molecular formula'})).toBeVisible();
+  await expect(page.getByRole('img',{name:'D-Glucose structure'})).toBeVisible();
   await page.getByRole('button',{name:/New Conversation/}).click();
-  await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
-  await page.locator('.molecule-card .structure-trigger').hover();
-  await expect(page.getByRole('button',{name:'Copy molecular formula'})).toBeVisible();
-  await page.getByRole('button',{name:'Actions for Draw ethanol'}).click();
-  await page.getByRole('menuitem',{name:'Delete Draw ethanol'}).click();
+  await page.getByRole('button',{name:'Explain D-Glucose',exact:true}).click();
+  await expect(page.getByRole('img',{name:'D-Glucose structure'})).toBeVisible();
+  await page.getByRole('button',{name:'Actions for Explain D-Glucose'}).click();
+  await page.getByRole('menuitem',{name:'Delete Explain D-Glucose'}).click();
   await page.getByRole('dialog',{name:'Delete chat?'}).getByRole('button',{name:'Delete',exact:true}).click();
   await expect(page.getByRole('heading',{name:/Biology, clearer/})).toBeVisible();
 });
@@ -311,9 +312,9 @@ test('setup needs only a service and key, then starts chat',async({page})=>{
   await expect(page.getByRole('status')).toContainText('Connected. You’re ready to chat.');
   await page.getByRole('button',{name:'Start Chatting'}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Explain D-Glucose');
   await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
-  await expect(page.getByRole('img',{name:'Ethanol molecular structure'})).toBeVisible();
+  await expect(page.getByRole('img',{name:'D-Glucose structure'})).toBeVisible();
 });
 
 test('setup explains temporary failure without showing connected',async({page})=>{
@@ -350,7 +351,7 @@ test('image intake previews, removes, sends and restores an attachment',async({p
   await page.getByRole('button',{name:'Send question'}).click();
   await expect(page.locator('.message.user img')).toHaveCount(1);
   await page.getByRole('button',{name:/New Conversation/}).click();
-  await page.getByRole('button',{name:'Draw ethanol',exact:true}).click();
+  await page.getByRole('button',{name:'Explain D-Glucose',exact:true}).click();
   await expect(page.locator('.message.user img')).toHaveCount(1);
 });
 
@@ -368,11 +369,11 @@ test('NVIDIA setup discovers models without asking for an endpoint',async({page}
 test('history search, compact navigation and recovery keep API settings accessible',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   await page.screenshot({path:'test-results/overall-welcome.png',omitBackground:true});
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Explain D-Glucose');
   await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
-  await expect(page.getByRole('img',{name:'Ethanol molecular structure'})).toBeVisible();
+  await expect(page.getByRole('img',{name:'D-Glucose structure'})).toBeVisible();
   await page.getByRole('button',{name:'Search all chats'}).click();
-  await page.getByLabel('Search messages and structures').fill('no matching title');
+  await page.getByLabel('Search messages and diagrams').fill('no matching title');
   await expect(page.getByText('No matching messages.')).toBeVisible();
   await page.getByRole('button',{name:'Close Search chats'}).click();
   await page.getByRole('button',{name:'Collapse sidebar'}).click();
@@ -448,21 +449,21 @@ test('the likeliest follow-up is suggested in the composer and Tab accepts it',a
   await mockDesktop(page);await page.goto('/');
   await page.getByRole('combobox',{name:'Answer style'}).selectOption('balanced');
   const input=page.getByRole('textbox',{name:'Biology question'});
-  await input.fill('Draw ethanol');
+  await input.fill('Explain D-Glucose');
   await input.press('Enter');
   // The answer's own follow-up is suggested when it was written for the current answer style.
-  await expect(input).toHaveAttribute('placeholder',/Why is ethanol polar\?/);
+  await expect(input).toHaveAttribute('placeholder',/How does D-Glucose enter glycolysis\?/);
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('combobox',{name:'Answer style'}).selectOption('concise');
-  await expect(input).toHaveAttribute('placeholder',/What is ethanol used for\?/);
+  await expect(input).toHaveAttribute('placeholder',/What is the main role of D-Glucose\?/);
   // Explain keeps the model's own follow-up.
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   await page.getByRole('combobox',{name:'Answer style'}).selectOption('balanced');
-  await expect(input).toHaveAttribute('placeholder',/Why is ethanol polar\?/);
+  await expect(input).toHaveAttribute('placeholder',/How does D-Glucose enter glycolysis\?/);
   await input.press('Tab');
-  await expect(input).toHaveValue('Why is ethanol polar?');
+  await expect(input).toHaveValue('How does D-Glucose enter glycolysis?');
   await input.press('Enter');
-  await expect(page.locator('.message.user').last()).toContainText('Why is ethanol polar?');
+  await expect(page.locator('.message.user').last()).toContainText('How does D-Glucose enter glycolysis?');
 });
 
 
@@ -488,44 +489,19 @@ test('generation keeps answer status free of decorative icons',async({page})=>{
  await expect(page.getByRole('button',{name:'Stop generation'})).toBeVisible();
 });
 
-test('structure explorer opens on 2D and switches to 3D on the same tab',async({page})=>{
- await mockDesktop(page);await page.goto('/');
- await page.evaluate(()=>{
-  const w=window as unknown as {threeDCalls:number;analysisCalls:number;bioez:{request:(...args:unknown[])=>Promise<unknown>}};
-  w.threeDCalls=0;w.analysisCalls=0;const original=w.bioez.request;
-  w.bioez.request=async(...args)=>{
-   if(args[0]==='structure3d'){w.threeDCalls++;return {molblock:null,force_field:null,properties:{formula:'C2H6O'}};}
-   if(args[0]==='analyseStructure'){w.analysisCalls++;const svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="100"><text x="70" y="55">OH</text><circle cx="70" cy="40" r="2"/><circle cx="75" cy="40" r="2"/></svg>';return {lewis_svg:svg,hydrogens_svg:svg,lewis_hydrogens_svg:svg,groups:[],stereo_svg:svg,stereo:[],inchi:'',inchikey:''};}
-   return original(...args);
-  };
- });
- await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol');
- await page.getByRole('textbox',{name:'Biology question'}).press('Enter');
- await page.getByRole('button',{name:'Details for Ethanol molecular structure'}).hover();
- await page.getByRole('button',{name:'Structure',exact:true}).click();
- await expect(page.getByRole('tab',{name:'Structure'})).toHaveAttribute('aria-selected','true');
- // The Structure tab opens on 2D; 3D is one click away on the same tab.
- await expect(page.getByRole('radio',{name:'2D'})).toHaveAttribute('aria-checked','true');
- await expect(page.getByRole('img',{name:'2D molecular structure',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>(window as unknown as {threeDCalls:number}).threeDCalls)).toBe(1);
- expect(await page.evaluate(()=>(window as unknown as {analysisCalls:number}).analysisCalls)).toBe(0);
- await page.getByRole('checkbox',{name:'Lone pairs'}).check();
- await expect(page.getByRole('img',{name:'Structure showing lone electron pairs'})).toBeVisible();
- await page.getByRole('checkbox',{name:'Show hydrogens'}).check();
- expect(await page.evaluate(()=>(window as unknown as {analysisCalls:number}).analysisCalls)).toBe(1);
- // Opens fitted to the stage; manual zoom sticks until Fit is pressed again.
- const fitted=await page.getByLabel('2D zoom level').textContent();
- await page.getByRole('button',{name:'Zoom out 2D structure'}).click();
- await expect(page.getByLabel('2D zoom level')).toHaveText((parseInt(fitted!)-25)+'%');
- await page.getByRole('button',{name:'Fit',exact:true}).click();
- await expect(page.getByLabel('2D zoom level')).toHaveText(fitted!);
- await expect(page.getByRole('slider',{name:'2D structure zoom'})).toHaveCount(0);
- await page.getByRole('radio',{name:'3D'}).click();
- await expect(page.getByRole('radio',{name:'3D'})).toHaveAttribute('aria-checked','true');
- await expect(page.getByRole('img',{name:'2D molecular structure',exact:true})).toHaveCount(0);
- await page.getByRole('radio',{name:'2D'}).click();
- await expect(page.getByRole('img',{name:'2D molecular structure',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>(window as unknown as {threeDCalls:number}).threeDCalls)).toBe(1);
+test('built-in molecule cards and biology cards fit the window without SMILES explorer controls',async({page})=>{
+  await mockDesktop(page);await page.goto('/');
+  await page.getByPlaceholder(/Ask anything/).fill('biology cards');await page.keyboard.press('Enter');
+  await expect(page.locator('.molecule-card')).toHaveCount(2);
+  await expect(page.locator('.bio-card')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Structure',exact:true})).toHaveCount(0);
+  for(const width of [760,1100,1320,1920,900]){
+    await page.setViewportSize({width,height:900});
+    const overflow=await page.evaluate(()=>{const scroller=document.querySelector('.conversation-scroll')!;const edge=scroller.getBoundingClientRect().right;
+      return {scroll:scroller.scrollWidth-scroller.clientWidth,cards:[...document.querySelectorAll('.molecule-card,.bio-card')].map(card=>card.getBoundingClientRect().right-edge)};});
+    expect(overflow.scroll,`horizontal scroll at ${width}px`).toBeLessThanOrEqual(1);
+    for(const right of overflow.cards)expect(right,`card past the edge at ${width}px`).toBeLessThanOrEqual(1);
+  }
 });
 
 test('stored legacy answer style coerces to balanced and answer level lives in settings',async({page})=>{
@@ -550,19 +526,6 @@ test('stored legacy answer style coerces to balanced and answer level lives in s
   await expect(page.locator('.settings-pane .setting-value').first()).toHaveText('Graduate');
   await page.screenshot({path:'test-results/balanced-level-settings.png'});
 });
-
-test('compound cards fit the window at every size, including after resizing',async({page})=>{
-  await mockDesktop(page);await page.goto('/');
-  await page.getByPlaceholder(/Ask anything/).fill('compound cards');await page.keyboard.press('Enter');
-  await expect(page.locator('.compound-card')).toHaveCount(2);
-  for(const width of [760,1100,1320,1920,900]){
-    await page.setViewportSize({width,height:900});
-    const overflow=await page.evaluate(()=>{const scroller=document.querySelector('.conversation-scroll')!;const edge=scroller.getBoundingClientRect().right;
-      return {scroll:scroller.scrollWidth-scroller.clientWidth,cards:[...document.querySelectorAll('.compound-card')].map(card=>card.getBoundingClientRect().right-edge)};});
-    expect(overflow.scroll,`horizontal scroll at ${width}px`).toBeLessThanOrEqual(1);
-    for(const right of overflow.cards)expect(right,`card past the edge at ${width}px`).toBeLessThanOrEqual(1);
-  }
-});
 test('slash menu offers /versus',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const input=page.locator('#question');
@@ -585,9 +548,7 @@ test('settings window has sections and opens model settings',async({page})=>{
   await expect(page.getByRole('switch',{name:'Follow Up'})).toBeVisible();
   await page.waitForTimeout(300);await page.locator('.settings-window').screenshot({path:'test-results/settings-general.png'});
   await page.getByRole('button',{name:'Appearance',exact:true}).click();await page.waitForTimeout(300);await page.locator('.settings-window').screenshot({path:'test-results/settings-appearance.png'});
-  await page.getByRole('button',{name:'Diagrams',exact:true}).click();
-  await expect(page.getByLabel('Diagram layout')).toBeVisible();
-  await page.waitForTimeout(300);await page.screenshot({path:'test-results/settings-window.png'});
+  await expect(page.getByRole('button',{name:'Diagrams',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'About',exact:true}).click();
   await expect(page.locator('.settings-about')).toContainText(/Version \d+\.\d+\.\d+/);
   await page.waitForTimeout(300);await page.locator('.settings-window').screenshot({path:'test-results/settings-about.png'});
@@ -610,7 +571,7 @@ test('About credits are offline and update checks distinguish success and failur
  await mockDesktop(page);await page.goto('/');
  await page.evaluate(()=>{
   window.bioez.appInfo=async()=>({version:'1.2.3',platform:'darwin',arch:'x64',nativeArch:'arm64',build:'abcdef1234567890',dirty:false,source:'https://github.com/researchbyayan/BioEZ'});
-  window.bioez.credits=async()=>({entries:[{id:'bioez',name:'BioEZ',url:'https://github.com/researchbyayan/BioEZ',group:'software',license:'MIT',note:'Original application',licenseAvailable:true},{id:'pubchem',name:'PubChem',url:'https://pubchem.ncbi.nlm.nih.gov',group:'data',license:'Public domain',note:'Compound lookup data',licenseAvailable:true},{id:'3dmol',name:'3Dmol.js',url:'https://3dmol.org',group:'software',license:'BSD-3-Clause',note:'3D molecular and protein viewer',licenseAvailable:false}]});
+  window.bioez.credits=async()=>({entries:[{id:'bioez',name:'BioEZ',url:'https://github.com/researchbyayan/BioEZ',group:'software',license:'MIT',note:'Original application',licenseAvailable:true},{id:'uniprot',name:'UniProt',url:'https://www.uniprot.org',group:'data',license:'CC BY 4.0',note:'Protein sequence and function data',licenseAvailable:true},{id:'3dmol',name:'3Dmol.js',url:'https://3dmol.org',group:'software',license:'BSD-3-Clause',note:'3D protein viewer',licenseAvailable:false}]});
   window.bioez.license=async()=> 'MIT License\nPermission is hereby granted';
   window.bioez.openCreditSource=async()=>true;
   window.bioez.checkUpdates=async()=>({status:'available',version:'1.3.0',url:'https://github.com/researchbyayan/BioEZ/releases/download/v1.3.0/BioEZ-1.3.0-mac-arm64.dmg',size:100});
@@ -644,15 +605,15 @@ test('slash commands apply when typed first or clicked, and preserve mid-sentenc
  await mockDesktop(page);await page.goto('/');
  await page.evaluate(()=>{const chat=window.bioez.chat;window.bioez.chat=async payload=>{(window as unknown as {sentCommand:unknown}).sentCommand=payload;return chat(payload);};});
  const input=page.getByRole('textbox',{name:'Biology question'});
- await input.fill('/versus benzene vs phenol');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
+ await input.fill('/versus mitosis vs meiosis');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
  await input.press('Enter');await expect.poll(()=>page.evaluate(()=>(window as unknown as {sentCommand:{command:unknown}}).sentCommand?.command)).toBe('versus');
  // A command typed in full at the start counts the same as one picked from the menu.
  await expect(page.locator('.message.user .slash-chip')).toHaveCount(1);
- await input.fill('Compare /ve chlorobenzene vs bromobenzene');
+ await input.fill('Compare /ve mitosis vs meiosis');
  await input.evaluate(el=>{(el as HTMLTextAreaElement).setSelectionRange(11,11);document.dispatchEvent(new Event('selectionchange'));});
  await expect(page.getByRole('button',{name:/\/versus/})).toBeVisible();await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
  await page.getByRole('button',{name:/\/versus/}).click();
- await expect(page.locator('.composer .slash-chip')).toHaveText('Versus');await expect(input).toHaveValue('Compare chlorobenzene vs bromobenzene');
+ await expect(page.locator('.composer .slash-chip')).toHaveText('Versus');await expect(input).toHaveValue('Compare mitosis vs meiosis');
  await input.press('Enter');await expect.poll(()=>page.evaluate(()=>(window as unknown as {sentCommand:{command:string}}).sentCommand?.command)).toBe('versus');
  await page.getByRole('button',{name:'New Conversation',exact:true}).click();
  await input.fill('Explain /');await expect(page.locator('.slash-command')).toHaveCount(4);await input.press('Tab');await expect(page.locator('.composer .slash-chip')).toHaveCount(0);
@@ -662,18 +623,18 @@ test('slash commands apply when typed first or clicked, and preserve mid-sentenc
 test('answer references popup lists lookup sources and handles no sources',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const input=page.getByRole('textbox',{name:'Biology question'});
-  await input.fill('compound cards');await input.press('Enter');
+  await input.fill('biology cards');await input.press('Enter');
   await page.getByRole('button',{name:'References (1)',exact:true}).click();
   const popup=page.getByRole('dialog',{name:'References',exact:true});
-  await expect(popup.getByText('Compound lookup source')).toBeVisible();
-  await expect(popup.getByRole('button',{name:'PubChem'})).toBeVisible();
+  await expect(popup.getByText('Reference source')).toBeVisible();
+  await expect(popup.getByRole('button',{name:'UniProt P01308'})).toBeVisible();
   await expect(popup.getByRole('button',{name:'Copy all references'})).toBeVisible();
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);
   await popup.getByRole('button',{name:'Copy all references'}).click();
   await expect(popup.getByRole('button',{name:'Copied'})).toBeVisible();
-  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('https://pubchem.ncbi.nlm.nih.gov/compound/62695');
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('https://www.uniprot.org/uniprotkb/P01308');
   await popup.getByRole('button',{name:'Close References'}).click();
-  await input.fill('Draw ethanol');await input.press('Enter');
+  await input.fill('Explain D-Glucose');await input.press('Enter');
   await page.getByRole('button',{name:'References',exact:true}).last().click();
   await expect(page.getByText('No external references were attached to this answer.',{exact:false})).toBeVisible();
 });

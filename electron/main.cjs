@@ -11,7 +11,25 @@ const { watchBackdrop } = require('./backdrop.cjs');
 const {windowStyle} = require('./window-style.cjs');
 const publik = require('./publik.cjs');
 const { writeAtomic } = require('./atomic-write.cjs');
-const { sendToWindow, safeExternalLink, parseCallbackUrl, waitForBackendHealth, restoreAccountSession, fetchWithBackendTimeout, createFatalErrorHandler } = require('./main-helpers.cjs');
+const {
+  OPENROUTER_CALLBACK_HEADERS,
+  isKnownPublikSubject,
+  allowSkipSignIn,
+  allowTestSignInOverride,
+  allowPublikSelfTest,
+  resolveCloudHistoryEndpoint,
+  buildBackendEnv,
+  restoreReturningPublikAccount,
+  resolveActiveAccountMethod,
+  sendToWindow,
+  safeExternalLink,
+  parseCallbackUrl,
+  waitForBackendHealth,
+  restoreAccountSession,
+  fetchWithBackendTimeout,
+  createFatalErrorHandler,
+  createUnhandledRejectionHandler,
+} = require('./main-helpers.cjs');
 let window, child, baseURL, activeRequest, backendReady, stopping = false;
 let pageLoaded = false, updaterStarted = false, publikVerified = false, publikLocked = false;
 let recentRestarts = [];
@@ -22,13 +40,22 @@ const root = path.join(__dirname, '..');
 if (Number(process.versions.electron.split('.')[0]) < 40 && process.platform === 'darwin') app.commandLine.appendSwitch('ignore-gpu-blocklist');
 if (process.env.BIOEZ_PROFILE) app.setPath('userData', path.resolve(process.env.BIOEZ_PROFILE));
 const dev = !app.isPackaged && process.env.BIOEZ_DEV === '1';
+// BioEZ's own backup service (cloud/history), separate from ChemEZ's. Set BIOEZ_CLOUD_HISTORY_URL to an empty value to keep everything on this computer.
+const CLOUD_HISTORY_ENDPOINT = resolveCloudHistoryEndpoint(process.env, app.isPackaged);
+process.env.BIOEZ_CLOUD_HISTORY_URL = CLOUD_HISTORY_ENDPOINT;
+const isSkipGateActive = () => allowSkipSignIn(process.env, app.isPackaged) && !allowPublikSelfTest(process.env, app.isPackaged);
 function launchBackend() {
   return new Promise((resolve, reject) => {
     const executable = app.isPackaged
       ? path.join(process.resourcesPath, 'backend', process.platform === 'win32' ? 'bioez-backend.exe' : 'bioez-backend')
       : process.env.BIOEZ_PYTHON || path.join(root,'.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
     const service = child = spawn(executable, app.isPackaged ? [] : [path.join(root,'backend','run.py')], {
-      env: {...process.env, ...(process.env.BIOEZ_PROFILE?{}:{BIOEZ_EVAL_CAPTURE:''}), BIOEZ_TOKEN:token, BIOEZ_DATA_DIR:app.getPath('userData'), PYTHONUNBUFFERED:'1'},
+      env: buildBackendEnv(process.env, {
+        isPackaged: app.isPackaged,
+        token,
+        dataDir: app.getPath('userData'),
+        cloudHistoryEndpoint: CLOUD_HISTORY_ENDPOINT,
+      }),
       stdio:['ignore','pipe','pipe'], windowsHide:true
     });
     let ready = false;
@@ -49,7 +76,7 @@ function launchBackend() {
         } catch { /* Non-protocol output is ignored. */ }
       }
     });
-    // RDKit diagnostics go to stderr; do not forward user structures to logs.
+    // Backend diagnostics go to stderr; do not forward user data to logs.
     service.stderr.on('data', () => {});
     service.on('error', error => {clearTimeout(timeout); reject(error);});
     service.on('exit', () => {
@@ -179,7 +206,6 @@ function requestBody(command, payload) {
     return {mode, command: cmd};
   }
   if (command === 'updateConversation') return {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})};
-  if (['structure3d','analyseStructure'].includes(command)) return {smiles:payload.smiles};
   if (command === 'proteinStructure') return {pdb:payload.pdb};
   if (['saveConfig','saveVisionConfig','loadModels','tutorStart','createFlashcard','generateFlashcards','generateQuiz','recordQuizResult'].includes(command)) return payload;
   if (command === 'tutorReply') return {text:payload.text};
@@ -195,7 +221,11 @@ function requestBody(command, payload) {
 function isAccountSessionExpired() {
   // Without an identity the backend is on the shared local store. A token that lapses mid-session is different:
   // the backend is still on this account's own store, so its chats and study data stay readable.
-  return !googleIdentity && ['google','email'].includes(readAccount()?.method);
+  const saved = readAccount();
+  if (!saved) return false;
+  if (['google', 'email'].includes(saved.method)) return !googleIdentity;
+  if (saved.method === 'publik' && !isSkipGateActive()) return !isKnownPublikSubject(openAccount?.subject);
+  return false;
 }
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
@@ -264,7 +294,7 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
   }
 });
 // Links the app may open in the user's browser: email, and https on these sites only.
-const LINK_HOSTS = ['github.com','linkedin.com','www.linkedin.com','scholar.google.com','openrouter.ai','build.nvidia.com','aistudio.google.com','platform.openai.com','console.anthropic.com','pubchem.ncbi.nlm.nih.gov'];
+const LINK_HOSTS = ['github.com','linkedin.com','www.linkedin.com','scholar.google.com','openrouter.ai','build.nvidia.com','aistudio.google.com','platform.openai.com','console.anthropic.com'];
 const releaseInfo=require('./release-info.cjs').createReleaseInfo({app,root});
 ipcMain.handle('bioez:app-info',event=>{trusted(event);return releaseInfo.appInfo();});
 ipcMain.handle('bioez:credits',event=>{trusted(event);return releaseInfo.credits();});
@@ -307,6 +337,7 @@ ipcMain.handle('bioez:openrouter-signin', async event => {
       if (err) reject(err); else resolve(value);
     };
     const server = http.createServer((request, response) => {
+      for (const [header, value] of Object.entries(OPENROUTER_CALLBACK_HEADERS)) response.setHeader(header, value);
       const url = parseCallbackUrl(request.url);
       if (!url) { response.writeHead(400).end(); return; }
       if (url.pathname !== '/callback') { response.writeHead(404).end(); return; }
@@ -572,9 +603,6 @@ async function writeAccount(value){
 // False only when a build is pointed at an invalid sign-in address; the sign-in screen then says so.
 const GOOGLE_READY=require('./google-auth.cjs').configured();
 let googleIdentity;
-// BioEZ's own backup service (cloud/history), separate from ChemEZ's. Set BIOEZ_CLOUD_HISTORY_URL to an empty value to keep everything on this computer.
-const CLOUD_HISTORY_ENDPOINT=(process.env.BIOEZ_CLOUD_HISTORY_URL??'https://br-small-mode-bejjy4h3-bioezhistory.compute.c-9.us-east-2.aws.neon.tech').trim().replace(/\/+$/,'');
-process.env.BIOEZ_CLOUD_HISTORY_URL=CLOUD_HISTORY_ENDPOINT;
 // The first policy that describes the backup. Nothing is uploaded for anyone who has not accepted it.
 const BACKUP_POLICY='2026-12-23';
 const backupAccepted=()=>(readProfile()?.consent_version||'')>=BACKUP_POLICY;
@@ -699,11 +727,12 @@ async function clearSession(){
 ipcMain.handle('bioez:account', async (event) => {
   trusted(event);
   // Smoke suites use a throwaway profile and skip sign-in, as they skip the publik gate.
-  if(process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.BIOEZ_TEST_SIGN_IN)return {method:'test',google_ready:GOOGLE_READY,profile_complete:true};
-  const method=readAccount()?.method;
+  if(allowSkipSignIn(process.env,app.isPackaged)&&!allowTestSignInOverride(process.env,app.isPackaged))return {method:'test',google_ready:GOOGLE_READY,publik_ready:publik.hasAppToken(),profile_complete:true};
+  const saved=readAccount();
+  const method=saved?.method;
   const profile=readProfile();
   const expired=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())&&sessionExpired;
-  const activeMethod=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())?null:method??null;
+  const activeMethod=resolveActiveAccountMethod({savedAccount:saved,googleIdentity,openAccount,skipGate:isSkipGateActive()});
   return {
     method:activeMethod,
     account_key:activeMethod?accountKey():'',
@@ -828,7 +857,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
       }
       historyPayload={subject:googleIdentity.subject,token:googleIdentity.token};
     }else if(method==='publik'){
-      if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
+      if(!publik.hasAppToken())return {ok:false,code:'PUBLIK_NOT_CONFIGURED',message:'Publik isn’t set up in this build of BioEZ yet. Use Google or email, or try again in a later version.'};
       const publikSession=await publik.ensureSignedIn(publikUI);
       await backendReady;
       historyPayload=publikHistorySession(publikSession);
@@ -867,7 +896,9 @@ const handleFatalError = createFatalErrorHandler({
   showErrorBox: (title, message) => dialog.showErrorBox(title, message),
   exit: code => app.exit(code),
 });
+const handleUnhandledRejection = createUnhandledRejectionHandler();
 process.on('uncaughtException', handleFatalError);
+process.on('unhandledRejection', handleUnhandledRejection);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance',() => {if(window&&!window.isDestroyed()){window.restore();window.focus();}});
@@ -876,18 +907,26 @@ else {
     // Paint the lightweight shell while Python warms up; IPC waits for health.
     backendReady=startBackend();
     createWindow();
-    // Test harnesses (smoke suites with a throwaway profile) skip the gate; installed copies never set this.
-    // Returning publik users are checked at start (their sign-in can lapse) once this build has a publik app token;
+    // Test harnesses (smoke suites with an isolated temp profile) skip the gate; normal installs never do.
+    // Returning publik users always open their own history (never the shared store), even without an app token;
     // everyone else meets the sign-in screen or restores their safeStorage session.
-    const savedMethod=readAccount()?.method;
-    const skipGate=process.env.BIOEZ_TEST_SKIP_PUBLIK==='1'&&!process.env.PUBLIK_SELF_TEST;
+    const savedAccount=readAccount();
+    const savedMethod=savedAccount?.method;
+    const skipGate=isSkipGateActive();
+    const selfTest=allowPublikSelfTest(process.env,app.isPackaged);
     let gate=Promise.resolve();
-    if(!skipGate&&savedMethod==='publik'&&(publik.hasAppToken()||process.env.PUBLIK_SELF_TEST)){
-      gate=publik.ensureSignedIn(publikUI).then(async publikSession=>{await backendReady;const session=publikHistorySession(publikSession);if(!session)throw new Error('No Publik session.');const {subject,token,key_hash}=session;await openHistory(subject,token);publikVerified=true;publikLocked=false;await matchServiceToSignIn('publik');await writeAccount({method:'publik',subject,key_hash});}).catch(async()=>{
-        publikVerified=false;
-        publikLocked=true;
-        // Still this person's computer account: open their own chats, never the shared ones.
-        const subject=readAccount()?.subject;if(subject)await backendReady.then(()=>openHistory(subject,'')).catch(()=>{});
+    if(!skipGate&&(savedMethod==='publik'||selfTest)){
+      gate=restoreReturningPublikAccount({
+        savedAccount,
+        hasAppToken:publik.hasAppToken(),
+        allowSelfTest:selfTest,
+        ensureSignedIn:()=>publik.ensureSignedIn(publikUI),
+        toHistorySession:publikHistorySession,
+        waitForBackend:()=>backendReady,
+        openHistory,
+        matchService:matchServiceToSignIn,
+        writeAccount,
+        setPublikState:({verified,locked})=>{publikVerified=verified;publikLocked=locked;},
       });
     }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
       const restored=readSession();

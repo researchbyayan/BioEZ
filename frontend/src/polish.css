@@ -18,7 +18,10 @@
 /* Links inside a sentence look like links. */
 :root .app-shell .sign-in-dialog :is(.sign-in-switch,.sign-in-legal) button { display:inline!important; min-height:0!important; padding:0!important; margin:0!important; color:#d3adff!important; text-decoration:none!important; font-weight:500; }
 :root .app-shell .sign-in-dialog :is(.sign-in-switch,.sign-in-legal) button:hover { text-decoration:underline!important; background:none!important; }
-.sign-in-dialog .sign-in-pill-primary { width:100%; min-height:42px!important; border-radius:999px!important; }
+:root .app-shell .sign-in-dialog .sign-in-submit { color:#f5f3f7!important; border:0!important; }
+:root .app-shell .sign-in-dialog .sign-in-switch button { color:#f5f3f7!important; }
+:root .app-shell .sign-in-dialog .sign-in-legal button { color:#f5f3f7!important; text-decoration:underline!important; }
+.sign-in-dialog .sign-in-switch.sign-in-signout { margin:20px 0 0!important; }
 .sign-in-dialog .sign-in-switch { margin:8px 0 0!important; }
 
 /* Switches: a plain filled track. The state is read out by aria-checked. */

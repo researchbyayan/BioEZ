@@ -1,7 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 const {
   BACKEND_TIMEOUT_MS,
+  DEFAULT_CLOUD_HISTORY_URL,
+  OPENROUTER_CALLBACK_HEADERS,
+  isKnownPublikSubject,
+  isIsolatedTempProfile,
+  allowSkipSignIn,
+  allowTestSignInOverride,
+  allowPublikSelfTest,
+  resolveCloudHistoryEndpoint,
+  buildBackendEnv,
+  restoreReturningPublikAccount,
+  resolveActiveAccountMethod,
   sendToWindow,
   safeExternalLink,
   parseCallbackUrl,
@@ -9,6 +23,7 @@ const {
   restoreAccountSession,
   fetchWithBackendTimeout,
   createFatalErrorHandler,
+  createUnhandledRejectionHandler,
 } = require('./main-helpers.cjs');
 
 test('restoreAccountSession resets backingUp and reopens history before restarting backup', async () => {
@@ -155,4 +170,213 @@ test('createFatalErrorHandler shows one clean error without secrets, runs cleanu
   assert.ok(!calls[1][1].includes('secret-token-value'));
   assert.ok(!calls[1][2].includes('secret-token-value'));
   assert.deepEqual(calls[2], ['exit', 1]);
+});
+
+test('restoreReturningPublikAccount opens own history when app token is absent and never guesses when subject is unknown', async () => {
+  const knownSubject = 'publik-' + 'a'.repeat(32);
+
+  // Returning Publik user without app token but with known subject: opens own history, no write/move/delete.
+  const openedCalls = [];
+  let ensureCalled = false;
+  let writeCalled = false;
+  let state = null;
+  const resKnown = await restoreReturningPublikAccount({
+    savedAccount: { method: 'publik', subject: knownSubject },
+    hasAppToken: false,
+    ensureSignedIn: async () => { ensureCalled = true; },
+    toHistorySession: () => null,
+    waitForBackend: async () => {},
+    openHistory: async (subject, token) => openedCalls.push([subject, token]),
+    matchService: async () => {},
+    writeAccount: async () => { writeCalled = true; },
+    setPublikState: s => { state = s; },
+  });
+  assert.equal(ensureCalled, false);
+  assert.equal(writeCalled, false);
+  assert.deepEqual(state, { verified: false, locked: true });
+  assert.deepEqual(openedCalls, [[knownSubject, '']]);
+  assert.deepEqual(resKnown, { opened: true, subject: knownSubject });
+  assert.equal(resolveActiveAccountMethod({
+    savedAccount: { method: 'publik', subject: knownSubject },
+    googleIdentity: undefined,
+    openAccount: { subject: knownSubject, cloudToken: '', backingUp: false },
+    skipGate: false,
+  }), 'publik');
+
+  // Returning Publik user without app token and with no known subject: never opens shared store, shows sign-in.
+  const unknownOpened = [];
+  let unknownWritten = false;
+  for (const badAccount of [{ method: 'publik' }, { method: 'publik', subject: '' }, { method: 'publik', subject: 'not-a-publik-id' }]) {
+    const resUnknown = await restoreReturningPublikAccount({
+      savedAccount: badAccount,
+      hasAppToken: false,
+      ensureSignedIn: async () => { throw new Error('should not be called'); },
+      toHistorySession: () => null,
+      waitForBackend: async () => {},
+      openHistory: async (subject, token) => unknownOpened.push([subject, token]),
+      matchService: async () => {},
+      writeAccount: async () => { unknownWritten = true; },
+      setPublikState: () => {},
+    });
+    assert.deepEqual(resUnknown, { opened: false, subject: null });
+    assert.equal(resolveActiveAccountMethod({
+      savedAccount: badAccount,
+      googleIdentity: undefined,
+      openAccount: null,
+      skipGate: false,
+    }), null);
+  }
+  assert.equal(unknownOpened.length, 0);
+  assert.equal(unknownWritten, false);
+
+  // Returning Publik user WITH app token whose sign-in fails still opens own history if subject is known,
+  // and falls back to sign-in if subject is missing.
+  const fallbackOpened = [];
+  const resFallback = await restoreReturningPublikAccount({
+    savedAccount: { method: 'publik', subject: knownSubject },
+    hasAppToken: true,
+    ensureSignedIn: async () => { throw new Error('offline'); },
+    toHistorySession: () => null,
+    waitForBackend: async () => {},
+    openHistory: async (subject, token) => fallbackOpened.push([subject, token]),
+    matchService: async () => {},
+    writeAccount: async () => {},
+    setPublikState: () => {},
+  });
+  assert.deepEqual(resFallback, { opened: true, subject: knownSubject });
+  assert.deepEqual(fallbackOpened, [[knownSubject, '']]);
+
+  assert.equal(isKnownPublikSubject(knownSubject), true);
+  assert.equal(isKnownPublikSubject('publik-short'), false);
+  assert.equal(resolveActiveAccountMethod({
+    savedAccount: { method: 'publik' },
+    googleIdentity: undefined,
+    openAccount: null,
+    skipGate: true,
+  }), 'publik');
+});
+
+test('packaged app restricts test-only env vars while allowing isolated temporary smoke profiles', async t => {
+  const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), 'bioez-tmp-root-'));
+  const isolatedProfile = await fs.mkdtemp(path.join(tmpBase, 'BioEZ smoke profile '));
+  const outsideDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bioez-outside-'));
+  const escapedLink = path.join(tmpBase, 'escape-link');
+  await fs.symlink(outsideDir, escapedLink);
+  t.after(async () => {
+    await fs.rm(tmpBase, { recursive: true, force: true });
+    await fs.rm(outsideDir, { recursive: true, force: true });
+  });
+
+  // isIsolatedTempProfile accepts strict subdirectory inside tmpBase and rejects root, traversal, and symlink escape.
+  assert.equal(isIsolatedTempProfile(isolatedProfile, tmpBase), true);
+  assert.equal(isIsolatedTempProfile(tmpBase, tmpBase), false);
+  assert.equal(isIsolatedTempProfile('', tmpBase), false);
+  assert.equal(isIsolatedTempProfile(path.join(tmpBase, '..', path.basename(outsideDir)), tmpBase), false);
+  assert.equal(isIsolatedTempProfile(escapedLink, tmpBase), false);
+
+  // BIOEZ_TEST_SKIP_PUBLIK in packaged mode requires BOTH BIOEZ_SESSION_ONLY=1 AND an isolated temp profile.
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1' }, false, tmpBase), true);
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1' }, true, tmpBase), false);
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_PROFILE: isolatedProfile }, true, tmpBase), false);
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_SESSION_ONLY: '1', BIOEZ_PROFILE: outsideDir }, true, tmpBase), false);
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_SESSION_ONLY: '1', BIOEZ_PROFILE: escapedLink }, true, tmpBase), false);
+  assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_SESSION_ONLY: '1', BIOEZ_PROFILE: isolatedProfile }, true, tmpBase), true);
+
+  // BIOEZ_TEST_SIGN_IN and PUBLIK_SELF_TEST never work when packaged.
+  assert.equal(allowTestSignInOverride({ BIOEZ_TEST_SIGN_IN: '1' }, false), true);
+  assert.equal(allowTestSignInOverride({ BIOEZ_TEST_SIGN_IN: '1' }, true), false);
+  assert.equal(allowPublikSelfTest({ PUBLIK_SELF_TEST: '1' }, false), true);
+  assert.equal(allowPublikSelfTest({ PUBLIK_SELF_TEST: '1' }, true), false);
+
+  // BIOEZ_CLOUD_HISTORY_URL allows empty local-only opt-out in packaged mode, but ignores non-empty redirects.
+  assert.equal(resolveCloudHistoryEndpoint({ BIOEZ_CLOUD_HISTORY_URL: '' }, true), '');
+  assert.equal(resolveCloudHistoryEndpoint({ BIOEZ_CLOUD_HISTORY_URL: 'https://evil.example/history' }, true), DEFAULT_CLOUD_HISTORY_URL);
+  assert.equal(resolveCloudHistoryEndpoint({ BIOEZ_CLOUD_HISTORY_URL: 'https://custom.example/history/' }, false), 'https://custom.example/history');
+
+  // buildBackendEnv strips eval capture, credentials file override, and model decision override when packaged,
+  // even when BIOEZ_PROFILE is set.
+  const rawEnv = {
+    BIOEZ_PROFILE: isolatedProfile,
+    BIOEZ_EVAL_CAPTURE: '/tmp/dump',
+    BIOEZ_CREDENTIALS_FILE: '/tmp/stolen.json',
+    BIOEZ_MODEL_DECISIONS: '0',
+  };
+  const pkgEnv = buildBackendEnv(rawEnv, { isPackaged: true, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: DEFAULT_CLOUD_HISTORY_URL });
+  assert.equal(pkgEnv.BIOEZ_EVAL_CAPTURE, '');
+  assert.equal(pkgEnv.BIOEZ_CREDENTIALS_FILE, '');
+  assert.equal(pkgEnv.BIOEZ_MODEL_DECISIONS, '');
+  assert.equal(pkgEnv.BIOEZ_CLOUD_HISTORY_URL, DEFAULT_CLOUD_HISTORY_URL);
+
+  const devEnv = buildBackendEnv(rawEnv, { isPackaged: false, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: '' });
+  assert.equal(devEnv.BIOEZ_EVAL_CAPTURE, '/tmp/dump');
+  assert.equal(devEnv.BIOEZ_CREDENTIALS_FILE, '/tmp/stolen.json');
+  const devDefaultEnv = buildBackendEnv({ BIOEZ_EVAL_CAPTURE: '/tmp/dump' }, { isPackaged: false, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: '' });
+  assert.equal(devDefaultEnv.BIOEZ_EVAL_CAPTURE, '');
+});
+
+test('createUnhandledRejectionHandler logs only name and code, never exits or throws, and handles non-Errors', () => {
+  const lines = [];
+  const origExit = process.exit;
+  let exited = false;
+  process.exit = () => { exited = true; };
+  try {
+    const handle = createUnhandledRejectionHandler({ log: line => lines.push(line) });
+
+    const errWithCode = Object.assign(
+      new TypeError('Failed https://secret.example/path?token=fake-token-123 /Users/alice/prompt'),
+      { code: 'ECONNREFUSED' }
+    );
+    handle(errWithCode);
+    assert.equal(lines.at(-1), 'bioez: unhandledRejection (TypeError ECONNREFUSED)');
+    assert.ok(!lines.at(-1).includes('secret.example'));
+    assert.ok(!lines.at(-1).includes('fake-token-123'));
+    assert.ok(!lines.at(-1).includes('/Users/alice'));
+
+    handle(new Error('private prompt text'));
+    assert.equal(lines.at(-1), 'bioez: unhandledRejection (Error)');
+    assert.ok(!lines.at(-1).includes('private prompt text'));
+
+    // Unsafe name/code values (messages, URLs, paths) are dropped.
+    const unsafeErr = Object.assign(new Error('secret'), {
+      name: 'Error: https://leak.example',
+      code: '/Users/alice/secret',
+    });
+    handle(unsafeErr);
+    assert.equal(lines.at(-1), 'bioez: unhandledRejection (Error)');
+
+    // Non-Error reasons and throwing getters never leak or throw.
+    for (const reason of [null, undefined, 'Bearer secret-token', 42, { name: 'Alice', message: 'secret' }]) {
+      handle(reason);
+      assert.equal(lines.at(-1), 'bioez: unhandledRejection (non-error)');
+    }
+    const throwingGetterErr = new Error('secret');
+    Object.defineProperty(throwingGetterErr, 'name', { get() { throw new Error('boom'); } });
+    Object.defineProperty(throwingGetterErr, 'code', { get() { throw new Error('boom'); } });
+    handle(throwingGetterErr);
+    assert.equal(lines.at(-1), 'bioez: unhandledRejection (Error)');
+
+    // Failing log (e.g. closed stderr EPIPE) is swallowed cleanly.
+    const failing = createUnhandledRejectionHandler({
+      log: () => { throw Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }); },
+    });
+    assert.doesNotThrow(() => failing(errWithCode));
+    assert.doesNotThrow(() => failing('non-error'));
+
+    assert.equal(exited, false);
+  } finally {
+    process.exit = origExit;
+  }
+});
+
+test('OPENROUTER_CALLBACK_HEADERS enforce no-store, no-referrer, and strict CSP', () => {
+  assert.equal(OPENROUTER_CALLBACK_HEADERS['Cache-Control'], 'no-store');
+  assert.equal(OPENROUTER_CALLBACK_HEADERS['Referrer-Policy'], 'no-referrer');
+  assert.equal(OPENROUTER_CALLBACK_HEADERS['X-Content-Type-Options'], 'nosniff');
+  const csp = OPENROUTER_CALLBACK_HEADERS['Content-Security-Policy'];
+  assert.ok(csp.includes("default-src 'none'"));
+  assert.ok(csp.includes("style-src 'unsafe-inline'"));
+  assert.ok(csp.includes('font-src data:'));
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("base-uri 'none'"));
+  assert.ok(!csp.includes('script-src'));
 });

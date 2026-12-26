@@ -1,16 +1,24 @@
 import {spawnSync} from 'node:child_process';
-import {realpathSync} from 'node:fs';
+import {existsSync,realpathSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {root,runtimePython} from './python-path.mjs';
+import {root} from './python-path.mjs';
 
-// RDKit is not collected whole: PyInstaller follows the imports, so only the modules BioEZ uses are shipped.
+export function resolveBundlePython(rootDir=root,env=process.env,platform=process.platform){
+  if(env.BIOEZ_BUILD_PYTHON)return env.BIOEZ_BUILD_PYTHON;
+  const expected=path.join(rootDir,'build/runtime-venv',platform==='win32'?'Scripts/python.exe':'bin/python');
+  if(!existsSync(expected)){
+    throw new Error(`Clean runtime environment missing (${expected}). Run "npm run setup:runtime" first; refusing to fall back to .venv.`);
+  }
+  return expected;
+}
+
 export function pyinstallerArgs(rootDir=root,env=process.env){
   const args=['-m','PyInstaller','--noconfirm','--onedir','--name','bioez-backend','--distpath','backend-dist','--workpath','build/python','--specpath','build','--paths','backend','--collect-data','pint','--hidden-import','uvicorn.logging','--hidden-import','uvicorn.loops.auto','--hidden-import','uvicorn.protocols.http.auto','--hidden-import','uvicorn.protocols.http.h11_impl','--hidden-import','uvicorn.lifespan.on'];
   if(env.BIOEZ_CLEAN_BUILD==='1')args.push('--clean');
-  for(const dependency of ['fastapi','uvicorn','httpx','pydantic','rdkit','numpy','tqdm','pint','molmass','flexcache','flexparser','platformdirs']) args.push('--recursive-copy-metadata',dependency);
-  // The question map is read at run time, so it ships beside the bioez package.
-  args.push('--add-data',rootDir+'/backend/bioez/question_map.json:bioez');
+  for(const dependency of ['fastapi','starlette','uvicorn','httpx','pydantic','biopython','Pillow','numpy','pint','molmass','flexcache','flexparser','platformdirs']) args.push('--recursive-copy-metadata',dependency);
+  // The built-in molecule catalog is read at run time, so it ships beside the bioez package.
+  args.push('--add-data',rootDir+'/backend/bioez/molecules.json:bioez');
   args.push('--add-data',rootDir+'/shared/diagrams.json:bioez');
   args.push('backend/run.py');
   for(const module of ['matplotlib','pytest','tkinter','IPython','unittest','pydoc','doctest','pdb','numpy.tests','numpy.f2py'])args.push('--exclude-module',module);
@@ -24,7 +32,10 @@ function isMain(){
 }
 
 if(isMain()){
+  let bundlePython;
+  try{bundlePython=resolveBundlePython();}
+  catch(error){console.error(error.message);process.exit(1);}
   const args=pyinstallerArgs();
-  const result=spawnSync(runtimePython,args,{cwd:root,stdio:'inherit',env:{...process.env,PYINSTALLER_CONFIG_DIR:root+'/build/pyinstaller-cache'}});
+  const result=spawnSync(bundlePython,args,{cwd:root,stdio:'inherit',env:{...process.env,PYINSTALLER_CONFIG_DIR:root+'/build/pyinstaller-cache'}});
   process.exit(result.status??1);
 }

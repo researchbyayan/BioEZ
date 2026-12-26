@@ -1,12 +1,17 @@
 import {expect,test} from 'vitest';
 import {answerText} from './answer';
-test('copy answer preserves the explanation/structure order without SVG markup',()=>{
-  expect(answerText([{id:'1',type:'markdown',text:'Before'},{id:'2',type:'molecule',label:'Ethanol',formula:'C2H6O',smiles:'CCO',svg:'<svg/>'},{id:'3',type:'markdown',text:'After'}])).toBe('Before\n\nEthanol (C₂H₆O)\n\nAfter');
+test('copy answer preserves explanation, catalog molecules and biology blocks without SVG markup',()=>{
+  expect(answerText([
+    {id:'1',type:'markdown',text:'Before'},
+    {id:'2',type:'molecule',molecule_id:'d-glucose',name:'D-Glucose',formula:'C6H12O6',svg:'<svg/>'},
+    {id:'3',type:'protein',label:'Hemoglobin',name:'Hemoglobin subunit beta',gene:'HBB',uniprot:'P68871',pdb:'4HHB',function:'Transports oxygen.',source:'UniProt'},
+    {id:'4',type:'markdown',text:'After'},
+  ])).toBe('Before\n\nD-Glucose (C₆H₁₂O₆)\n\nHemoglobin subunit beta\nGene: HBB\nUniProt: P68871\nPDB: 4HHB\nTransports oxygen.\n\nAfter');
 });
-test('copied reactions use capitalised names, real subscripts and no empty separators',()=>{
-  const m=(iupac_name:string,formula:string)=>({iupac_name,formula,label:'',smiles:'C',svg:''});
-  expect(answerText([{id:'r',type:'reaction',caption:'Kolbe–Schmitt',reactants:[m('phenol','C6H6O')],products:[m('2-hydroxybenzoic acid','C7H6O3')],reagents:'$\\text{CO}_2$, NaOH',conditions:'',svg:''}]))
-    .toBe('Kolbe–Schmitt\nPhenol (C₆H₆O) → 2-Hydroxybenzoic acid (C₇H₆O₃)\nConditions: CO₂, NaOH');
+test('copied legacy reactions use capitalised names, real subscripts and no empty separators',()=>{
+  const m=(iupac_name:string,formula:string)=>({iupac_name,formula,label:''});
+  expect(answerText([{id:'r',type:'reaction',caption:'Saved pathway',reactants:[m('pyruvic acid','C3H4O3')],products:[m('lactic acid','C3H6O3')],reagents:'NADH, LDH',conditions:''}]))
+    .toBe('Saved pathway\nPyruvic acid (C₃H₄O₃) → Lactic acid (C₃H₆O₃)\nConditions: NADH, LDH');
 });
 test('copied answers keep labels from saved legacy blocks',()=>{
   expect(answerText([

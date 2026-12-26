@@ -80,7 +80,6 @@ main:has(.welcome) .composer-area{ margin:0 auto 40px; padding-top:0; }
 .chem-card{ margin:20px 0; }
 .caption{ font-size:13px; line-height:1.75; }
 .formula{ font-size:11px; }
-:root .app-shell .diagram-actions button,:root .app-shell .structure-footer>button{ background:transparent!important; border:0!important; box-shadow:none!important; color:#b19ebf; font-size:11px; }
 .generating{ font-size:13px; }
 .notice.error{ font-size:13px; line-height:1.65; }
 .branch-banner{ font-size:12px; }
@@ -95,7 +94,6 @@ button{ transition:color 120ms ease,background-color 120ms ease,border-color 120
 .sidebar-collapsed .sidebar{ width:68px; min-width:68px; padding:25px 12px 16px; }
 .sidebar-collapsed .brand{ padding:0 6px; margin-bottom:24px; }
 :root .app-shell.sidebar-collapsed .new-chat{ padding:8px!important; justify-content:center; margin:0 0 2px; }
-@media(min-width:960px) { .molecule-card{ margin:6px 0 20px 24px; width:min(43%,330px); } }
 @media(max-width:1050px) { .sidebar{ width:224px; min-width:224px; }.topbar{ padding-inline:16px; }.composer-area{ padding-inline:24px; }.messages{ padding-inline:25px; } }
 @media(max-width:720px) { .sidebar{ width:62px; min-width:62px; padding:22px 9px; }.brand{ padding:0 7px; }.welcome h1{ font-size:28px; }.welcome>p{ font-size:12px; }.composer-area{ padding-inline:16px; }.composer{ padding:15px; }.composer textarea{ font-size:15px; }.suggestions{ flex-wrap:wrap; gap:7px; }.suggestions>button{ font-size:11px!important; }.conversation-title{ display:none; }.settings-trigger{ max-width:46%!important; font-size:13px!important; }.messages{ padding:24px 16px; }.markdown,.message.user .user-text{ font-size:15px; }.message{ gap:10px; }.composer-hint{ font-size:10px; } }
 @media(prefers-reduced-motion:reduce) { button{ transition:none; } }
@@ -130,7 +128,6 @@ button{ transition:color 120ms ease,background-color 120ms ease,border-color 120
 .inline-check{ display:inline-flex; align-items:center; gap:6px; }
 .notice.connected{ color:#c49aef; }
 @media(max-width:640px){ .service-grid{ grid-template-columns:repeat(2,1fr); } .field-row{ grid-template-columns:1fr; } }
-.appearance-panel .diagram-preferences{ margin:12px 0 0; padding:10px 0 0; border-bottom:0; }
 :root .app-shell .text-action,:root .app-shell .key-visibility,.text-action,.key-visibility{ box-shadow:none!important; min-height:0!important; border-radius:6px; }
 .connection-summary{ margin:2px 0 18px; }
 .image-capability-note{ margin:8px 0; font-size:12px; line-height:1.5; color:#c0b6c9; }
@@ -163,16 +160,12 @@ button{ transition:color 120ms ease,background-color 120ms ease,border-color 120
 .message.user .message-body{ position:relative; }
 .message.user .question-actions{ position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); height:auto; margin:0; }
 .message.user{ margin-bottom:26px; }
-/* Reaction scheme menu sits in the card's top-right corner. */
-.reaction-card{ position:relative; }
-.reaction-card .diagram{ position:static; }
-:root .app-shell .reaction-card button.scheme-menu-trigger{ top:12px; right:12px; }
 
 /* App chrome is not selectable (no stray highlights when clicking or dragging buttons,
    labels and drawings). Content people copy from stays selectable. */
 body{ -webkit-user-select:none; user-select:none; }
-img,svg,.structure-trigger{ -webkit-user-drag:none; }
-input,textarea,[contenteditable],.markdown,.user-text,.notice,.clarification p,.katex,pre,code,.identifier-list code,.stereo-list,.property-grid dd,.structure-popover strong,.reaction-reagents,.reaction-conditions{ -webkit-user-select:text; user-select:text; }
+img,svg{ -webkit-user-drag:none; }
+input,textarea,[contenteditable],.markdown,.user-text,.notice,.clarification p,.katex,pre,code,.molecule-plain,.reaction-plain,.molecule-caption,.saved-reaction-head{ -webkit-user-select:text; user-select:text; }
 /* Biology level: first-launch welcome and preference */
 .level-dialog{ width:min(560px,94vw)!important; }
 .level-intro{ margin:0 0 16px; font-size:13px; line-height:1.65; color:#cdc4d5; }
@@ -213,16 +206,15 @@ input,textarea,[contenteditable],.markdown,.user-text,.notice,.clarification p,.
 
 /* Specular glass rims on every glass surface: a bright top-left edge fading round the
    border (light from 135°, matching vitrio), an inner bevel and a faint chromatic fringe. */
-.composer,.settings,.utility-dialog,.structure-popover,.chat-menu,.appearance-panel,.reaction-card,.service-card,.level-option{ position:relative; }
-.composer::after,.settings::after,.utility-dialog::after,.structure-popover::after,.chat-menu::after,.appearance-panel::after{
+.composer,.settings,.utility-dialog,.chat-menu,.appearance-panel,.service-card,.level-option{ position:relative; }
+.composer::after,.settings::after,.utility-dialog::after,.chat-menu::after,.appearance-panel::after{
   content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; padding:1.5px;
   background:linear-gradient(135deg,#ffffff 0%,#eed8ffcc 12%,#ffffff2e 34%,#ffffff0d 60%,#c49aef59 84%,#ffffffb3 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
-.composer,.settings,.utility-dialog,.structure-popover,.chat-menu,.appearance-panel{
+.composer,.settings,.utility-dialog,.chat-menu,.appearance-panel{
   box-shadow:inset 0 1px 0 #ffffff33,inset 0 -1px 0 #00000059,inset 1px 0 0 #ff7ad91a,inset -1px 0 0 #6ae7ff1a,0 18px 50px #00000059,0 2px 6px #00000040!important; }
-.reaction-card{ box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -1px 0 #0000004d,0 10px 30px #0000002e; }
 .sidebar{ box-shadow:inset -1px 0 0 #ffffff26,inset -2px 0 0 #c49aef14,inset 0 1px 0 #ffffff12; }
-@media(prefers-reduced-transparency:reduce){ .glass-scene{ display:none; } .composer::after,.settings::after,.utility-dialog::after,.structure-popover::after,.chat-menu::after,.appearance-panel::after{ opacity:.5; } }
+@media(prefers-reduced-transparency:reduce){ .glass-scene{ display:none; } .composer::after,.settings::after,.utility-dialog::after,.chat-menu::after,.appearance-panel::after{ opacity:.5; } }
 /* Wordmark: white "Bio" + silver-purple EZ glyph sized to the cap height. */
 .wordmark{ display:inline-flex; align-items:baseline; gap:.07em; color:#f5f4f6; font-weight:600; letter-spacing:-.6px; white-space:nowrap; }
 .ez-mark{ height:.7em; width:auto; flex-shrink:0; transform:translateY(.02em); color:#8b8e8c; transition:color .3s; }
@@ -231,17 +223,17 @@ input,textarea,[contenteditable],.markdown,.user-text,.notice,.clarification p,.
 /* Answer style chip sits quietly in the action row instead of above the answer. */
 .answer-actions .answer-mode{ display:inline-flex; align-items:center; margin:0 0 0 6px; padding:2px 9px; border:1px solid #ffffff12; border-radius:999px; color:#9d8fa6; font-size:10.5px; line-height:1.6; letter-spacing:.01em; }
 :root[data-glass=off] .glass-scene{ display:none; }
-:root[data-glass=off] .composer::after,:root[data-glass=off] .settings::after,:root[data-glass=off] .utility-dialog::after,:root[data-glass=off] .structure-popover::after,:root[data-glass=off] .chat-menu::after,:root[data-glass=off] .appearance-panel::after{ display:none; }
+:root[data-glass=off] .composer::after,:root[data-glass=off] .settings::after,:root[data-glass=off] .utility-dialog::after,:root[data-glass=off] .chat-menu::after,:root[data-glass=off] .appearance-panel::after{ display:none; }
 .preference-glass{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 0 12px; margin-bottom:12px; border-bottom:1px solid #ffffff12; font-size:12px; color:#cdc4d5; }
 /* Glass effects: a single On/Off switch (on by default, including with Reduce Transparency). */
-@media(prefers-reduced-transparency:reduce){ :root:not([data-glass=off]) .glass-scene { display:block; } :root:not([data-glass=off]) .composer::after,:root:not([data-glass=off]) .settings::after,:root:not([data-glass=off]) .utility-dialog::after,:root:not([data-glass=off]) .structure-popover::after,:root:not([data-glass=off]) .chat-menu::after,:root:not([data-glass=off]) .appearance-panel::after { opacity:1; } }
+@media(prefers-reduced-transparency:reduce){ :root:not([data-glass=off]) .glass-scene { display:block; } :root:not([data-glass=off]) .composer::after,:root:not([data-glass=off]) .settings::after,:root:not([data-glass=off]) .utility-dialog::after,:root:not([data-glass=off]) .chat-menu::after,:root:not([data-glass=off]) .appearance-panel::after { opacity:1; } }
 :root .app-shell .toggle-switch,.toggle-switch{ position:relative; display:inline-flex; align-items:center; gap:8px; width:auto; min-height:0; padding:3px 10px 3px 3px!important; border:1px solid #ffffff1f!important; border-radius:999px; background:#ffffff0a!important; box-shadow:none!important; color:#b6a9c0; font-size:11.5px; }
 .toggle-knob{ width:18px; height:18px; border-radius:50%; background:#958a9e; transition:transform .16s,background .16s; }
 :root .app-shell .toggle-switch[aria-checked=true],.toggle-switch[aria-checked=true]{ padding:3px 3px 3px 10px!important; flex-direction:row-reverse; background:#b765f524!important; border-color:#b765f580!important; color:#e9e3ee; }
 .toggle-switch[aria-checked=true] .toggle-knob{ background:linear-gradient(160deg,#f4f4f4,#d270ff 60%,#8800c9); }
 @media(prefers-reduced-motion:reduce){ .toggle-knob{ transition:none; } }
 /* ---------- One control style: dropdowns match the glass On/Off switch ---------- */
-:root .app-shell select,:root .app-shell .settings select,:root .app-shell .utility-dialog select,:root .app-shell .diagram-preferences select,:root .app-shell .composer select.answer-style{
+:root .app-shell select,:root .app-shell .settings select,:root .app-shell .utility-dialog select,:root .app-shell .composer select.answer-style{
   -webkit-appearance:none; appearance:none; min-height:30px; padding:5px 30px 5px 12px!important; border:1px solid #ffffff1f!important; border-radius:999px!important;
   background-color:#ffffff0a!important; color:#e9e3ee!important; font-size:12px; line-height:1.4; box-shadow:inset 0 1px 0 #ffffff14!important; cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c49aef' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
@@ -266,12 +258,12 @@ input,textarea,[contenteditable],.markdown,.user-text,.notice,.clarification p,.
 .preference-level button{ white-space:nowrap; }
 .preference-level>span,.preference-glass>span{ white-space:nowrap; }
 /* Glass surfaces blur what's behind them more as background opacity rises (8–32 px). */
-:root:not([data-glass=off]) .sidebar,:root:not([data-glass=off]) .composer,:root:not([data-glass=off]) .settings,:root:not([data-glass=off]) .utility-dialog,:root:not([data-glass=off]) .structure-popover,:root:not([data-glass=off]) .chat-menu{
+:root:not([data-glass=off]) .sidebar,:root:not([data-glass=off]) .composer,:root:not([data-glass=off]) .settings,:root:not([data-glass=off]) .utility-dialog,:root:not([data-glass=off]) .chat-menu{
   -webkit-backdrop-filter:blur(var(--glass-blur,20px)) saturate(1.25)!important; backdrop-filter:blur(var(--glass-blur,20px)) saturate(1.25)!important; }
 .answer-status{ margin:4px 0 10px; font-size:13px; color:#b6a9c0; }
-.smiles-explorer-status::before,.structure-loading::before{ content:''; display:inline-block; width:12px; height:12px; margin-right:9px; vertical-align:-2px; border:1.5px solid #c49aef30; border-top-color:#c49aef; border-radius:50%; animation:loading-turn .9s linear infinite; }
+.smiles-explorer-status::before{ content:''; display:inline-block; width:12px; height:12px; margin-right:9px; vertical-align:-2px; border:1.5px solid #c49aef30; border-top-color:#c49aef; border-radius:50%; animation:loading-turn .9s linear infinite; }
 @keyframes loading-turn{ to { transform:rotate(360deg); } }
-@media(prefers-reduced-motion:reduce){ .smiles-explorer-status::before,.structure-loading::before{ animation:none; border-top-color:#c49aef; } }
+@media(prefers-reduced-motion:reduce){ .smiles-explorer-status::before{ animation:none; border-top-color:#c49aef; } }
 /* Messages fade up; answer blocks arrive in a short stagger. */
 .message{ animation:rise .42s var(--ease-out) both; }
 .answer-flow>*{ animation:rise .5s var(--ease-out) both; }
@@ -289,7 +281,7 @@ dialog[open]::backdrop{ animation:fade-in .28s ease-out both; }
 .welcome>*:nth-child(2){ animation-delay:.06s; } .welcome>*:nth-child(3){ animation-delay:.12s; } .welcome>*:nth-child(n+4){ animation-delay:.18s; }
 
 /* Gentle hover and press feedback. */
-.suggestions>button,.service-card,.level-option,.history-item,.toggle-switch,.reaction-card{ transition:transform .18s var(--ease-out),border-color .18s,background-color .18s,box-shadow .18s; }
+.suggestions>button,.service-card,.level-option,.history-item,.toggle-switch{ transition:transform .18s var(--ease-out),border-color .18s,background-color .18s,box-shadow .18s; }
 .suggestions>button:hover,.service-card:hover,.level-option:hover{ transform:translateY(-1px); }
 .send-button{ transition:transform .14s var(--ease-out),background .16s,box-shadow .16s; }
 .send-button:not(:disabled):hover{ box-shadow:0 0 0 4px #b765f51f,0 6px 18px #b765f533; }
@@ -322,16 +314,11 @@ button:not(:disabled):active{ transform:scale(.97); }
 @keyframes hero-word-fade{ from { opacity:0; } to { opacity:1; } }
 /* Follow-up switch row: its own section after the opacity note; single divider before Diagram display. */
 .appearance-panel>p+.preference-glass{ margin-top:12px; padding-top:12px; border-top:1px solid #ffffff12; }
-.appearance-panel .diagram-preferences{ border-top:0; padding-top:0; margin-top:0; }
 /* Preferences: fit the narrow sidebar: labels wrap instead of truncating, controls keep their size. */
 :root .app-shell .appearance-panel{ box-sizing:border-box; max-width:calc(100% - 4px); overflow-x:hidden; overflow-y:auto; }
 .appearance-panel *{ box-sizing:border-box; }
 .preference-level>span,.preference-glass>span{ white-space:normal; overflow:visible; text-overflow:clip; line-height:1.3; }
 .preference-glass .toggle-switch,.preference-level button{ flex:0 0 auto; max-width:none; }
-:root .app-shell .appearance-panel .diagram-preferences select{ width:100%; max-width:100%; text-overflow:ellipsis; }
-/* "Highlight changes" sits in the card's top-right corner, beside the ⋯ menu. */
-.reaction-card .card-tools{ position:absolute; top:12px; right:12px; display:flex; gap:6px; }
-:root .app-shell .reaction-card .changes-toggle{ margin:0; height:26px; }
 .slash-menu{position:absolute;bottom:calc(100% + 6px);left:12px;display:flex;flex-direction:column;min-width:320px;padding:4px;border-radius:12px;border:1px solid #ffffff14;background:#1b1d1cf2;z-index:5}
 .slash-command{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px;color:#e7e6e8;font-size:13px;text-align:left}
 .slash-command:hover,.slash-command:focus-visible{background:#ffffff0d}
@@ -378,14 +365,9 @@ button:not(:disabled):active{ transform:scale(.97); }
 .setting-value{ display:flex; align-items:center; gap:8px; flex-shrink:0; padding:7px 11px; border-radius:8px; font-size:12px; color:#e4e1e6; background:#ffffff0d; }
 .setting-value:hover{ background:#ffffff16; }
 .setting-value i{ font-size:9px; color:#948f98; }
-.diagram-preferences.inline label{ display:flex; flex-direction:column; gap:6px; padding:14px 0; border-bottom:1px solid #ffffff0b; font-size:13px; font-weight:550; color:#eae8ec; }
-.diagram-preferences.inline select{ padding:8px 10px; border-radius:8px; border:1px solid #ffffff14; background:#131114; color:#e4e1e6; font-weight:400; }
 @media(max-width:620px){ .settings-layout{ flex-direction:column; } .settings-tabs{ flex-direction:row; flex-wrap:wrap; width:auto; border-right:0; padding:0 0 10px; border-bottom:1px solid #ffffff10; } }
 :root .app-shell .settings-tabs button[aria-current=page]{ background:#ffffff14!important; color:#f2f0f3!important; }
 :root .app-shell .settings-tabs button[aria-current=page] i{ color:var(--green,#b78be0); }
-:root .app-shell .diagram-preferences.inline{ margin:0!important; padding:0!important; border:0!important; }
-:root .app-shell .diagram-preferences.inline label:first-child{ padding-top:4px; }
-:root .app-shell .diagram-preferences.inline > :last-child{ border-bottom:0!important; }
 :root .app-shell .settings-tabs button:not([aria-current=page]){ background:transparent!important; color:#bcb8bf!important; }
 :root .app-shell .settings-tabs button:not([aria-current=page]):hover{ background:#ffffff08!important; }
 :root .app-shell .settings-tabs button:focus-visible{ outline:2px solid var(--green,#b78be0); outline-offset:-2px; }
@@ -776,7 +758,7 @@ main:not(:has(.welcome)) .composer-area.composer-floating:not(.composer-compact)
 :root[data-glass=off] .app-shell .composer-area:not(.composer-floating):not(.composer-reply) .composer{background:linear-gradient(125deg,#170a1fe6,#290f3ad9 60%,#40145bcc)!important}
 
 /* Keyboard focus ring: a thin, soft green line that eases in, instead of a thick hard outline. */
-:root .app-shell :is(button,select,a,summary,[tabindex]):focus-visible,.structure-popover :is(button,a):focus-visible{outline:1.5px solid #c49aef8c!important;outline-offset:2px!important;animation:focus-ease .18s ease-out}
+:root .app-shell :is(button,select,a,summary,[tabindex]):focus-visible{outline:1.5px solid #c49aef8c!important;outline-offset:2px!important;animation:focus-ease .18s ease-out}
 @keyframes focus-ease{from{outline-offset:5px;outline-color:#c49aef00}}
 @media(prefers-reduced-motion:reduce){:root .app-shell :is(button,select,a,summary,[tabindex]):focus-visible{animation:none}}
 /* Softer green: mostly dark glass that warms into green toward the right, plus a faint top sheen. */
@@ -808,14 +790,14 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 .markdown .markdown-table-scroll thead:last-child tr:last-child th{border-bottom:0}
 
 /* Compact action material follows the Structure popover button. */
-:root .app-shell :is(.compact-action,.structure-popover .structure-button,.settings-buttons>button,.utility-dialog .confirm-actions>button,.appearance-panel .setting-value,.signin-button){border:0!important;border-radius:6px!important;background:#c59be918!important;color:#d4bceb!important;box-shadow:none!important;min-height:28px;padding:5px 10px!important;font-size:12px;font-weight:450;line-height:18px;transition:background .12s ease,color .12s ease}
-:root .app-shell :is(.compact-action,.structure-popover .structure-button,.settings-buttons>button,.utility-dialog .confirm-actions>button,.appearance-panel .setting-value,.signin-button):hover:not(:disabled){background:#c59be92c!important;color:#ece1f7!important}
-:root .app-shell :is(.compact-action,.structure-popover .structure-button,.settings-buttons>button,.signin-button){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+:root .app-shell :is(.compact-action,.settings-buttons>button,.utility-dialog .confirm-actions>button,.appearance-panel .setting-value,.signin-button){border:0!important;border-radius:6px!important;background:#c59be918!important;color:#d4bceb!important;box-shadow:none!important;min-height:28px;padding:5px 10px!important;font-size:12px;font-weight:450;line-height:18px;transition:background .12s ease,color .12s ease}
+:root .app-shell :is(.compact-action,.settings-buttons>button,.utility-dialog .confirm-actions>button,.appearance-panel .setting-value,.signin-button):hover:not(:disabled){background:#c59be92c!important;color:#ece1f7!important}
+:root .app-shell :is(.compact-action,.settings-buttons>button,.signin-button){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 :root .app-shell .composer-reply .compact-action{background:#91c9f018!important;color:#c2e5ff!important}
 :root .app-shell :is(.settings-buttons>button,.confirm-actions>button).danger{color:#ffb3ab!important;background:#ff928516!important}
-:root .app-shell :is(.settings .text-action,.connection-tabs button,.appearance-tabs button,.card-tools button,.error-actions button,.model-controls button){border-radius:6px!important;box-shadow:none!important;background:#c59be912!important;color:#d4bceb!important;border-color:transparent!important}
+:root .app-shell :is(.settings .text-action,.connection-tabs button,.appearance-tabs button,.error-actions button){border-radius:6px!important;box-shadow:none!important;background:#c59be912!important;color:#d4bceb!important;border-color:transparent!important}
 :root .app-shell :is(.connection-tabs button,.appearance-tabs button)[aria-selected=true]{background:#c59be92c!important;color:#ece1f7!important}
-:root .app-shell :is(.settings .text-action,.card-tools button,.error-actions button,.model-controls button):hover:not(:disabled){background:#c59be92c!important}
+:root .app-shell :is(.settings .text-action,.error-actions button):hover:not(:disabled){background:#c59be92c!important}
 
 /* Tables may scroll horizontally; ordinary words must not split into letters. */
 .markdown .markdown-table-scroll :is(th,td){overflow-wrap:normal;word-break:normal;hyphens:none;vertical-align:top}
@@ -835,8 +817,7 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 /* Keep keyboard focus inside each rounded control; never animate beyond clipped panels. */
 :root .app-shell :is(button,select,a,summary,[tabindex]):focus-visible,
 :root .app-shell .composer :is(button,select):focus-visible,
-:root .app-shell .settings-tabs button:focus-visible,
-.structure-popover :is(button,a):focus-visible{outline:1.5px solid #c49aef8c!important;outline-offset:-2px!important;animation:none!important}
+:root .app-shell .settings-tabs button:focus-visible{outline:1.5px solid #c49aef8c!important;outline-offset:-2px!important;animation:none!important}
 :root .app-shell .sidebar .brand:focus-visible{outline:none!important;animation:none!important}
 
 /* Editing and follow-ups share a stable header, divider and writing area. */
@@ -889,6 +870,9 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 }
 .sign-in-pill-primary:hover:not(:disabled){background:#ffffff}
 .sign-in-pill-primary:disabled{opacity:.55;cursor:not-allowed}
+.sign-in-submit{justify-self:center;min-height:40px;margin-top:8px;padding:0 22px;border-radius:999px;border:0;background:none;color:#f5f3f7;font-size:15px;font-weight:600;cursor:pointer}
+.sign-in-submit:hover:not(:disabled){background:#ffffff12}
+.sign-in-submit:disabled{opacity:.55;cursor:not-allowed}
 .sign-in-switch{text-align:center;margin:14px 0 0;font-size:13px;color:#a19aa8}
 .sign-in-switch button{background:none;border:0;padding:0;color:var(--green);font:inherit;font-weight:500;cursor:pointer;text-decoration:none}
 .sign-in-switch button:hover:not(:disabled){text-decoration:underline}
@@ -899,7 +883,6 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
   grid-template-columns:32px 1fr;column-gap:13px;row-gap:3px;
   min-height:68px;padding:13px 15px!important;border-radius:15px;
 }
-.sign-in-dialog .level-option:first-child{border-color:#b085db4d!important;background:#b58be00a!important}
 .sign-in-dialog .level-name{font-size:14px;font-weight:600}
 .sign-in-dialog .level-blurb{font-size:11.5px;line-height:1.45}
 .sign-in-status{text-align:center;margin:12px 0 0;min-height:0;color:#ff9a9a;font-size:13px}
@@ -1042,13 +1025,13 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
 .sign-in-dialog .publik-mark{width:20px;height:24px;vertical-align:middle}
 .sign-in-dialog .google-mark{grid-row:1 / span 2;width:25px;height:25px;justify-self:center}
 
+.labez-wordmark{display:inline-flex;align-items:center;gap:1px;height:20px}
+.labez-wordmark img{display:block;width:auto;height:20px;object-fit:contain}
 /* "Part of LabEZ" under the sign-in page, as in ChemEZ. */
+dialog.sign-in-dialog{max-height:calc(100vh - 32px)}
 .sign-in-family{margin-top:24px;padding-top:18px;border-top:1px solid #ffffff10;display:flex;justify-content:center}
 .sign-in-family>a{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;text-decoration:none;opacity:.78}
 .sign-in-family>a:hover{opacity:1}
-.labez-wordmark{display:inline-flex;align-items:center;gap:1px;height:20px}
-.labez-wordmark img{display:block;width:auto;height:20px;object-fit:contain}
-dialog.sign-in-dialog{max-height:calc(100vh - 32px)}
 .sign-in-dialog .sign-in-family{margin-top:32px;padding-top:20px}
 .sign-in-dialog .sign-in-family>a{gap:7px;font-size:11px;line-height:1}
 .sign-in-dialog .labez-wordmark{height:16px;gap:0}

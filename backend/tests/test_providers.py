@@ -47,7 +47,7 @@ def test_gemini_biology_request_enforces_json_schema():
     assert config['responseFormat']['text']['mimeType']=='APPLICATION_JSON'
     assert config['responseFormat']['text']['schema']['required']==['blocks']
     variants=config['responseFormat']['text']['schema']['properties']['blocks']['items']['anyOf']
-    assert {v['properties']['type']['enum'][0] for v in variants}=={'markdown','molecule','reaction','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'}
+    assert {v['properties']['type']['enum'][0] for v in variants}=={'markdown','molecule','clarification','sequence','rna_fold','gene_map','primers','protein','diagram'}
     assert '$ref' not in json.dumps(config['responseFormat']['text']['schema'])
     assert 'discriminator' not in json.dumps(config['responseFormat']['text']['schema'])
     provider=Provider({'provider':'gemini','model':'gemini-3.5-flash-lite'},'test')
@@ -57,14 +57,14 @@ def test_gemini_biology_request_enforces_json_schema():
     assert 'generationConfig' not in test_body
 
 async def test_gemini_thoughts_do_not_corrupt_json_answer():
-    answer='{"blocks":[{"type":"molecule","smiles":"c1ccccc1","label":"Benzene"}]}'
-    events=[{'candidates':[{'content':{'parts':[{'text':'Thinking about benzene', 'thought':True}]}}]}, {'candidates':[{'content':{'parts':[{'text':answer[:30]}]}}]}, {'candidates':[{'content':{'parts':[{'text':answer[30:]}]},'finishReason':'STOP'}]}]
+    answer='{"blocks":[{"type":"molecule","name":"D-Glucose","formula":"C6H12O6"}]}'
+    events=[{'candidates':[{'content':{'parts':[{'text':'Thinking about glucose', 'thought':True}]}}]}, {'candidates':[{'content':{'parts':[{'text':answer[:30]}]}}]}, {'candidates':[{'content':{'parts':[{'text':answer[30:]}]},'finishReason':'STOP'}]}]
     adapter=Provider({'provider':'gemini','model':'test'},'SECRET',httpx.MockTransport(lambda _:httpx.Response(200,text=''.join('data: '+json.dumps(e)+'\n\n' for e in events))))
-    raw=''.join([chunk async for chunk in adapter.stream([{'role':'user','content':'Benzene'}])])
+    raw=''.join([chunk async for chunk in adapter.stream([{'role':'user','content':'Glucose'}])])
     assert raw==answer
     from bioez.app import prepare_answer
     blocks,failed=prepare_answer(raw)
-    assert not failed and blocks[0]['formula']=='C6H6' and blocks[0]['svg']
+    assert not failed and blocks[0]['formula']=='C6H12O6' and blocks[0]['svg']
 
 @pytest.mark.parametrize('event,message',[
     ({'candidates':[{'finishReason':'MAX_TOKENS'}]},'cut the answer short'),

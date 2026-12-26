@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: npm ci
-      - run: python -m pip install --upgrade pip && python -m pip install fastapi httpx pydantic cryptography pytest pillow==13.0.0
+      - run: python -m pip install --upgrade pip && python -m pip install -r backend/requirements-runtime.txt -c backend/constraints-runtime.txt cryptography==51.0.1 pytest==9.0.3
       - run: npm run check
       - run: npm run test:images
       - run: python -m pytest server/tests -q
@@ -106,7 +106,8 @@ jobs:
           if-no-files-found: error
   publish:
     if: startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref_name, 'v')
-    needs: desktop
+    # Any failed check or packaged smoke on any target stops the release.
+    needs: [checks, desktop]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

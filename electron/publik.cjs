@@ -15,16 +15,39 @@ const { writeAtomicSync } = require('./atomic-write.cjs');
 const APP_SLUG = "bioez";
 const APP_VERSION = require('../package.json').version;
 const USES_AI = true;
-const ORIGIN = process.env.PUBLIK_ORIGIN || 'https://publikhq.com'; // PUBLIK_ORIGIN: tests only
-const DEFAULT_BASE_URL = `${ORIGIN}/api/v1`;
+const PROD_ORIGIN = 'https://publikhq.com';
 const MODELS = { fast: 'publik-fast', balanced: 'publik-balanced', smart: 'publik-smart' };
 const INSTALLS_PATH = '/api/v1/installs';
 const TELEMETRY_PATH = '/api/v1/telemetry';
 const POLL_MS = 3_000, POLL_LIMIT_MS = 10 * 60_000;
 const OS = { darwin: 'macos', win32: 'windows', linux: 'linux' }[platform()];
 
+function defaultIsPackaged() {
+  try { return !!require('electron')?.app?.isPackaged; } catch { return false; }
+}
+
+function resolvePublikEnv(env = process.env, isPackaged = defaultIsPackaged()) {
+  const allowTest = !isPackaged;
+  const origin = allowTest && env?.PUBLIK_ORIGIN ? env.PUBLIK_ORIGIN : PROD_ORIGIN;
+  const defaultBaseUrl = `${origin}/api/v1`;
+  return {
+    origin,
+    defaultBaseUrl,
+    allowLoopbackOrigin: allowTest && !!env?.PUBLIK_ORIGIN,
+    appTokenEnv: allowTest ? (env?.PUBLIK_APP_TOKEN?.trim() || '') : '',
+    apiKey: allowTest ? (env?.PUBLIK_API_KEY || '') : '',
+    apiBaseUrl: allowTest ? (env?.PUBLIK_API_BASE_URL || defaultBaseUrl) : defaultBaseUrl,
+    selfTest: allowTest && !!env?.PUBLIK_SELF_TEST,
+    telemetryUrl: allowTest && env?.PUBLIK_TELEMETRY_URL ? env.PUBLIK_TELEMETRY_URL : `${origin}${TELEMETRY_PATH}`,
+    telemetryIntervalSeconds: allowTest ? Number(env?.PUBLIK_TELEMETRY_INTERVAL_SECONDS) : NaN,
+    telemetryDebug: allowTest && env?.PUBLIK_TELEMETRY_DEBUG === '1',
+  };
+}
+
+const DEFAULT_BASE_URL = `${resolvePublikEnv().origin}/api/v1`;
+
 function appToken() {
-  const env = process.env.PUBLIK_APP_TOKEN?.trim();
+  const env = resolvePublikEnv().appTokenEnv;
   if (env) return env;
   for (let dir = __dirname; ; dir = dirname(dir)) {
     const file = join(dir, 'publik-app-token.txt');
@@ -60,20 +83,22 @@ function setChoice(choice) {
 
 /** The key this app uses: the stored choice decides. PUBLIK_API_KEY / PUBLIK_API_BASE_URL override (development). */
 function resolveProvider(userKey) {
-  if (process.env.PUBLIK_API_KEY) return { kind: 'publik', baseURL: process.env.PUBLIK_API_BASE_URL ?? DEFAULT_BASE_URL, apiKey: process.env.PUBLIK_API_KEY };
+  const cfg = resolvePublikEnv();
+  if (cfg.apiKey) return { kind: 'publik', baseURL: cfg.apiBaseUrl, apiKey: cfg.apiKey };
   const c = readCredential();
-  if (c?.choice === 'publik') return { kind: 'publik', baseURL: c.base_url || DEFAULT_BASE_URL, apiKey: c.key };
+  if (c?.choice === 'publik') return { kind: 'publik', baseURL: c.base_url || cfg.defaultBaseUrl, apiKey: c.key };
   return userKey?.apiKey ? { kind: 'own', ...userKey } : { kind: 'needs_own_key' };
 }
 
 /** POST /api/v1/installs: this computer's publik key. Throws a readable message. */
 async function provision() {
+  const cfg = resolvePublikEnv();
   const token = appToken();
   if (!token.startsWith('pat_')) throw new Error('This build has no publik app token. Ask the developer for a new build.');
   const prior = readCredential();
   let installId = prior?.install_id ?? randomUUID();
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(`${ORIGIN}${INSTALLS_PATH}`, {
+    const res = await fetch(`${cfg.origin}${INSTALLS_PATH}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({ app_token: token, app_slug: APP_SLUG, app_version: APP_VERSION, os: OS ?? 'linux', ...(arch() === 'arm64' || arch() === 'x64' ? { arch: arch() } : {}),
         device_name: hostname().slice(0, 120), install_id: installId, disclosure_version: 1, dialects: ['chat_completions'] }),
@@ -81,7 +106,7 @@ async function provision() {
     const body = await res.json().catch(() => ({}));
     const key = body.key ?? (res.status === 200 ? prior?.key ?? null : null);
     if ((res.status === 201 || res.status === 200) && key) {
-      const c = { key, base_url: body.base_url ?? DEFAULT_BASE_URL, install_id: body.install_id ?? installId, claim_url: body.claim_url ?? null,
+      const c = { key, base_url: body.base_url ?? cfg.defaultBaseUrl, install_id: body.install_id ?? installId, claim_url: body.claim_url ?? null,
         embed_url: body.embed_url ?? null, choice: prior?.choice ?? null };
       writeCredential(c); // the key reaches disk before anything else sees it
       return c;
@@ -94,7 +119,8 @@ async function provision() {
 
 /** GET /api/v1/wallet. 401: the key is gone (null wallet). Throws when Publik is not reachable. */
 async function readWallet(key) {
-  const res = await fetch(`${ORIGIN}/api/v1/wallet`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
+  const cfg = resolvePublikEnv();
+  const res = await fetch(`${cfg.origin}/api/v1/wallet`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
   const b = await res.json().catch(() => ({}));
   if (!res.ok || typeof b.claim_state !== 'string') return { status: res.status, wallet: null, message: b.error?.message ?? null };
   return { status: res.status, message: null, wallet: { ...b, embed_url: b.embed_url ?? null, account: b.account ?? null, plan: b.plan ?? { kind: 'none', label: null }, balance_micros: b.balance_micros ?? 0 } };
@@ -122,28 +148,28 @@ function gateExit(code, message) {
   return err;
 }
 
-function isLoopbackTestOrigin(parsed, expectedOrigin) {
-  return !!process.env.PUBLIK_ORIGIN && !!expectedOrigin && parsed.origin === expectedOrigin
+function isLoopbackTestOrigin(parsed, expectedOrigin, cfg = resolvePublikEnv()) {
+  return cfg.allowLoopbackOrigin && !!expectedOrigin && parsed.origin === expectedOrigin
     && parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
 }
 
-function parsePublikEmbedUrl(embedUrl) {
+function parsePublikEmbedUrl(embedUrl, cfg = resolvePublikEnv()) {
   try {
     const parsed = new URL(String(embedUrl));
-    const configuredOrigin = new URL(ORIGIN).origin;
-    if (parsed.protocol === 'https:' || isLoopbackTestOrigin(parsed, configuredOrigin)) return parsed;
+    const configuredOrigin = new URL(cfg.origin).origin;
+    if (parsed.protocol === 'https:' || isLoopbackTestOrigin(parsed, configuredOrigin, cfg)) return parsed;
     return null;
   } catch {
     return null;
   }
 }
 
-function isAllowedPublikNav(url, expectedOrigin) {
+function isAllowedPublikNav(url, expectedOrigin, cfg = resolvePublikEnv()) {
   if (url === 'about:blank') return true;
   try {
     const parsed = new URL(String(url));
     if (parsed.protocol === 'https:') return true;
-    return isLoopbackTestOrigin(parsed, expectedOrigin);
+    return isLoopbackTestOrigin(parsed, expectedOrigin, cfg);
   } catch {
     return false;
   }
@@ -175,7 +201,8 @@ async function ask(ui, screen, key, until) {
 
 /** The gate. Resolves once the person is signed in. */
 async function ensureSignedIn(ui) {
-  if (process.env.PUBLIK_SELF_TEST) {
+  const cfg = resolvePublikEnv();
+  if (cfg.selfTest) {
     // writeSync, not console.log: in an Electron main process a buffered console line can be dropped at exit.
     writeSync(1, `${await selfTest()}\n`);
     process.exit(0);
@@ -185,7 +212,7 @@ async function ensureSignedIn(ui) {
   for (;;) {
     let c, r;
     try {
-      c = process.env.PUBLIK_API_KEY ? { key: process.env.PUBLIK_API_KEY, base_url: DEFAULT_BASE_URL, install_id: '', claim_url: null, embed_url: null } : readCredential() ?? (await provision());
+      c = cfg.apiKey ? { key: cfg.apiKey, base_url: cfg.defaultBaseUrl, install_id: '', claim_url: null, embed_url: null } : readCredential() ?? (await provision());
       r = await readWallet(c.key);
     } catch (e) {
       const offline = e instanceof TypeError || (e instanceof Error && /abort|timeout/i.test(e.name));
@@ -193,7 +220,7 @@ async function ensureSignedIn(ui) {
       if (a !== 'retry') throw gateExit('PUBLIK_OFFLINE', 'Continuing offline without Publik.');
       continue;
     }
-    if (r.status === 401 && !process.env.PUBLIK_API_KEY) { writeCredential(null); continue; } // a revoked key: provision again
+    if (r.status === 401 && !cfg.apiKey) { writeCredential(null); continue; } // a revoked key: provision again
     const w = r.wallet;
     if (!w) {
       const a = await ask(ui, gateScreen('unreachable', null, null, r.message ?? undefined));
@@ -202,7 +229,7 @@ async function ensureSignedIn(ui) {
     }
     if (w.claim_state !== 'claimed') {
       // An unclaimed install must never resolve as an active Publik provider.
-      if (!process.env.PUBLIK_API_KEY && c.choice === 'publik') writeCredential({ ...c, choice: null });
+      if (!cfg.apiKey && c.choice === 'publik') writeCredential({ ...c, choice: null });
       const browser = !ui.signIn, claim = w.claim_url ?? c.claim_url;
       const a = await ask(ui, gateScreen('sign_in', w, signNote, undefined, browser), c.key, browser && signPoll ? (x) => x.claim_state === 'claimed' : undefined);
       if (a === 'done') continue;
@@ -214,7 +241,7 @@ async function ensureSignedIn(ui) {
         const outcome = await ui.signIn(embed);
         if (outcome !== 'done') throw gateExit('PUBLIK_CANCELLED', 'Publik sign-in was cancelled.');
       } else {
-        ui.openUrl?.(claim ?? `${ORIGIN}/wallet`);
+        ui.openUrl?.(claim ?? `${cfg.origin}/wallet`);
         signNote = 'Waiting for you to sign in in your browser.';
         signPoll = true;
       }
@@ -265,14 +292,15 @@ function telemetryInstallId() {
   } catch { return (installIdOnce = saved() ?? fresh); }
 }
 async function sendEvent(event) {
-  const say = (result) => { if (process.env.PUBLIK_TELEMETRY_DEBUG === '1') process.stderr.write(`publik-telemetry: ${event} -> ${result}\n`); };
+  const cfg = resolvePublikEnv();
+  const say = (result) => { if (cfg.telemetryDebug) process.stderr.write(`publik-telemetry: ${event} -> ${result}\n`); };
   try {
     if (!OS) return;
     if (usageOff()) return say('off (opt-out)');
-    const key = process.env.PUBLIK_API_KEY || readCredential()?.key;
+    const key = cfg.apiKey || readCredential()?.key;
     const body = { v: 1, app: APP_SLUG, install_id: telemetryInstallId(), event, app_version: APP_VERSION.replace(/^v/i, ''), os: OS,
       ...(arch() === 'arm64' || arch() === 'x64' ? { arch: arch() } : {}) };
-    const res = await fetch(process.env.PUBLIK_TELEMETRY_URL || `${ORIGIN}${TELEMETRY_PATH}`, { method: 'POST', signal: AbortSignal.timeout(5_000),
+    const res = await fetch(cfg.telemetryUrl, { method: 'POST', signal: AbortSignal.timeout(5_000),
       headers: { 'content-type': 'application/json', ...(key?.startsWith('pk_') ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
     say(res.status);
   } catch (e) { say(e instanceof Error ? e.name : 'error'); }
@@ -280,7 +308,7 @@ async function sendEvent(event) {
 /** app_opened now, active_session every 30 minutes; never fails the app, never blocks. */
 function startTelemetry() {
   if (timer) return;
-  const s = Number(process.env.PUBLIK_TELEMETRY_INTERVAL_SECONDS); // tests only
+  const s = resolvePublikEnv().telemetryIntervalSeconds; // tests only
   timer = setInterval(() => void sendEvent('active_session'), (s >= 1 && s <= 86_400 ? s : 1_800) * 1000);
   timer.unref?.();
   void sendEvent('app_opened');
@@ -288,7 +316,7 @@ function startTelemetry() {
 
 // ---------- 402: Get a plan / Use my own key ----------
 function publikPage(url, path) {
-  try { const u = new URL(String(url)); return u.origin === new URL(ORIGIN).origin && u.pathname.startsWith(path) ? u.href : null; } catch { return null; }
+  try { const u = new URL(String(url)); return u.origin === new URL(resolvePublikEnv().origin).origin && u.pathname.startsWith(path) ? u.href : null; } catch { return null; }
 }
 function insideUrlOf(e) { return publikPage(e?.plan_embed_url, '/embed/plan/') ?? publikPage(e?.embed_url, '/embed/claim/'); }
 function topUpUrlFrom402(body) {
@@ -297,7 +325,8 @@ function topUpUrlFrom402(body) {
 }
 /** The "choose" screen, for a 402 (pass its body) or a setting (no body). */
 async function offerPlan(ui, body) {
-  const key = process.env.PUBLIK_API_KEY || readCredential()?.key || '';
+  const cfg = resolvePublikEnv();
+  const key = cfg.apiKey || readCredential()?.key || '';
   const wallet = () => readWallet(key).then((r) => r.wallet, () => null);
   let w = await wallet();
   const a = await ask(ui, gateScreen('choose', w));
@@ -305,7 +334,7 @@ async function offerPlan(ui, body) {
   if (a === 'get_plan') {
     const t = topUpUrlFrom402(body), inside = t.insideUrl ?? insideUrlOf(w);
     if (inside && ui.signIn) await ui.signIn(inside);
-    else ui.openUrl?.(t.url ?? w?.top_up_url ?? `${ORIGIN}/wallet`);
+    else ui.openUrl?.(t.url ?? w?.top_up_url ?? `${cfg.origin}/wallet`);
     w = await wallet();
   }
   if (a === 'get_plan' || a === 'connect') setChoice('publik');
@@ -314,7 +343,7 @@ async function offerPlan(ui, body) {
 
 module.exports = { APP_SLUG, APP_VERSION, USES_AI, DEFAULT_BASE_URL, MODELS, credentialPath, readCredential, setChoice, resolveProvider,
   provision, readWallet, gateScreen, ensureSignedIn, selfTest, startTelemetry, insideUrlOf, topUpUrlFrom402, offerPlan, app_opened: 'app_opened',
-  parsePublikEmbedUrl, isAllowedPublikNav, isPublikDoneUrl };
+  parsePublikEmbedUrl, isAllowedPublikNav, isPublikDoneUrl, resolvePublikEnv };
 
 /** True once this build carries a publik app token (publik-app-token.txt or PUBLIK_APP_TOKEN). */
 module.exports.hasAppToken = () => appToken().startsWith('pat_');

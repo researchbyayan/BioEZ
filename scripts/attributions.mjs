@@ -18,6 +18,8 @@ for(const entry of registry.entries){
  const parts=[];for(const file of entry.licenseFiles||[]){try{parts.push(await readFile(path.join(root,file),'utf8'));}catch{missing.push(file);}}
  await append(entry,parts.join('\n\n'));
 }
+// Packages that name their license but publish no license file.
+const FALLBACK={'rehype-katex':'licenses/remark-math-LICENSE.txt','remark-math':'licenses/remark-math-LICENSE.txt','lazy-val':'licenses/lazy-val-LICENSE.txt'};
 for(const [location,item] of Object.entries(lock.packages)){
  if(!location||item.dev)continue;
  const name=location.split('node_modules/').at(-1),directory=path.join(root,location);
@@ -26,7 +28,8 @@ for(const [location,item] of Object.entries(lock.packages)){
  const url=(source||metadata.homepage||'https://www.npmjs.com/package/'+name).replace(/^git\+/, '').replace(/^git:\/\//,'https://').replace(/\.git$/,'');
  const files=(await readdir(directory)).filter(n=>/^(licen[cs]e|copying|notice)/i.test(n));
  const texts=[];for(const file of files){try{texts.push(await readFile(path.join(directory,file),'utf8'));}catch{}}
- if(!texts.length&&['rehype-katex','remark-math'].includes(name)){try{texts.push(await readFile(path.join(root,'licenses/remark-math-LICENSE.txt'),'utf8'));}catch{}}
+ const fallback=Object.hasOwn(FALLBACK,name)?FALLBACK[name]:undefined;
+ if(!texts.length&&fallback){try{texts.push(await readFile(path.join(root,fallback),'utf8'));}catch{}}
  if(!texts.length)missing.push('npm:'+name);
  await append({id:'npm-'+location.replaceAll('node_modules/',''),name,version:item.version,url,group:'software',license:item.license||'See license text',note:'Bundled JavaScript dependency.'},texts.join('\n\n'));
 }

@@ -2,8 +2,8 @@
 
 A local Electron workspace for biology questions. Bring your own API key for
 OpenAI, Anthropic, Google Gemini, or an OpenAI-compatible endpoint. Answers combine
-Markdown, LaTeX/`mhchem`, locally validated molecular structures, and reaction
-schemes.
+Markdown, LaTeX/`mhchem`, 3D anatomy and labelled diagrams, sequence/protein tools,
+and built-in 2D drawings of common biological molecules.
 
 ## Run locally
 
@@ -24,24 +24,23 @@ that ignore authentication. Each model must support text streaming and follow
 structured JSON instructions; native tool-calling support is not required. Gemini biology requests additionally use JSON MIME mode and an answer schema.
 
 `BIOEZ_PYTHON` can select a Python executable for initial setup. Development
-uses `.venv`; packaged applications include their own Python runtime and RDKit.
+uses `.venv`; packaged applications include their own Python runtime, Biopython,
+`pint`, `molmass`, and the built-in molecule and diagram catalogs.
 No external LaTeX installation or system-wide pip packages are required.
 
 ## What it does
 
-- Explains undergraduate biology with formatted equations and highlighted code.
-- Validates molecular SMILES, formulas, charges, and stereochemistry with RDKit.
-- Places molecular drawings and reaction schemes next to the relevant explanation.
-- Handles formula-only structure requests by asking for a compound or isomers.
-  Natural-language ambiguity is additionally handled by model instructions.
-- Saves conversations and diagrams locally; copies answers, names and formulas, and exports PNG.
+- Explains biology with formatted equations (`\ce{}` via KaTeX/`mhchem`) and highlighted code.
+- Serves 2D drawings of common biological molecules from a compact local catalog (`backend/bioez/molecules.json` and `backend/bioez/molecules.py`).
+- Runs local sequence analysis and gene-map rendering with Biopython, plus unit conversion and molar-mass calculations with `pint` and `molmass`.
+- Displays 3D anatomy models, labelled diagrams, and 3D PDB protein structures (3Dmol.js).
+- Saves conversations and diagrams locally; copies answers and exports PNG.
 - Uses a minimal black-and-green glass interface, stop generation, and Cmd/Ctrl+Enter to send.
 - Lazy-loads math/code rendering and Vitrio refraction; shows the shell while the biology runtime starts.
-- Uses a benzene-and-lightning logo throughout the interface and desktop icon.
 
-Chemical validation establishes that a structure is parsable and matches a supplied
-formula. It cannot establish whether an AI-proposed reaction is
-experimentally correct. This is a study tool, not a reaction-prediction engine.
+BioEZ is a study tool, not medical advice. AI answers can be wrong, and a diagram
+or formula does not prove an explanation is correct. Check important biology,
+medical, and laboratory decisions against reliable sources.
 
 ## Local data and credentials
 
@@ -140,23 +139,25 @@ biology question using your account. No provider credentials are bundled.
 ## Architecture and answer protocol
 
 - `electron/`: application lifecycle, backend subprocess, narrow IPC, native export.
-- `backend/bioez/`: FastAPI, provider adapters, Pydantic answer schemas, RDKit,
+- `backend/bioez/`: FastAPI, provider adapters, Pydantic answer schemas, Biopython,
+  `pint`, `molmass`, the built-in molecule catalog (`molecules.json` + `molecules.py`),
   secure credentials, and SQLite persistence.
-- `frontend/src/`: React chat, structured answer blocks, KaTeX, and diagram export.
+- `frontend/src/`: React chat, structured answer blocks, KaTeX, 3D anatomy/protein viewers, and diagram export.
 - `scripts/`: portable setup, freezing, development, and smoke checks.
 
-`POST /chat` accepts `{ "text": "Draw ethanol", "conversation_id": null }`.
+`POST /chat` accepts `{ "text": "Show D-glucose and map the lac operon", "conversation_id": null }`.
 Authenticated NDJSON events are `start`, `status`, `block`, and `done`. The desktop
 bridge adds `error` and `finished` lifecycle events. Model output is an ordered
-`{ "blocks": [...] }` object with `markdown`, `molecule`, `reaction`,
-`clarification`, and biology tool (`sequence`, `rna_fold`, `gene_map`, `primers`,
-`protein`, `diagram`) variants. The backend assigns stable IDs, canonical SMILES,
-and SVG geometry. No model-authored HTML/SVG is accepted.
+`{ "blocks": [...] }` object with `markdown`, `clarification`, `molecule`, `sequence`,
+`rna_fold`, `gene_map`, `primers`, `protein`, and `diagram` variants. Molecule blocks
+resolve against the built-in catalog in `backend/bioez/molecules.json` via
+`backend/bioez/molecules.py`, and the backend assigns stable IDs and SVG geometry.
+No model-authored HTML/SVG is accepted.
 
 Complete blocks are validated before display. Progress streams while the model
 composes JSON; raw JSON/token fragments are not shown as answer text. Invalid
 formatting/biology triggers one repair request. If repair still fails, valid
-neighboring blocks remain visible and affected blocks show an explicit error. Readable prose is retained when a provider ignores the answer format; malformed JSON is never dumped into chat. Wrapped JSON is normalized before validation, and Gemini thought parts are excluded from answer text. Explicit Kekulé SMILES retain their bond positions in drawings.
+neighboring blocks remain visible and affected blocks show an explicit error. Readable prose is retained when a provider ignores the answer format; malformed JSON is never dumped into chat. Wrapped JSON is normalized before validation, and Gemini thought parts are excluded from answer text.
 Cancellation closes the upstream stream, preserves the user's question, and does
 not save an incomplete assistant answer.
 

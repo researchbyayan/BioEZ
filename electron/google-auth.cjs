@@ -5,10 +5,25 @@ const path = require('node:path');
 // BioEZ and ChemEZ share one Neon Auth service, so one account works in both apps. This address is public, not a secret.
 // NEON_AUTH_BASE_URL (and optionally NEON_AUTH_JWKS_URL) points a build at another service.
 const SHARED_AUTH_URL = 'https://ep-fancy-bar-beg72s8c.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
-const issuer = (process.env.BIOEZ_NEON_AUTH_BASE_URL || process.env.NEON_AUTH_BASE_URL || SHARED_AUTH_URL).trim().replace(/\/+$/, '');
-const jwksUrl = (process.env.BIOEZ_NEON_AUTH_JWKS_URL || process.env.NEON_AUTH_JWKS_URL || '').trim() || (issuer ? issuer + '/.well-known/jwks.json' : '');
+function defaultIsPackaged() {
+  try { return !!require('electron')?.app?.isPackaged; } catch { return false; }
+}
+function resolveAuthEndpoints(env = process.env, isPackaged = defaultIsPackaged()) {
+  const issuer = (isPackaged ? SHARED_AUTH_URL : (env?.BIOEZ_NEON_AUTH_BASE_URL || env?.NEON_AUTH_BASE_URL || SHARED_AUTH_URL)).trim().replace(/\/+$/, '');
+  const jwksUrl = (isPackaged ? '' : (env?.BIOEZ_NEON_AUTH_JWKS_URL || env?.NEON_AUTH_JWKS_URL || '')).trim() || (issuer ? issuer + '/.well-known/jwks.json' : '');
+  return { issuer, jwksUrl };
+}
+const { issuer, jwksUrl } = resolveAuthEndpoints();
 function configured() { try { return /^https:\/\//.test(issuer) && !!new URL(issuer).host; } catch { return false; } }
 const issuerOrigin = configured() ? new URL(issuer).origin : '';
+function callbackHeaders(origin = issuerOrigin) {
+  return {
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  };
+}
 // The service rejects requests without an Origin, and Node does not add one by itself.
 const JSON_HEADERS = { 'Content-Type': 'application/json', Origin: issuerOrigin };
 function requireConfigured() {
@@ -61,9 +76,7 @@ async function googleSignIn(open, mode = 'google') {
       if(error) reject(error); else resolve(identity);
     }
     const server = http.createServer(async(req,res)=>{
-      res.setHeader('Cache-Control','no-store');
-      res.setHeader('Referrer-Policy','no-referrer');
-      res.setHeader('X-Content-Type-Options','nosniff');
+      for(const [header,value] of Object.entries(callbackHeaders())) res.setHeader(header,value);
       if(req.headers.host!==new URL(origin).host || !req.url.startsWith(prefix)) return res.writeHead(404).end();
       const route=req.url.slice(prefix.length).split('?')[0];
       if(req.method==='GET' && route==='google.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end('var __BIOEZ_NEON_AUTH_URL__='+JSON.stringify(issuer)+';\n'+script);
@@ -188,4 +201,4 @@ async function emailSignIn({email, password, mode}) {
   const userEmail = typeof body?.user?.email === 'string' && body.user.email.trim() ? body.user.email.trim() : (verified.email || cleanEmail);
   return { ...verified, ...(userName ? { name: userName } : {}), email: userEmail };
 }
-module.exports={configured,googleSignIn,emailSignIn,requestPasswordReset,sendVerificationEmail,verify};
+module.exports={configured,googleSignIn,emailSignIn,requestPasswordReset,sendVerificationEmail,verify,resolveAuthEndpoints,callbackHeaders};

@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+import sys
 from pathlib import Path
 from uuid import uuid4
 from datetime import datetime, timezone
@@ -188,7 +189,7 @@ class Credentials:
         self.warning = ''
         self.path = Path(directory) / 'credentials.json' if directory else None
         # Evaluation runs use an isolated profile but may reuse the keys the app already saved.
-        if os.environ.get('BIOEZ_CREDENTIALS_FILE'):
+        if not getattr(sys, 'frozen', False) and os.environ.get('BIOEZ_CREDENTIALS_FILE'):
             self.path = Path(os.environ['BIOEZ_CREDENTIALS_FILE'])
         if os.environ.get('BIOEZ_SESSION_ONLY') == '1':
             self.path = None

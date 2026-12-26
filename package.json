@@ -2,7 +2,7 @@
   "name": "bioez",
   "version": "0.1.4",
   "private": true,
-  "description": "Biology chat with validated molecular diagrams",
+  "description": "Desktop biology tutor with 3D anatomy, sequence tools, built-in molecule diagrams, and study tools",
   "author": "Mohammed Ayan Mahmood",
   "license": "MIT",
   "main": "electron/main.cjs",

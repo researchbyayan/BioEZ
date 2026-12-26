@@ -1,11 +1,11 @@
 export type ProviderName = 'openai' | 'anthropic' | 'gemini' | 'compatible' | 'ollama';
 export interface Config {provider:ProviderName;model:string;endpoint:string;api_key?:string;auth_mode?:'api_key'|'none';fallbacks?:string[]}
 export interface ConfigState {vision_config?:Config|null;vision_has_key?:boolean;config:Config|null;has_key:boolean;warning:string;ready?:boolean;image_support?:'supported'|'unsupported'|'unknown';saved_keys?:Partial<Record<string,boolean>>;vision_saved_keys?:Partial<Record<string,boolean>>}
-export interface Molecule {properties?:[string,string][];source?:{label:string;url:string};interpreted?:string;smiles:string;label:string;formula?:string;iupac_name?:string;name_source?:'local'|'model'|'unavailable';svg:string;svg_changes?:string}
+export interface Molecule {name?:string;molecule_id?:string;label?:string;formula?:string;iupac_name?:string;svg?:string;smiles?:string;properties?:[string,string][];source?:{label:string;url:string};interpreted?:string;name_source?:'local'|'model'|'unavailable'}
 export type Block = {id:string;references?:{title:string;url?:string;provenance:string}[]} & (
   | {type:'markdown';text:string}
   | ({type:'molecule'} & Molecule)
-  | {type:'reaction';reactants:Molecule[];products:Molecule[];svg:string;caption:string;reagents:string;conditions:string;arrow?:'forward'|'equilibrium'|'no_reaction'}
+  | {type:'reaction';reactants?:Molecule[];products?:Molecule[];reagents?:string;conditions?:string;caption?:string;arrow?:string;svg?:string}
   | {type:'mechanism';caption?:string;steps:{label?:string;svg?:string|null}[]}
   | {type:'resonance';caption?:string;contributors:{label?:string;svg?:string|null}[];hybrid?:{svg?:string|null;label?:string}|null}
   | {type:'clarification';question:string;options:string[]}
@@ -17,8 +17,6 @@ export type Block = {id:string;references?:{title:string;url?:string;provenance:
   | {type:'diagram';name:string;caption:string;title:string;focus?:string;focus_label?:string;cut?:''|'ts'|'ls';kind:'model'|'section';section:string;group:string}
   | {type:'protein';label:string;uniprot?:string;name?:string;gene?:string;organism?:string;length?:number;function?:string;location?:string;pdb?:string;pdb_title?:string;method?:string;resolution?:number|null;source:string}
 );
-export interface Structure3D {molblock:string|null;force_field:string|null;properties:{formula:string;molar_mass:number;exact_mass:number;logp:number;tpsa:number;h_bond_donors:number;h_bond_acceptors:number;rotatable_bonds:number;rings:number;aromatic_rings:number;stereocentres:number;formal_charge:number;heavy_atoms:number}}
-export interface StructureAnalysis {lewis_svg?:string|null;hydrogens_svg?:string|null;lewis_hydrogens_svg?:string|null;groups:{name:string;count:number;atoms:number[];svg:string}[];stereo_svg:string;stereo:string[];inchi:string;inchikey:string}
 export interface ImageAttachment {name:string;mime:'image/png';data:string;dataUrl?:string}
 export interface UserContent {command?:string|null;text:string;images:ImageAttachment[]}
 export interface Message {id:string;role:'user'|'assistant';content:string|UserContent|Block[];response_style?:'balanced'|'concise'|'tutor'|'mechanism';follow_ups?:string[];draft?:string}
@@ -53,9 +51,7 @@ export interface Bridge {
   request(command:'updateConversation',payload:{id:string;title:string;pinned:boolean;archived?:boolean}):Promise<{ok:boolean}>;
   request(command:'searchConversations',query:string):Promise<Conversation[]>;
   request(command:'resolveCitation',payload:{citation:string}):Promise<{status:'matched'|'unmatched'|'unavailable';title?:string;url?:string;citation?:string;provenance?:string}>;
-  request(command:'structure3d',payload:{smiles:string}):Promise<Structure3D>;
   request(command:'proteinStructure',payload:{pdb:string}):Promise<{pdb:string;data:string}>;
-  request(command:'analyseStructure',payload:{smiles:string}):Promise<StructureAnalysis>;
   request(command:'suggestQuestion',payload:{id:string;mode:'concise'|'balanced';command?:string}):Promise<{question:string}>;
   request(command:'rewindConversation',payload:{id:string;before_message_id:string}):Promise<{id:string;messages:Message[]}>;
   windowAction(action:'minimize'|'toggle-maximize'|'toggle-fullscreen'|'close'|'repaint'):Promise<boolean>;

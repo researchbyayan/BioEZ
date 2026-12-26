@@ -1,8 +1,132 @@
 'use strict';
 
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { types } = require('node:util');
+
 // Longest plain backend call is POST /config/test on NVIDIA:
 // 270 s NVIDIA_REQUEST_DEADLINE + up to 30 s native answer validation (timeout=25, wait=5) = 300 s.
 const BACKEND_TIMEOUT_MS = 310_000;
+const PUBLIK_SUBJECT_RE = /^publik-[a-f0-9]{32}$/;
+const DEFAULT_CLOUD_HISTORY_URL = 'https://br-small-mode-bejjy4h3-bioezhistory.compute.c-9.us-east-2.aws.neon.tech';
+const OPENROUTER_CALLBACK_HEADERS = Object.freeze({
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+});
+
+function isKnownPublikSubject(subject) {
+  return typeof subject === 'string' && PUBLIK_SUBJECT_RE.test(subject);
+}
+
+function realpathOrAncestors(targetPath) {
+  const abs = path.resolve(targetPath);
+  const realpath = fs.realpathSync.native || fs.realpathSync;
+  try {
+    return realpath(abs);
+  } catch {}
+  const parent = path.dirname(abs);
+  if (parent === abs) return abs;
+  return path.join(realpathOrAncestors(parent), path.basename(abs));
+}
+
+function isIsolatedTempProfile(profileEnv, tmpDir = os.tmpdir()) {
+  if (typeof profileEnv !== 'string' || !profileEnv.trim()) return false;
+  const root = realpathOrAncestors(tmpDir);
+  const target = realpathOrAncestors(profileEnv);
+  const rel = path.relative(root, target);
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+function allowSkipSignIn(env = process.env, isPackaged = false, tmpDir = os.tmpdir()) {
+  if (env?.BIOEZ_TEST_SKIP_PUBLIK !== '1') return false;
+  if (!isPackaged) return true;
+  return env.BIOEZ_SESSION_ONLY === '1' && isIsolatedTempProfile(env.BIOEZ_PROFILE, tmpDir);
+}
+
+function allowTestSignInOverride(env = process.env, isPackaged = false) {
+  return !isPackaged && !!env?.BIOEZ_TEST_SIGN_IN;
+}
+
+function allowPublikSelfTest(env = process.env, isPackaged = false) {
+  return !isPackaged && !!env?.PUBLIK_SELF_TEST;
+}
+
+function resolveCloudHistoryEndpoint(env = process.env, isPackaged = false) {
+  const raw = env?.BIOEZ_CLOUD_HISTORY_URL;
+  if (raw !== undefined && String(raw).trim() === '') return '';
+  if (isPackaged) return DEFAULT_CLOUD_HISTORY_URL;
+  return String(raw ?? DEFAULT_CLOUD_HISTORY_URL).trim().replace(/\/+$/, '');
+}
+
+function buildBackendEnv(baseEnv, { isPackaged, token, dataDir, cloudHistoryEndpoint }) {
+  return {
+    ...baseEnv,
+    ...(isPackaged
+      ? { BIOEZ_EVAL_CAPTURE: '', BIOEZ_CREDENTIALS_FILE: '', BIOEZ_MODEL_DECISIONS: '' }
+      : (baseEnv?.BIOEZ_PROFILE ? {} : { BIOEZ_EVAL_CAPTURE: '' })),
+    BIOEZ_CLOUD_HISTORY_URL: cloudHistoryEndpoint,
+    BIOEZ_TOKEN: token,
+    BIOEZ_DATA_DIR: dataDir,
+    PYTHONUNBUFFERED: '1',
+  };
+}
+
+async function restoreReturningPublikAccount({
+  savedAccount,
+  hasAppToken,
+  allowSelfTest = false,
+  ensureSignedIn,
+  toHistorySession,
+  waitForBackend,
+  openHistory,
+  matchService,
+  writeAccount,
+  setPublikState,
+}) {
+  if (hasAppToken || allowSelfTest) {
+    try {
+      const publikSession = await ensureSignedIn();
+      await waitForBackend();
+      const session = toHistorySession(publikSession);
+      if (!session) throw new Error('No Publik session.');
+      const { subject, token, key_hash } = session;
+      await openHistory(subject, token);
+      setPublikState({ verified: true, locked: false });
+      await matchService('publik');
+      await writeAccount({ method: 'publik', subject, key_hash });
+      return { opened: true, subject };
+    } catch {
+      // Fall through to locked local history if this account is known.
+    }
+  }
+  setPublikState({ verified: false, locked: true });
+  const subject = savedAccount?.subject;
+  if (!isKnownPublikSubject(subject)) {
+    return { opened: false, subject: null };
+  }
+  try {
+    await waitForBackend();
+    await openHistory(subject, '');
+    return { opened: true, subject };
+  } catch {
+    return { opened: false, subject: null };
+  }
+}
+
+function resolveActiveAccountMethod({ savedAccount, googleIdentity, openAccount, skipGate = false, now = Date.now() }) {
+  const method = savedAccount?.method;
+  if (method === 'google' || method === 'email') {
+    return googleIdentity?.expires > now ? method : null;
+  }
+  if (method === 'publik') {
+    if (skipGate) return 'publik';
+    return isKnownPublikSubject(openAccount?.subject) ? 'publik' : null;
+  }
+  return null;
+}
 
 function sendToWindow(win, channel, payload) {
   if (!win || win.isDestroyed()) return false;
@@ -119,8 +243,52 @@ function createFatalErrorHandler({ onCleanup, showErrorBox, exit }) {
   };
 }
 
+const SAFE_ERROR_TOKEN_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+function createUnhandledRejectionHandler({ log } = {}) {
+  const writeLine = typeof log === 'function'
+    ? log
+    : line => { fs.writeSync(2, `${line}\n`); };
+  return reason => {
+    let summary = 'non-error';
+    try {
+      const isError = reason instanceof Error || types.isNativeError(reason);
+      if (isError) {
+        let name = 'Error';
+        try {
+          if (typeof reason.name === 'string' && SAFE_ERROR_TOKEN_RE.test(reason.name)) {
+            name = reason.name;
+          }
+        } catch {}
+        let code = '';
+        try {
+          if (typeof reason.code === 'string' || typeof reason.code === 'number') {
+            const rawCode = String(reason.code);
+            if (SAFE_ERROR_TOKEN_RE.test(rawCode)) code = rawCode;
+          }
+        } catch {}
+        summary = code ? `${name} ${code}` : name;
+      }
+    } catch {}
+    try {
+      writeLine(`bioez: unhandledRejection (${summary})`);
+    } catch {}
+  };
+}
+
 module.exports = {
   BACKEND_TIMEOUT_MS,
+  DEFAULT_CLOUD_HISTORY_URL,
+  OPENROUTER_CALLBACK_HEADERS,
+  isKnownPublikSubject,
+  isIsolatedTempProfile,
+  allowSkipSignIn,
+  allowTestSignInOverride,
+  allowPublikSelfTest,
+  resolveCloudHistoryEndpoint,
+  buildBackendEnv,
+  restoreReturningPublikAccount,
+  resolveActiveAccountMethod,
   sendToWindow,
   safeExternalLink,
   parseCallbackUrl,
@@ -128,4 +296,5 @@ module.exports = {
   restoreAccountSession,
   fetchWithBackendTimeout,
   createFatalErrorHandler,
+  createUnhandledRejectionHandler,
 };

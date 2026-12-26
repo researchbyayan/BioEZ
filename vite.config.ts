@@ -32,6 +32,7 @@ function pruneLegacyFontAwesome(): Plugin{
 export default defineConfig(({command})=>({
   root:'frontend',base:'./',define:{__APP_VERSION__:JSON.stringify(version)},assetsInclude:['**/*.glb'],plugins:[react(),pruneLegacyFontAwesome(),{name:'desktop-csp',transformIndexHtml(html){
     const scripts=command==='serve'?"'self' 'unsafe-inline'":"'self'";
-    return html.replace('__CSP__',`default-src 'self'; script-src ${scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws://127.0.0.1:5174; object-src 'none'; base-uri 'none'`);
+    const connect=command==='serve'?"'self' ws://127.0.0.1:5174":"'self'";
+    return html.replace('__CSP__',`default-src 'self'; script-src ${scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src ${connect}; object-src 'none'; base-uri 'none'`);
   }}],build:{outDir:'../dist',emptyOutDir:true},server:{host:'127.0.0.1',port:5174,strictPort:true}
 }));

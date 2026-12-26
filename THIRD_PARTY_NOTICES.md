@@ -10,7 +10,7 @@ its documented React/FastAPI and Markdown/math architecture.
 
 ## Installed dependencies
 
-RDKit (BSD), Electron (MIT), React (MIT), FastAPI (MIT), KaTeX (MIT), and other
+Electron (MIT), React (MIT), FastAPI (MIT), KaTeX (MIT), and other
 runtime dependencies retain their respective upstream licenses in distributions.
 The Python bundle includes dependency metadata/licenses collected by PyInstaller.
 Electron Builder includes Chromium/Electron license files with the application.
@@ -24,33 +24,10 @@ is vendored unmodified in `frontend/src/vendor/vitrio` with its LICENSE; the typ
 file is renamed to sit beside it. Only a static decorative light layer is cloned and refracted;
 chat content and credentials are never sampled.
 
-## chem-skill
-
-Common-molecule data (PubChem isomeric SMILES and aliases) from ghutchis/chem-skill,
-MIT License, Copyright (c) 2025 Geoff Hutchison. Source: https://github.com/ghutchis/chem-skill
-Commit: bdb58112cd010cbf6a68a244ed904f4dfb90496f. The MOLECULES and ALIASES tables are
-vendored in `backend/bioez/chem_skill_molecules.py`; two generic aliases ("acid", "alcohol")
-are not used for structure substitution. Its ETKDG + MMFF conformer approach informed the 3D view.
-
-## ChemClaw
-
-Feature reference only: https://github.com/InternScience/ChemClaw (MIT), reviewed commit
-58c9efc72886af6ef9356c14387fb36e9432d597. Its 3D viewer and molecular-property skills informed
-BioEZ's 3D model and RDKit property panel. No ChemClaw code or data is redistributed.
-
 ## 3Dmol.js
 
 3D model rendering uses the `3dmol` npm package (BSD-3-Clause), https://github.com/3dmol/3Dmol.js.
 Its license is included in the generated JavaScript dependency license bundle.
-
-## chemdraw-mcp, openmolclaw, ChemCP (feature references)
-
-Reviewed for features only; no code or data redistributed:
-jurimaxam-dotcom/chemdraw-mcp (Apache-2.0, commit 7bc67d0) informed functional-group
-highlighting and "highlight changes" comparison; scottmreed/openmolclaw (Apache-2.0,
-commit c32ab53) informed CIP stereo labels and InChI/InChIKey; scottmreed/ChemCP
-(commit fb1c28e) matched the existing RDKit property panel. BioEZ implements these
-independently with RDKit.
 
 ## Drawing conventions
 
@@ -58,7 +35,6 @@ BioEZ's own code follows published conventions from these projects; no source co
 them is included:
 
 - markdown-simplechem (MIT, Dmitry Shintyakov): plain-text arrow tokens (`<=>`, `->`, `hnu`).
-- chemdraw-mcp (Apache-2.0): equilibrium arrow layout.
 
 ## BodyParts3D (3D human anatomy models)
 

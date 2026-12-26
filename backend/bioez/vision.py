@@ -1,4 +1,4 @@
-"""Optional image interpretation before the biology answer. Never invent SMILES."""
+"""Optional image interpretation before the biology answer. Never invent structures."""
 from .providers import ProviderError
 
 VISION_SYSTEM = '''Read the attached biology images as evidence for another biology tutor.

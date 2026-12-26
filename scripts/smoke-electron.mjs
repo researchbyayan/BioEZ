@@ -10,9 +10,8 @@ const packaged=process.argv.includes('--packaged');
 const localOllama=process.argv.includes('--local-ollama');
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ electron profile '));
 const answer={blocks:[
-  {type:'markdown',text:'Ethanol has formula $\\ce{C2H6O}$.\n\n$$\n\\ce{CH3CH2OH + 3O2 -> 2CO2 + 3H2O}\n$$'},
-  {type:'molecule',smiles:'CCO',label:'Ethanol',formula:'C2H6O'},
-  {type:'reaction',reactants:[{smiles:'CCO'},{smiles:'CC(=O)O'}],products:[{smiles:'CCOC(C)=O'},{smiles:'O'}],reagents:'H2SO4',conditions:'Heat',caption:'Esterification'},
+  {type:'markdown',text:'Glucose has formula $\\ce{C6H12O6}$.\n\n$$\n\\ce{C6H12O6 + 6O2 -> 6CO2 + 6H2O}\n$$'},
+  {type:'molecule',name:'D-Glucose',label:'D-Glucose',formula:'C6H12O6'},
   {type:'gene_map',title:'Lac operon',length:5300,features:[{name:'lacZ',start:1,end:3075,strand:1,kind:'gene'},{name:'lacY',start:3127,end:4380,strand:1,kind:'gene'},{name:'lacA',start:4443,end:5054,strand:1,kind:'gene'}]}
 ]};
 let providerCalls=0;
@@ -88,28 +87,12 @@ try{
   await page.getByRole('button',{name:'Save and Connect'}).click();
   await expect(page.getByText('Connected. You’re ready to chat.')).toBeVisible({timeout:30000});
   await page.getByRole('button',{name:'Start Chatting'}).click();
-  await page.getByRole('textbox',{name:'Biology question'}).fill('Draw ethanol, show esterification, and map the lac operon.');
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Show glucose and map the lac operon.');
   await page.getByRole('button',{name:'Send question'}).click();
-  await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible({timeout:30000});
-  await expect(page.getByRole('group',{name:'Esterification'})).toBeVisible();
+  await expect(page.locator('.molecule-card img')).toBeVisible({timeout:30000});
+  await expect(page.locator('.molecule-card')).toContainText('D-Glucose');
   // Drawn locally by BioEZ as inline SVG.
   await expect(page.getByRole('img',{name:'Feature map of Lac operon'})).toBeVisible();
-  const participant=page.getByRole('group',{name:'Esterification'}).locator('.structure-trigger').first();
-  // The answer may still be settling (layout, typesetting), so re-hover until the details open.
-  await expect(async()=>{
-    await page.mouse.move(5,5);await participant.hover();
-    await expect(page.getByRole('dialog',{name:'ethanol molecular structure details'})).toContainText('C2H6O',{timeout:2500});
-  }).toPass({timeout:20000});
-  await page.keyboard.press('Escape');
-  await participant.focus();
-  await expect(page.getByRole('dialog',{name:'ethanol molecular structure details'}).getByRole('button',{name:'Save PNG',exact:true})).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.evaluate(()=>document.documentElement.dataset.diagramLayout='scroll');
-  await participant.focus();
-  await expect(page.getByRole('dialog',{name:'ethanol molecular structure details'})).toBeVisible();
-  if(!await page.locator('body > .structure-popover').count())throw new Error('Structure dropdown must escape reaction overflow.');
-  await page.keyboard.press('Escape');
-  await page.evaluate(()=>document.documentElement.dataset.diagramLayout='wrap');
 
   await expect(page.locator('.katex-display')).toBeVisible();
   await expect(page.locator('.katex-error')).toHaveCount(0);
@@ -119,12 +102,12 @@ try{
   if(!styledAnswerSeen)throw new Error('Answer-style instructions did not reach the provider.');
   const pngFile=path.join(profile,'exported diagram.png');
   await instance.evaluate(({dialog},file)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:file});},pngFile);
-  await page.getByRole('button',{name:'Details for Ethanol molecular structure',exact:true}).hover();
-  await page.getByRole('dialog',{name:'ethanol molecular structure details'}).getByRole('button',{name:'Save PNG',exact:true}).click();
+  await page.locator('.bio-card').getByRole('button',{name:'Save PNG'}).click();
   await expect.poll(async()=>{try{return (await readFile(pngFile)).subarray(1,4).toString();}catch{return '';}}).toBe('PNG');
   await page.getByRole('button',{name:/New Conversation/}).click();
   await page.locator('.history-item > button').first().click();
-  await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible();
+  await expect(page.locator('.molecule-card img')).toBeVisible();
+  await expect(page.getByRole('img',{name:'Feature map of Lac operon'})).toBeVisible();
   const markdownFile=path.join(profile,'conversation.md');
   await instance.evaluate(({dialog},file)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:file});},markdownFile);
   await page.getByRole('button',{name:'Export conversation'}).click();
@@ -135,7 +118,7 @@ try{
     const original=await window.bioez.request('getConversation',id);
     if(!original.messages.some(message=>message.role==='assistant'))throw new Error('Saved answer did not restore.');
     await window.bioez.request('updateConversation',{id,title:chats[0].title,pinned:true,archived:true});
-    const found=await window.bioez.request('searchConversations','Ethanol');
+    const found=await window.bioez.request('searchConversations','Glucose');
     if(!found.some(chat=>chat.id===id&&chat.archived&&chat.snippet))throw new Error('Full-text archived search failed.');
     await window.bioez.request('updateConversation',{id,title:chats[0].title,pinned:true,archived:false});
   });
@@ -147,7 +130,7 @@ try{
   await evidence(page,{path:path.join(root,'test-results',packaged?'electron-packaged.png':'electron-development.png')});
   const db=await readFile(path.join(profile,'bioez.sqlite3'));
   if(db.includes(Buffer.from('smoke-test-key')))throw new Error('API key leaked into SQLite.');
-  console.log('Electron smoke passed: native startup, real provider adapter, RDKit structures/reactions, gene map, math, PNG export, history, theme, and renderer isolation.');
+  console.log('Electron smoke passed: native startup, real provider adapter, built-in molecules, gene map, math, PNG export, history, theme, and renderer isolation.');
 }finally{
   if(instance)await instance.close();
   server.closeAllConnections();await new Promise(resolve=>server.close(resolve));

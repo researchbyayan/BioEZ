@@ -14,10 +14,9 @@ test('IPC only permits explicit routes and valid conversation IDs',()=>{
   assert.deepEqual(resolveRoute('suggestQuestion',{id:'12345678-1234-1234-1234-123456789abc',mode:'mechanism'}),['POST','/conversations/12345678-1234-1234-1234-123456789abc/suggest']);
   assert.throws(()=>resolveRoute('suggestQuestion',{id:'12345678-1234-1234-1234-123456789abc',mode:'unknown'}));
 });
-test('3D structure requests carry only a bounded SMILES string',()=>{
-  assert.deepEqual(resolveRoute('structure3d',{smiles:'CCO'}),['POST','/structure/3d']);
-  assert.throws(()=>resolveRoute('structure3d',{smiles:'C'.repeat(2001)}));
-  assert.throws(()=>resolveRoute('structure3d','CCO'));
+test('protein structure requests carry only a valid PDB ID and reject removed chemistry commands',()=>{
+  assert.throws(()=>resolveRoute('structure3d',{smiles:'CCO'}));
+  assert.throws(()=>resolveRoute('analyseStructure',{smiles:'CCO'}));
   assert.deepEqual(resolveRoute('proteinStructure',{pdb:'4HHB'}),['POST','/protein/structure']);
   assert.throws(()=>resolveRoute('proteinStructure',{pdb:'../x'}));
 });

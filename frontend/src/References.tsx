@@ -31,7 +31,7 @@ export function collectReferences(value:unknown):Source[]{
     }
     if(typeof item.title==='string'&&item.provenance==='model'&&item.url==null){found.set('title:'+item.title,{title:item.title,provenance:'Suggested by model, not retrieved by BioEZ'});return;}
     if(typeof item.url==='string'&&typeof (item.title||item.label)==='string'){
-      try{const u=new URL(item.url);if(u.protocol==='https:'&&!u.username&&!u.password)found.set(u.href,{title:String(item.title||item.label),url:u.href,provenance:item.provenance==='model'?'Suggested by model, not retrieved by BioEZ':'Compound lookup source'});}catch{/* Ignore malformed saved sources. */}
+      try{const u=new URL(item.url);if(u.protocol==='https:'&&!u.username&&!u.password)found.set(u.href,{title:String(item.title||item.label),url:u.href,provenance:item.provenance==='model'?'Suggested by model, not retrieved by BioEZ':'Reference source'});}catch{/* Ignore malformed saved sources. */}
     }
     Object.entries(item).filter(([k])=>!['svg','svg_changes'].includes(k)).forEach(([,v])=>visit(v));
   }

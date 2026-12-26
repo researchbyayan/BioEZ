@@ -9,27 +9,62 @@ on:
       - '.github/workflows/space.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-space
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    # A manual run can be started from any branch; only main may deploy.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      - name: Check deploy settings
+        id: settings
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          if [ -n "$HF_TOKEN" ] && [ -n "$HF_SPACE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: set the HF_TOKEN secret and the HF_SPACE variable to deploy."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.settings.outputs.ready == 'true'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
+        if: steps.settings.outputs.ready == 'true'
         with:
           python-version: '3.11'
 
       - name: Install huggingface_hub
-        run: pip install --quiet huggingface_hub
+        if: steps.settings.outputs.ready == 'true'
+        run: pip install --quiet huggingface_hub==0.36.0
 
+      # The Dockerfile and Space card go at the top; the folders keep the paths the Dockerfile copies.
       - name: Stage Space bundle
+        if: steps.settings.outputs.ready == 'true'
         run: |
-          mkdir -p "$RUNNER_TEMP/hf-space"
-          cp -R server/* "$RUNNER_TEMP/hf-space/"
-          cp -R backend "$RUNNER_TEMP/hf-space/backend"
-          rm -rf "$RUNNER_TEMP/hf-space/tests"
+          space="$RUNNER_TEMP/hf-space"
+          rm -rf "$space"
+          mkdir -p "$space/server" "$space/backend"
+          cp server/Dockerfile server/README.md "$space/"
+          cp server/app.py server/schema.sql "$space/server/"
+          cp backend/requirements-runtime.txt backend/constraints-runtime.txt "$space/backend/"
+          cp -R backend/bioez "$space/backend/bioez"
+          find "$space" \( -name __pycache__ -o -name .pytest_cache \) -type d -prune -exec rm -rf {} +
+          find "$space" -name '*.pyc' -delete
 
       - name: Push to Hugging Face Space
+        if: steps.settings.outputs.ready == 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE: ${{ vars.HF_SPACE }}
@@ -39,17 +74,13 @@ jobs:
           import os
           from huggingface_hub import HfApi
 
-          space_id = os.environ["HF_SPACE"].strip()
-          token = os.environ["HF_TOKEN"]
-          folder = os.environ["SPACE_DIR"]
-          if not space_id or not token:
-              raise SystemExit("HF_SPACE variable and HF_TOKEN secret are required.")
-          api = HfApi(token=token)
-          api.upload_folder(
-              folder_path=folder,
-              repo_id=space_id,
+          HfApi(token=os.environ["HF_TOKEN"].strip()).upload_folder(
+              folder_path=os.environ["SPACE_DIR"],
+              repo_id=os.environ["HF_SPACE"].strip(),
               repo_type="space",
               commit_message="Deploy BioEZ server",
+              # Files deleted from the repo are deleted from the Space too.
+              delete_patterns=["server/**", "backend/**"],
           )
-          print("Deployed Space bundle successfully.")
+          print("Deployed.")
           PY

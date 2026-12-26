@@ -128,3 +128,43 @@ test('Publik embed URL, navigation, and /embed/done origin guards reject unsafe 
   assert.equal(publik.isPublikDoneUrl('https://publikhq.com/embed/claim/123', embed.origin), false);
   assert.equal(publik.isPublikDoneUrl('not-a-url', embed.origin), false);
 });
+
+test('packaged mode ignores all Publik test/dev environment overrides', () => {
+  const env = {
+    PUBLIK_ORIGIN: 'http://127.0.0.1:9999',
+    PUBLIK_APP_TOKEN: 'pat_test_env_override_001',
+    PUBLIK_API_KEY: 'pk_test_env_override_001',
+    PUBLIK_API_BASE_URL: 'http://127.0.0.1:9999/api/v1',
+    PUBLIK_SELF_TEST: '1',
+    PUBLIK_TELEMETRY_URL: 'http://127.0.0.1:9999/telemetry',
+    PUBLIK_TELEMETRY_INTERVAL_SECONDS: '2',
+    PUBLIK_TELEMETRY_DEBUG: '1',
+  };
+
+  const devCfg = publik.resolvePublikEnv(env, false);
+  assert.equal(devCfg.origin, 'http://127.0.0.1:9999');
+  assert.equal(devCfg.allowLoopbackOrigin, true);
+  assert.equal(devCfg.appTokenEnv, 'pat_test_env_override_001');
+  assert.equal(devCfg.apiKey, 'pk_test_env_override_001');
+  assert.equal(devCfg.apiBaseUrl, 'http://127.0.0.1:9999/api/v1');
+  assert.equal(devCfg.selfTest, true);
+  assert.equal(devCfg.telemetryUrl, 'http://127.0.0.1:9999/telemetry');
+  assert.equal(devCfg.telemetryIntervalSeconds, 2);
+  assert.equal(devCfg.telemetryDebug, true);
+  assert.ok(publik.parsePublikEmbedUrl('http://127.0.0.1:9999/embed/claim/abc', devCfg));
+  assert.equal(publik.isAllowedPublikNav('http://127.0.0.1:9999/login', 'http://127.0.0.1:9999', devCfg), true);
+
+  const pkgCfg = publik.resolvePublikEnv(env, true);
+  assert.equal(pkgCfg.origin, 'https://publikhq.com');
+  assert.equal(pkgCfg.defaultBaseUrl, 'https://publikhq.com/api/v1');
+  assert.equal(pkgCfg.allowLoopbackOrigin, false);
+  assert.equal(pkgCfg.appTokenEnv, '');
+  assert.equal(pkgCfg.apiKey, '');
+  assert.equal(pkgCfg.apiBaseUrl, 'https://publikhq.com/api/v1');
+  assert.equal(pkgCfg.selfTest, false);
+  assert.equal(pkgCfg.telemetryUrl, 'https://publikhq.com/api/v1/telemetry');
+  assert.ok(Number.isNaN(pkgCfg.telemetryIntervalSeconds));
+  assert.equal(pkgCfg.telemetryDebug, false);
+  assert.equal(publik.parsePublikEmbedUrl('http://127.0.0.1:9999/embed/claim/abc', pkgCfg), null);
+  assert.equal(publik.isAllowedPublikNav('http://127.0.0.1:9999/login', 'http://127.0.0.1:9999', pkgCfg), false);
+});

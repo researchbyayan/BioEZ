@@ -20,9 +20,9 @@ export function plainChem(text:string){
 }
 
 // Resolve formula-only captions from exact, common diatomic structures; never infer isomers.
-export function moleculeCaption(smiles:string,label:string,formula?:string){
+export function moleculeCaption(smiles:string|undefined,label:string,formula?:string){
   const known:Record<string,string>={ClCl:'Chlorine',BrBr:'Bromine',II:'Iodine',FF:'Fluorine','O=O':'Oxygen','N#N':'Nitrogen','[H][H]':'Hydrogen'};
   const normalize=(value:string)=>value.replace(/[₀-₉]/g,d=>String(subscripts.indexOf(d))).replace(/\s/g,'').toLowerCase();
-  if(known[smiles]&&(!label||normalize(label)===normalize(formula||'')||normalize(label)===normalize(smiles)))return known[smiles];
+  if(smiles&&known[smiles]&&(!label||normalize(label)===normalize(formula||'')||normalize(label)===normalize(smiles)))return known[smiles];
   return formula&&normalize(label)===normalize(formula)?formulaText(formula):label;
 }

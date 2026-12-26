@@ -15,7 +15,7 @@ const server=createServer((request,response)=>{
   const images=body.messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter(p=>p.type==='image_url');
   if(vision&&!images.length)throw new Error('Vision request lost the image');
   if(!vision&&images.length)throw new Error('Text model received raw images');
-  const content=vision?'Visible structure: ethanol with a terminal OH. No stereochemistry indicated.':JSON.stringify({blocks:[{type:'markdown',text:'The image shows ethanol, a primary alcohol.'},{type:'molecule',smiles:'CCO',label:'Ethanol',formula:'C2H6O'}]});
+  const content=vision?'Visible structure: ethanol with a terminal OH. No stereochemistry indicated.':JSON.stringify({blocks:[{type:'markdown',text:'The image shows ethanol ($\\ce{C2H5OH}$).'},{type:'molecule',name:'Ethanol',label:'Ethanol',formula:'C2H6O'}]});
   response.writeHead(200,{'Content-Type':'text/event-stream'});response.end('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\ndata: [DONE]\n\n');
  });
 });
@@ -54,7 +54,8 @@ try{
  await page.getByRole('textbox',{name:'Biology question'}).fill('Identify the molecule in this image.');
  await expect(page.locator('.attachment')).toHaveCount(1);
  await page.getByRole('button',{name:'Send question',exact:true}).click();
- await expect(page.getByRole('img',{name:'Ethanol molecular structure',exact:true})).toBeVisible({timeout:30000});
+ await expect(page.locator('.molecule-card img')).toBeVisible({timeout:30000});
+ await expect(page.locator('.molecule-card')).toContainText('Ethanol');
  await evidence(page,{path:path.join(root,'test-results/dual-api-answer.png')});
  const state=await page.evaluate(()=>window.bioez.request('getConfig'));
  if(state.config.model!=='chat-model'||state.vision_config.model!=='vision-model')throw new Error('Model roles overwrote one another');

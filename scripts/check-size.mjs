@@ -8,7 +8,7 @@ const MB = 1024 * 1024;
 const BUDGETS = {
   dist: 120 * MB, // BioEZ ships ~55 MiB of 3D diagram models (frontend/src/diagrams/models/*.glb) on purpose
   backend: 350 * MB,
-  installer: 300 * MB,
+  installer: 250_000_000,
 };
 
 function formatBytes(bytes) {
@@ -130,7 +130,7 @@ if (backendBytes !== null) {
   }
   lines.push(`| \`backend-dist/bioez-backend/\` | ${formatBytes(backendBytes)} | ${note} |`);
 
-  for (const pkg of ['rdkit', 'numpy', 'PIL']) {
+  for (const pkg of ['Bio', 'numpy', 'PIL']) {
     const info = findBackendPackage(backendDir, pkg);
     if (info) {
       lines.push(`| \`${info.rel}/\` | ${formatBytes(info.size)} | backend package |`);

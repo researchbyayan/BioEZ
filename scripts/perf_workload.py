@@ -1,7 +1,7 @@
 """Representative offline workload for profiling BioEZ's backend (no network, no AI provider).
 
-It runs the answer pipeline the way a chat does: validating and drawing molecules and
-reactions, cleaning Markdown, and the offline biology tools. Used with
+It runs the answer pipeline the way a chat does: resolving built-in molecule drawings,
+cleaning Markdown, and running the offline biology tools. Used with
 fast-anything: fast-anything scan -- .venv/bin/python scripts/perf_workload.py
 """
 import json
@@ -13,9 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
 
 from bioez.app import prepare_answer  # noqa: E402
 
-MOLECULES = ['CCO', 'CC(=O)Oc1ccccc1C(=O)O', 'CC(C)Cc1ccc(C(C)C(=O)O)cc1', 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',
-             'OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O', 'NC(Cc1ccccc1)C(=O)O', 'C1=CC=C2C(=C1)C=CC=C2',
-             'CC(C)=O', 'OC(=O)CC(O)(CC(=O)O)C(=O)O', 'Nc1ncnc2[nH]cnc12']
+MOLECULES = ['D-Glucose', 'ATP', 'Ethanol', 'Water', 'Urea', 'D-Fructose', 'D-Galactose']
 PROSE = ('Glucose ($\\ce{C6H12O6}$) is oxidised in **cellular respiration**: glycolysis in the cytoplasm, '
          'then the Krebs cycle and oxidative phosphorylation in the mitochondria.\n\n| Stage | ATP |\n|---|---|\n'
          '| Glycolysis | 2 |\n| Krebs cycle | 2 |\n| Oxidative phosphorylation | ~28 |\n\n'
@@ -26,9 +24,7 @@ DNA = ('ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTT
 
 def answers():
     yield {'blocks': [{'type': 'markdown', 'text': PROSE}] * 3}
-    yield {'blocks': [{'type': 'molecule', 'smiles': s, 'label': s} for s in MOLECULES]}
-    yield {'blocks': [{'type': 'reaction', 'reactants': [{'smiles': 'CCO'}, {'smiles': 'CC(=O)O'}],
-                       'products': [{'smiles': 'CCOC(C)=O'}, {'smiles': 'O'}], 'reagents': 'H2SO4', 'conditions': 'heat'}]}
+    yield {'blocks': [{'type': 'molecule', 'name': name, 'label': name} for name in MOLECULES]}
     yield {'blocks': [{'type': 'sequence', 'kind': 'dna', 'sequence': DNA},
                       {'type': 'gene_map', 'title': 'Lac operon', 'length': 5300,
                        'features': [{'name': 'lacZ', 'start': 1, 'end': 3075, 'strand': 1, 'kind': 'gene'},

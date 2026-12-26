@@ -24,68 +24,12 @@
       ]
     },
     {
-      "id": "chem-skill",
-      "name": "chem-skill",
-      "url": "https://github.com/ghutchis/chem-skill",
-      "group": "data",
-      "license": "MIT",
-      "note": "Common-molecule tables and aliases; commit bdb58112cd010cbf6a68a244ed904f4dfb90496f.",
-      "licenseFiles": [
-        "licenses/chem-skill-LICENSE.txt"
-      ]
-    },
-    {
-      "id": "pubchem",
-      "name": "PubChem",
-      "url": "https://pubchem.ncbi.nlm.nih.gov",
-      "group": "data",
-      "license": "See upstream data policies",
-      "note": "Compound identifiers and source molecular records. Not an experimental guarantee.",
-      "licenseFiles": []
-    },
-    {
       "id": "chatbot-template",
       "name": "chatbot-template",
       "url": "https://github.com/IndrajeetPatil/chatbot-template",
       "group": "reference",
       "license": "Reference only",
       "note": "React/FastAPI architecture reference; no upstream code/assets redistributed. No license at reviewed commit.",
-      "licenseFiles": []
-    },
-    {
-      "id": "chemclaw",
-      "name": "ChemClaw",
-      "url": "https://github.com/InternScience/ChemClaw",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "3D/property feature reference; no upstream code redistributed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "chemdraw-mcp",
-      "name": "chemdraw-mcp",
-      "url": "https://github.com/jurimaxam-dotcom/chemdraw-mcp",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Drawing conventions and comparison reference; no upstream code redistributed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "openmolclaw",
-      "name": "openmolclaw",
-      "url": "https://github.com/scottmreed/openmolclaw",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Stereo/identifier feature reference; no upstream code redistributed.",
-      "licenseFiles": []
-    },
-    {
-      "id": "chemcp",
-      "name": "ChemCP",
-      "url": "https://github.com/scottmreed/ChemCP",
-      "group": "reference",
-      "license": "Reference only",
-      "note": "Property-panel reference; no upstream code redistributed.",
       "licenseFiles": []
     },
     {

@@ -6,6 +6,7 @@ const path=require('node:path');
 const {writeAtomic}=require('./atomic-write.cjs');
 const WEEK=7*24*3600e3;
 const IDLE_TIMEOUT_MS=30000;
+const RELEASE_PAGE='https://github.com/researchbyayan/BioEZ/releases/latest';
 function nextChunkWithAbort(iterator,signal){
  if(signal.aborted)return Promise.reject(signal.reason||new Error('Update download timed out.'));
  return new Promise((resolve,reject)=>{
@@ -17,9 +18,9 @@ function nextChunkWithAbort(iterator,signal){
   );
  });
 }
-function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch,idleTimeoutMs=IDLE_TIMEOUT_MS,platform=process.platform}){
+function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch,idleTimeoutMs=IDLE_TIMEOUT_MS,platform=process.platform,env=process.env}){
  const file=path.join(app.getPath('userData'),'update-prompt.json');
- const native=platform==='win32'||(platform==='linux'&&!!process.env.APPIMAGE);
+ const native=platform==='win32'||(platform==='linux'&&!!env.APPIMAGE);
  let pending=null,busy=false,auto=null,started=false;
  if(native&&app.isPackaged){
   auto=require('electron-updater').autoUpdater;
@@ -42,6 +43,7 @@ function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch,idleTimeoutMs
   }catch{}
  }
  async function downloadDmg(){
+  if(platform!=='darwin')throw new Error('DMG download is only supported on macOS.');
   const target=path.join(app.getPath('downloads'),path.basename(new URL(pending.url).pathname));
   const part=`${target}.part`;
   const controller=new AbortController();
@@ -92,11 +94,17 @@ function createUpdater({app,shell,releaseInfo,send,fetchImpl=fetch,idleTimeoutMs
   check,
   start(){if(started)return;started=true;setTimeout(check,10000).unref?.();setInterval(check,6*3600e3).unref?.();},
   async download(){
-   if(!pending||busy)return;busy=true;send({state:'downloading',version:pending.version,percent:0});
+   if(!pending||busy)return;
+   if(!auto&&platform!=='darwin'){
+    busy=true;
+    try{await shell.openExternal(RELEASE_PAGE);send(null);}catch{send({state:'error',version:pending.version});}finally{busy=false;}
+    return;
+   }
+   busy=true;send({state:'downloading',version:pending.version,percent:0});
    if(auto){auto.downloadUpdate().catch(()=>{});return;}
    try{await downloadDmg();}catch{send({state:'error',version:pending.version});}finally{busy=false;}
   },
   install(){auto?.quitAndInstall();}
  };
 }
-module.exports={createUpdater,WEEK,IDLE_TIMEOUT_MS};
+module.exports={createUpdater,WEEK,IDLE_TIMEOUT_MS,RELEASE_PAGE};

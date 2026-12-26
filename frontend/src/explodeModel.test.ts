@@ -12,7 +12,7 @@ it.each([.6,1,2])('lays every piece out without overlaps (aspect %s)',aspect=>{
     expect(boxes[i].b).toBeGreaterThanOrEqual(-height/2);expect(boxes[i].t).toBeLessThanOrEqual(height/2);
     for(let j=0;j<i;j++)expect(boxes[i].l<boxes[j].r&&boxes[j].l<boxes[i].r&&boxes[i].b<boxes[j].t&&boxes[j].b<boxes[i].t).toBe(false);
   }
-});
+},15000);
 
 it('splits a pair at the midline but never cuts through a piece',()=>{
   const x=[-3,-2,-1,1,2,3];

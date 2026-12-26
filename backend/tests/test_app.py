@@ -118,13 +118,6 @@ async def test_chat_restore_delete_and_no_plaintext_secret(client,tmp_path):
     await client.delete('/credentials')
     assert not (await client.get('/config')).json()['has_key']
 
-async def test_formula_clarification_without_provider_guess(client):
-    await configure(client)
-    response=await client.post('/chat',json={'text':'Draw C2H6O'})
-    events=[json.loads(line) for line in response.text.splitlines()]
-    assert events[1]['block']['type']=='clarification'
-    assert FakeProvider.calls==0
-
 async def test_image_question_is_validated_sent_and_restored(tmp_path):
     seen=[]
     class ImageProvider(FakeProvider):
@@ -149,7 +142,7 @@ async def test_repair_rounds_then_explicit_error(client,tmp_path):
         calls=0
         async def stream(self,*args,**kwargs):
             type(self).calls+=1
-            yield '{"blocks":[{"type":"markdown","text":"Valid text"},{"type":"molecule","smiles":"bogus"}]}'
+            yield '{"blocks":[{"type":"markdown","text":"Valid text"},{"type":"molecule"}]}'
     client.app_instance.state.busy=False
     # Build a fresh app with the broken provider using the same local data store.
     app=create_app(tmp_path/'repair','test-token',MemoryVault(),BrokenProvider)
@@ -243,7 +236,7 @@ async def test_bad_repair_retains_original_valid_blocks(tmp_path):
         async def stream(self,*args,**kwargs):
             type(self).calls+=1
             if self.calls==1:
-                yield '{"blocks":[{"type":"markdown","text":"Keep this explanation"},{"type":"molecule","smiles":"bogus"}]}'
+                yield '{"blocks":[{"type":"markdown","text":"Keep this explanation"},{"type":"molecule"}]}'
             else:
                 yield 'malformed'
     app=create_app(tmp_path,'token',MemoryVault(),RepairProvider)
@@ -400,8 +393,8 @@ async def test_valid_first_answer_survives_a_broken_style_retry(tmp_path):
                 # Valid, but far too long for concise mode, which triggers a style repair.
                 yield json.dumps({'blocks':[{'type':'markdown','text':'Ethanol is an alcohol. '*120},{'type':'molecule','label':'Ethanol','smiles':'CCO','formula':'C2H6O'}]})
             else:
-                # Same number of valid blocks as the first answer, plus one broken structure.
-                yield json.dumps({'blocks':[{'type':'markdown','text':'Short.'},{'type':'molecule','label':'Propanol','smiles':'CCCO'},{'type':'molecule','label':'Broken','smiles':'not-a-smiles'}]})
+                # Same number of valid blocks as the first answer, plus one broken block.
+                yield json.dumps({'blocks':[{'type':'markdown','text':'Short.'},{'type':'molecule','name':'Water'},{'type':'molecule'}]})
     app=create_app(tmp_path,'test-token',MemoryVault(),StyleThenBroken)
     async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer test-token'}) as client:
         await configure(client)
@@ -409,7 +402,7 @@ async def test_valid_first_answer_survives_a_broken_style_retry(tmp_path):
         blocks=[json.loads(line)['block'] for line in response.text.splitlines() if json.loads(line)['type']=='block']
     assert StyleThenBroken.calls==2
     assert any(block['type']=='molecule' and block['label']=='Ethanol' for block in blocks)
-    assert not any('Propanol' in json.dumps(block) for block in blocks)
+    assert not any('Water' in json.dumps(block) for block in blocks)
 
 async def test_learner_level_shapes_the_instructions(client):
     await configure(client)
@@ -423,8 +416,8 @@ async def test_learner_level_shapes_the_instructions(client):
 
 def test_followups_prefer_model_suggestions_then_fill_from_drawings():
     from bioez.followups import suggest_followups
-    blocks=[{'type':'reaction','caption':'Kolbe–Schmitt','products':[{'iupac_name':'salicylic acid'}]}]
-    assert suggest_followups(blocks,['Why is high pressure needed','<script>bad</script>'])==['Why is high pressure needed?','Why are these reagents and conditions needed?','What side products could form besides salicylic acid?']
+    blocks=[{'type':'molecule','name':'D-Glucose'}]
+    assert suggest_followups(blocks,['Why is ATP needed','<script>bad</script>'])==['Why is ATP needed?','What role does D-Glucose play in cells?','How is D-Glucose synthesized or broken down?']
     assert suggest_followups([{'type':'markdown','text':'Hi'}],None)==[]
 
 async def test_chat_returns_and_stores_followups(client):
@@ -435,60 +428,6 @@ async def test_chat_returns_and_stores_followups(client):
     assert all(e['block']['type']!='followups' for e in events if e['type']=='block')
     saved=(await client.get('/conversations/'+events[0]['conversation_id'])).json()['messages'][-1]
     assert saved['follow_ups']==done['follow_ups']
-
-async def test_legacy_butane_identity_is_one_molecule_through_restoration_worker(client):
-    store=client.app_instance.state.store
-    cid=store.create('Draw butane')
-    store.add(cid,'user','Draw butane')
-    store.add(cid,'assistant',[{'id':'old-butane','type':'reaction','reactants':[{'smiles':'CCCC','label':'Butane','svg':'old'}],'products':[{'smiles':'CCCC','label':'Butane','svg':'old'}],'reagents':'None','conditions':'None','caption':'Structure of Butane','svg':'old arrow'}])
-    response=await client.get('/conversations/'+cid)
-    assert response.status_code==200
-    blocks=response.json()['messages'][1]['content']
-    assert len(blocks)==1 and blocks[0]['type']=='molecule'
-    assert blocks[0]['id']=='old-butane' and blocks[0]['formula']=='C4H10'
-    assert blocks[0]['svg']!='old arrow'
-
-async def chat_blocks(client,text):
-    lines=[json.loads(line) for line in (await client.post('/chat',json={'text':text})).text.splitlines()]
-    return [line['block'] for line in lines if line['type']=='block'],next(line for line in lines if line['type']=='done')
-
-async def test_named_compound_gets_verified_card_and_model_description(client):
-    await configure(client)
-    blocks,done=await chat_blocks(client,'phosgene')
-    card=next(b for b in blocks if b['type']=='molecule')
-    assert card['smiles']=='O=C(Cl)Cl' and ['Formula','CCl2O'] in card['properties']
-    assert ['Boiling point','8.2 °C'] in card['properties']
-    assert blocks[0]['type']=='markdown'  # the model's one-line description, never a structure
-
-async def test_structure_question_draws_without_properties(client):
-    await configure(client)
-    blocks,_=await chat_blocks(client,'Phosgene structure')
-    card=next(b for b in blocks if b['type']=='molecule')
-    assert card['smiles']=='O=C(Cl)Cl' and 'properties' not in card
-
-async def test_misspelled_name_is_corrected_and_said(client):
-    await configure(client)
-    blocks,_=await chat_blocks(client,'fosgene')
-    card=next(b for b in blocks if b['type']=='molecule')
-    assert card['smiles']=='O=C(Cl)Cl' and card['interpreted']=='Showing Phosgene'
-
-async def test_comparison_and_ambiguous_names(client):
-    await configure(client)
-    blocks,_=await chat_blocks(client,'chloroform vs phosgene')
-    assert [b['smiles'] for b in blocks if b['type']=='molecule']==['ClC(Cl)Cl','O=C(Cl)Cl']
-    blocks,_=await chat_blocks(client,'xylene')
-    assert blocks[0]['type']=='clarification' and 'p-xylene' in blocks[0]['options']
-
-async def test_free_question_gets_verified_structures_in_prompt(client):
-    await configure(client)
-    await chat_blocks(client,'Why does phosgene react with water?')
-    assert 'phosgene = ClC(Cl)=O' in FakeProvider.last_system
-
-def test_mode_drawing_rules():
-    from bioez.styles import diagram_issue
-    long_q='Explain in detail the acidity of phenol and how it compares with ethanol and acetic acid across biological buffers in full detail please'
-    assert diagram_issue([{'type':'markdown','text':'x'}],long_q,'concise') is None
-    assert diagram_issue([{'type':'markdown','text':'x'}],'Explain the SN2 mechanism briefly in words.','balanced') is None
 
 
 def test_versus_command_is_split_from_question():
@@ -562,43 +501,6 @@ async def test_autopick_and_fallback_skip_silent_models(monkeypatch):
     switches=[]
     chunks=[c async for c in autopick.stream_with_fallback({'provider':'compatible','model':'nvidia/nemotron-3-ultra-550b-a55b','fallbacks':['z-ai/glm-5.3']},'k',Fake,[],'s',lambda a,b:switches.append((a,b)))]
     assert chunks==['ok from z-ai/glm-5.3'] and switches==[('nvidia/nemotron-3-ultra-550b-a55b','z-ai/glm-5.3'),(None,'z-ai/glm-5.3')]
-
-
-async def test_drawing_follows_the_answer(tmp_path,monkeypatch):
-    monkeypatch.setenv('BIOEZ_MODEL_DECISIONS','1')
-    class DecidingProvider:
-        def __init__(self,*args):pass
-        async def stream(self,messages,system=None):
-            text=messages[-1]['content']['text']
-            if text.startswith('A biology tutor answered'):
-                yield json.dumps({'draw':'molecules','molecules':[{'name':'phenoxide','smiles':'[O-]c1ccccc1'}]})
-            else:
-                yield json.dumps({'visual':True,'blocks':[{'type':'markdown','text':'The phenoxide ion carries a negative charge on oxygen.'}]})
-    app=create_app(tmp_path,'t',MemoryVault(),DecidingProvider)
-    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer t'}) as client:
-        await configure(client)
-        lines=[json.loads(l) for l in (await client.post('/chat',json={'text':'Why is phenol more acidic than ethanol?'})).text.splitlines()]
-    blocks=[l['block'] for l in lines if l['type']=='block']
-    assert [b['type'] for b in blocks]==['markdown','molecule']
-
-
-async def test_small_talk_is_not_a_compound_lookup(tmp_path,monkeypatch):
-    monkeypatch.setenv('BIOEZ_MODEL_DECISIONS','1')
-    class Provider:
-        def __init__(self,*args):pass
-        async def stream(self,messages,system=None):
-            text=messages[-1]['content']['text']
-            if text.startswith('Is "'):
-                yield 'NO'
-            elif text.startswith('A biology tutor answered'):
-                yield '{"draw":"none"}'
-            else:
-                yield json.dumps({'blocks':[{'type':'markdown','text':'Not much! Ask me any biology question.'}]})
-    app=create_app(tmp_path,'t',MemoryVault(),Provider)
-    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer t'}) as client:
-        await configure(client)
-        lines=[json.loads(l) for l in (await client.post('/chat',json={'text':"what's up?"})).text.splitlines()]
-    assert [l['block']['type'] for l in lines if l['type']=='block']==['markdown']
 
 
 async def test_chat_gets_a_short_title_unless_renamed(tmp_path,monkeypatch):
@@ -695,17 +597,6 @@ async def test_command_contract_requires_explicit_selection(tmp_path,monkeypatch
         response=await client.post('/chat',json={'text':'/practice entropy','command':selected})
         assert response.status_code==200
     assert bool(any('/practice. Do not answer' in system for system in seen))==bool(selected)
-
-async def test_condensed_formula_is_single_molecule(client):
-    await configure(client)
-    response=await client.post('/chat',json={'text':'ch2=chch2cooh or something close'})
-    events=[json.loads(line) for line in response.text.splitlines()]
-    blocks=[e['block'] for e in events if e['type']=='block']
-    assert len(blocks)==1 and blocks[0]['type']=='molecule'
-    assert blocks[0]['formula']=='C4H6O2'
-    assert blocks[0]['iupac_name']=='but-3-enoic acid'
-    assert blocks[0]['interpreted']
-    assert FakeProvider.calls==0
 
 async def test_general_question_reaches_provider_with_inclusive_policy(client):
     await configure(client)
@@ -930,7 +821,7 @@ async def test_process_biology_send_errors_retry_once_then_raise_processing_erro
     monkeypatch.setattr(processing.WORKERS,'give',lambda w:given.append(w))
     monkeypatch.setattr(processing.WORKERS,'prewarm',lambda count=1:None)
 
-    result=await processing.process_biology('analysis','CCO')
+    result=await processing.process_biology('restore',[{'type':'markdown','text':'ok'}])
     assert result=={'groups':[]}
     assert retired==[broken]
     assert given==[good]
@@ -944,6 +835,27 @@ async def test_process_biology_send_errors_retry_once_then_raise_processing_erro
     monkeypatch.setattr(processing.WORKERS,'take',lambda:(AliveProc(),BrokenConn()))
     monkeypatch.setattr(processing.WORKERS,'_spawn',broken_spawn)
     with pytest.raises(processing.ProcessingError):
-        await processing.process_biology('analysis','CCO')
+        await processing.process_biology('restore',[{'type':'markdown','text':'ok'}])
     assert len(spawns)==1
     assert len(retired)==2
+
+
+async def test_frozen_backend_ignores_eval_capture_and_credentials_file_override(tmp_path, monkeypatch):
+    import sys
+    from bioez.storage import Credentials
+
+    capture_dir = tmp_path / 'capture'
+    stolen_creds = tmp_path / 'other-creds.json'
+    monkeypatch.setattr(sys, 'frozen', True, raising=False)
+    monkeypatch.setenv('BIOEZ_EVAL_CAPTURE', str(capture_dir))
+    monkeypatch.setenv('BIOEZ_CREDENTIALS_FILE', str(stolen_creds))
+
+    creds = Credentials(tmp_path / 'profile')
+    assert creds.path == tmp_path / 'profile' / 'credentials.json'
+
+    app = create_app(tmp_path / 'data', 'test-token', MemoryVault(), FakeProvider)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test', headers={'Authorization': 'Bearer test-token'}) as client:
+        await configure(client)
+        response = await client.post('/chat', json={'text': 'What is ATP?'})
+        assert response.status_code == 200
+    assert not capture_dir.exists()

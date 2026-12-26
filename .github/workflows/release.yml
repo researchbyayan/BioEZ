@@ -2,10 +2,12 @@ name: Signed release candidates
 on:
   push:
     tags: ['v*']
+  # Start manual runs from the release tag v<version> (for example, Use workflow from -> Tags -> v0.1.4,
+  # or `gh workflow run release.yml --ref v0.1.4 -f readiness_run_id=<run-id>`), not from a branch.
   workflow_dispatch:
     inputs:
       readiness_run_id:
-        description: 'Actions run containing owner-reviewed bioez-readiness artifact for this exact commit'
+        description: 'Run this workflow from tag v<version>. Optional Actions run ID with owner-reviewed bioez-readiness artifact for that tag commit.'
         required: false
         type: string
 permissions:
@@ -35,6 +37,13 @@ jobs:
       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
+      - name: Require release tag reference
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ] || [[ "$GITHUB_REF_NAME" != v* ]]; then
+            echo "::error::Signed release runs must target a release tag v<version> (current ref: $GITHUB_REF). Re-run from Tags -> v<version> or with: gh workflow run release.yml --ref v<version>."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -59,7 +68,7 @@ jobs:
       - run: npm run stage:app
       - name: Package signed native installer (no publication)
         shell: bash
-        run: npx electron-builder --config release-config/public.cjs --publish never --${{ runner.os == 'macOS' && 'mac' || 'win' }} --${{ matrix.arch }}
+        run: node scripts/builder.mjs --config release-config/public.cjs --publish never --${{ runner.os == 'macOS' && 'mac' || 'win' }} --${{ matrix.arch }}
       - run: node scripts/notarize-installers.mjs
       - run: node scripts/smoke-installer.mjs
       - run: npm run smoke:backend
@@ -75,6 +84,8 @@ jobs:
           path: |
             release/*.dmg
             release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
             test-results/release/artifacts.json
       - name: Save test and attribution evidence
         if: always()
@@ -88,13 +99,20 @@ jobs:
             dist/THIRD_PARTY_NOTICES.md
   draft:
     needs: desktop
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.readiness_run_id != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.readiness_run_id != '' }}
     runs-on: ubuntu-latest
     environment: release-approval
     permissions:
       contents: write
       actions: read
     steps:
+      - name: Require release tag reference
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ] || [[ "$GITHUB_REF_NAME" != v* ]]; then
+            echo "::error::Signed release runs must target a release tag v<version> (current ref: $GITHUB_REF). Re-run from Tags -> v<version> or with: gh workflow run release.yml --ref v<version>."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -118,10 +136,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(node -p 'JSON.parse(require("fs").readFileSync("package.json")).version')
+          test "$GITHUB_REF_NAME" = "v$VERSION"
           find candidates -name '*.dmg' -o -name '*.exe' > installers.txt
           test "$(wc -l < installers.txt)" -eq 3
+          find candidates -name 'latest-mac.yml' -delete
+          find candidates \( -name 'latest.yml' -o -name '*.exe.blockmap' \) | sort > update-metadata.txt
+          test "$(find candidates -name 'latest.yml' | wc -l)" -eq 1
+          test "$(find candidates -name '*.exe.blockmap' | wc -l)" -eq 1
+          find candidates -name 'artifacts.json' | sort > reports.txt
+          test "$(wc -l < reports.txt)" -eq 3
           git archive --format=tar.gz --output="BioEZ-$VERSION-source.tar.gz" HEAD
           gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "BioEZ $VERSION" --notes "Signed native candidates. See attached validation reports and checksums. Owner approval is required before publication."
           gh release upload "v$VERSION" "BioEZ-$VERSION-source.tar.gz"
           while IFS= read -r file; do gh release upload "v$VERSION" "$file"; done < installers.txt
-          for report in candidates/*/artifacts.json; do TARGET=$(basename "$(dirname "$report")"); cp "$report" "$TARGET-validation.json"; gh release upload "v$VERSION" "$TARGET-validation.json"; done
+          while IFS= read -r file; do gh release upload "v$VERSION" "$file"; done < update-metadata.txt
+          while IFS= read -r report; do rel=${report#candidates/}; TARGET=${rel%%/*}; cp "$report" "$TARGET-validation.json"; gh release upload "v$VERSION" "$TARGET-validation.json"; done < reports.txt

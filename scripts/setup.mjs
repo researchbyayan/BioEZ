@@ -9,4 +9,4 @@ if(!existsSync(python)){
   run(selected.cmd,[...selected.args,'-m','venv','.venv']);
 }
 run(python,['-m','pip','install','--upgrade','pip']);
-run(python,['-m','pip','install','-r','backend/requirements.txt']);
+run(python,['-m','pip','install','-c','backend/constraints-runtime.txt','-r','backend/requirements.txt']);

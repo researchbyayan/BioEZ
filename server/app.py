@@ -655,7 +655,7 @@ def create_app(
                     chunks.append(chunk)
                 raw = "".join(chunks)
 
-                yield json.dumps({"type": "status", "message": "Validating structures and formatting…"}) + "\n"
+                yield json.dumps({"type": "status", "message": "Formatting your answer…"}) + "\n"
                 try:
                     blocks, failed = await process_biology("answer", raw, timeout=60)
                 except ProcessingError as exc:

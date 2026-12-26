@@ -21,7 +21,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     heading: 'Where your data goes',
-    body: 'Sign-in accounts and the online backup are stored with Neon, on servers in the United States. If you sign in with Google, Google handles sign-in. If you sign in with Publik, Publik handles your Publik account and usage percentage. To generate answers, your question, attached images and up to 24 recent chat messages are sent to the AI provider you use. Making or grading flashcards, quizzes and Guide me lessons also sends the topic, your answers or parts of the chat you picked. To look up facts and structures, BioEZ sends names, identifiers or search terms to public science databases: PubChem, UniProt, the Protein Data Bank, NCBI and Crossref. BioEZ also contacts GitHub to check for updates. Each service handles what it receives under its own policy.',
+    body: 'Sign-in accounts and the online backup are stored with Neon, on servers in the United States. If you sign in with Google, Google handles sign-in. If you sign in with Publik, Publik handles your Publik account and usage percentage. To generate answers, your question, attached images and up to 24 recent chat messages are sent to the AI provider you use. Making or grading flashcards, quizzes and Guide me lessons also sends the topic, your answers or parts of the chat you picked. To look up facts and structures, BioEZ sends names, identifiers or search terms to public science databases: UniProt, the Protein Data Bank, NCBI and Crossref. BioEZ also contacts GitHub to check for updates. Each service handles what it receives under its own policy.',
   },
   {
     heading: 'Security',
@@ -48,7 +48,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   },
   {
     heading: 'Study tool: verify answers',
-    body: 'AI-generated explanations, diagrams, pathways, and protein or molecular structures may contain errors. BioEZ checks some structures and diagram labels locally, but cannot guarantee scientific, medical, or exam accuracy. BioEZ is not medical advice. Always verify work before submitting graded assignments.',
+    body: 'AI-generated explanations, diagrams, pathways, and protein structures may contain errors. BioEZ checks diagram labels and sequence calculations locally, but cannot guarantee scientific, medical, or exam accuracy. BioEZ is not medical advice. Always verify work before submitting graded assignments.',
   },
   {
     heading: 'Your API key and costs',

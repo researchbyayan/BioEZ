@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');const os=require('node:os');const path=require('node:path');
-const {createUpdater}=require('./updater.cjs');
+const {createUpdater,RELEASE_PAGE}=require('./updater.cjs');
 test('offers an update at most once a week',{skip:process.platform!=='darwin'},async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'bioez-update-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
  const sent=[];let now=Date.now();t.mock.method(Date,'now',()=>now);
@@ -84,4 +84,28 @@ test('Mac DMG download removes .part on size mismatch or inactivity timeout and 
  await updater.download();
  assert.equal(sent.at(-1).state,'opened');
  assert.equal((await fs.readFile(target)).toString(),'abcdef');
+});
+
+test('unpacked Linux opens the release page instead of falling into the macOS DMG download path',async t=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'bioez-linux-unpacked-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const sent=[];const externalUrls=[];let fetchCalled=false;let openPathCalled=false;
+ const app={isPackaged:true,getPath:()=>dir};
+ const updater=createUpdater({
+  app,platform:'linux',env:{},
+  shell:{
+   openExternal:async url=>{externalUrls.push(url);},
+   openPath:async()=>{openPathCalled=true;return '';},
+  },
+  releaseInfo:{updates:async()=>({status:'available',version:'0.1.5',url:'https://github.com/researchbyayan/BioEZ/releases/download/0.1.5/BioEZ-0.1.5-linux-x64.AppImage',size:1234})},
+  fetchImpl:async()=>{fetchCalled=true;throw new Error('fetch should not run on unpacked Linux');},
+  send:v=>{sent.push(v);return true;}
+ });
+ await updater.check();
+ assert.deepEqual(sent,[{state:'available',version:'0.1.5'}]);
+ await updater.download();
+ assert.equal(fetchCalled,false);
+ assert.equal(openPathCalled,false);
+ assert.deepEqual(externalUrls,[RELEASE_PAGE]);
+ assert.equal(sent.some(item=>item&&(item.state==='opened'||item.state==='downloading')),false);
+ assert.equal(sent.at(-1),null);
 });

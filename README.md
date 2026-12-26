@@ -4,7 +4,7 @@
 
 <h1>BioEZ</h1>
 
-<p>A desktop AI biology tutor with 3D anatomy, checked structures and study tools.</p>
+<p>A desktop AI biology tutor with 3D anatomy, sequence tools, built-in molecule drawings and study tools.</p>
 
 <a href="https://github.com/researchbyayan/BioEZ/releases"><img src="assets/readme-button-releases.svg" width="138" height="34" alt="Open releases"></a>
 &nbsp;
@@ -51,8 +51,8 @@ BioEZ is part of [LabEZ](https://labezhq.github.io/), with its chemistry sibling
 | :--- | :--- |
 | **Anatomy or a cell** | A built-in 3D model or labelled section you can explore part by part. |
 | **A protein** | Facts from UniProt and an interactive 3D structure from the Protein Data Bank. |
-| **DNA, RNA or primers** | Sequence analysis, RNA folding, gene maps and primer checks. |
-| **A molecule or reaction** | A validated 2D drawing with its name and formula, and a 3D view when available. |
+| **DNA or RNA** | Sequence analysis and gene maps. |
+| **A biological molecule** | A built-in 2D drawing of common biology molecules with name and formula, plus formatted `\ce{}` formulas and equations in prose. |
 | **An image explanation** | An attached, pasted or dropped image read by a capable model or a separate image reader. |
 
 Choose **Quick answer** or **Explain** for the amount of detail you need. Your study level (high school, university or graduate) lives in Settings.
@@ -67,8 +67,8 @@ Choose **Quick answer** or **Explain** for the amount of detail you need. Your s
 
 - **72 built-in diagrams.** 32 3D models and 40 labelled drawings of the human body, animals, plants, fungi, microbes and cells, all available offline.
 - **Expandable 3D models.** Slide **Expand** to pull a model apart until every piece is laid out flat. The whole body separates into its systems, then into 381 named parts.
-- **Calculated, not guessed.** Sequence results come from Biopython, RNA folding from ViennaRNA and primer checks from Primer3. Gene and protein records come from NCBI, UniProt and the Protein Data Bank.
-- **Checked structures.** RDKit validates supported molecules, formulas, charge and stereochemistry before they are drawn.
+- **Calculated, not guessed.** Sequence results come from Biopython. Gene and protein records come from NCBI, UniProt and the Protein Data Bank.
+- **Built-in molecule drawings and chemistry notation.** Common biological molecules render from a local 2D catalog, and equations or formulas use formatted `\ce{}` notation in prose. Unit conversions and molar masses run offline with pint and molmass.
 - **Sources you can open.** The References panel resolves cited papers to DOI links through Crossref.
 - **A real workspace.** Chats name themselves, can be searched and sorted into folders, and each account has its own chats and study data.
 
@@ -95,11 +95,11 @@ Type `/` while writing a question, then **click** a command in the menu to activ
 
 ## Your data
 
-Chats, study data, attached images and preferences are saved on your device. When you are signed in, BioEZ also backs up your chats, study data, profile, AI service and API keys to its online service on Neon, so they follow your account to another computer. Your selected AI provider receives the question and relevant context. Images go to the configured chat model or image reader. Looking up genes, proteins, compounds and references sends the search term to the matching public database.
+Chats, study data, attached images and preferences are saved on your device. When you are signed in, BioEZ also backs up your chats, study data, profile, AI service and API keys to its online service on Neon, so they follow your account to another computer. Your selected AI provider receives the question and relevant context. Images go to the configured chat model or image reader. Looking up genes, proteins and references sends the search term to the matching public database.
 
 API credentials are stored in a private local file, or kept only for the session when session-only mode is enabled. Local credential storage is **not an encrypted vault**. In the online backup, keys are encrypted before they are stored. Read [data handling](docs/PRIVACY.md) and [backup and recovery](docs/RECOVERY.md).
 
-> BioEZ is a study tool, not medical advice. AI answers can be wrong, and a valid drawing does not prove an explanation is correct. Check important biology, medical and laboratory decisions against reliable sources.
+> BioEZ is a study tool, not medical advice. AI answers can be wrong, and a diagram or formula does not prove an explanation is correct. Check important biology, medical and laboratory decisions against reliable sources.
 
 ## Build from source
 
@@ -123,7 +123,7 @@ Local packages can be unsigned. The public release requires signed installers, m
 
 ## Credits and license
 
-BioEZ uses Electron, React, FastAPI, RDKit, Biopython, ViennaRNA, Primer3, Three.js, 3Dmol.js, KaTeX, ts-fsrs, Vitrio and other open-source work. The 3D anatomy is adapted from BodyParts3D (CC BY 4.0), the HuBMAP Human Reference Atlas (CC BY 4.0) and the SPL Inner Ear Atlas (3D Slicer License). Bundled software, incorporated datasets, and research references are identified separately in **Settings → About → Credits & licenses**, the [attribution registry](release-config/attributions.json), and [third-party notices](THIRD_PARTY_NOTICES.md).
+BioEZ uses Electron, React, FastAPI, Biopython, Three.js, 3Dmol.js, KaTeX, ts-fsrs, Vitrio and other open-source work. The 3D anatomy is adapted from BodyParts3D (CC BY 4.0), the HuBMAP Human Reference Atlas (CC BY 4.0) and the SPL Inner Ear Atlas (3D Slicer License). Bundled software, incorporated datasets, and research references are identified separately in **Settings → About → Credits & licenses**, the [attribution registry](release-config/attributions.json), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 BioEZ's original code is [MIT-licensed](LICENSE). Third-party components and datasets keep their own licenses.
 

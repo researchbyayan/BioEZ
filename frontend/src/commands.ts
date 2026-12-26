@@ -14,7 +14,7 @@ export function removeCommandQuery(value:string,range:CommandQuery){
  return before+(/\s$/.test(before)?after.replace(/^ /,''):after);
 }
 export const COMMAND_PLACEHOLDERS:Record<string,string>={
- '/versus':'Compare compounds, e.g. chlorobenzene vs bromobenzene',
+ '/versus':'Compare biology concepts, e.g. mitosis vs meiosis',
  '/stepbystep':'Enter a biology problem to work through',
  '/practice':'Choose a topic for a practice question',
  '/calc':'Enter a calculation with quantities and units',

@@ -39,11 +39,6 @@ h1>span{color:inherit}
 .markdown blockquote{border-color:#ffffff38}
 .chem-card{background:transparent;border:0;border-radius:0;overflow:visible}
 .chem-card figcaption{padding:8px 0;border:0}
-.diagram-image{background:transparent;padding:12px 0}
-.diagram-image img{filter:invert(1) hue-rotate(180deg)}
-.diagram-actions{border:0;padding:8px 0;color:var(--green)}
-.smiles{padding:8px 0}
-.smiles button{color:var(--green)}
 .caption{padding:0;color:#ababab}
 .clarification{background:transparent;border:0;border-radius:0;padding:8px 0}
 .eyebrow{color:#cccccc}
@@ -94,7 +89,6 @@ h1>span{color:inherit}
 :root .app-shell .history-item>button:first-child{padding:10px;box-shadow:inset 0 1px #ffffff14}
 :root .app-shell .history-item.selected>button:first-child{border-color:#efe0ffa3}
 :root .app-shell .copy-answer{margin-top:10px}
-:root .app-shell .diagram-actions button,:root .app-shell .smiles button{padding:6px 9px}
 :root .app-shell .choices button{padding:8px 11px}
 :root .app-shell .settings-header>button{width:32px;height:32px;padding:0}
 :root .app-shell .settings-buttons>button{padding:10px 12px}
@@ -126,7 +120,7 @@ h1>span{color:inherit}
 :root .app-shell .suggestions{gap:10px;margin-top:30px}:root .app-shell .suggestions>button{font-size:11px;padding:10px 14px;background:linear-gradient(135deg,#c49aef14,#c49aef08);border-color:#c49aef26;box-shadow:inset 0 1px #ffffff05;color:#d8c9e6}
 :root .app-shell .connect-start{font-size:12px;padding:11px 18px;margin:24px 0 0}
 .messages{max-width:820px;padding:26px 34px 14px}.message{gap:18px;margin-bottom:38px}.message.user{margin-bottom:32px}.message.user .message-body{max-width:90%;padding:7px 0}.user-text,.markdown{font-size:14px;line-height:1.85}.message.user .user-text{color:#beb7c4}.message-avatar{width:24px;height:28px;margin-top:3px}.markdown p{margin:0 0 18px}.markdown li{padding-left:3px;margin-bottom:7px}.markdown h2{margin-top:28px}.chem-card{margin:25px 0}.chem-card figcaption{font-size:12px}.formula{font-size:11px}
-:root .app-shell .copy-answer,:root .app-shell .diagram-actions button,:root .app-shell .smiles button,:root .app-shell .error-actions button{background:linear-gradient(135deg,#c49aef17,#c49aef0a);border-color:#c49aef26;color:#cdbddb;box-shadow:none;font-size:10px}
+:root .app-shell .copy-answer,:root .app-shell .error-actions button{background:linear-gradient(135deg,#c49aef17,#c49aef0a);border-color:#c49aef26;color:#cdbddb;box-shadow:none;font-size:10px}
 :root .app-shell .copy-answer{padding:7px 10px;margin-top:4px}.error-actions{display:flex;gap:8px;margin-top:14px}
 .composer-area{max-width:860px;padding:14px 30px 24px}.composer{border-radius:18px;padding:17px 18px 12px;border-color:#ffffff26;background:#ffffff03}.composer:focus-within{border-color:#c49aef55}.composer textarea{font-size:14px;line-height:1.65;max-height:180px;overflow-y:auto}.composer-footer{margin-top:8px}.composer-hint{font-size:10px;color:#867f8c}:root .app-shell .send-button{height:34px;width:34px;border-radius:10px}
 .sidebar-collapsed .sidebar{width:72px;min-width:72px;padding-inline:14px}.sidebar-collapsed .brand{padding:0 7px}.sidebar-collapsed .brand>span,.sidebar-collapsed .new-chat-label,.sidebar-collapsed .history,.sidebar-collapsed .history-search{display:none}:root .app-shell.sidebar-collapsed .new-chat{padding:10px;justify-content:center;margin-top:30px}
@@ -150,19 +144,8 @@ h1>span{color:inherit}
 
 /* Biology should support the explanation instead of swallowing the page. */
 .answer-flow{display:flow-root;min-width:0}
-.molecule-card{width:min(100%,360px)}
-.molecule-card .diagram-image{padding:4px 0}
-.molecule-card .diagram-image img{width:auto;max-width:100%;max-height:180px;min-width:0}
-.chem-card:not(.molecule-card) .diagram-image img{width:auto;max-width:100%;max-height:280px;min-width:0}
-.structure-footer{display:flex;align-items:flex-start;gap:10px;border-top:1px solid #ffffff0d;padding:8px 0;color:#a098a6;font-size:10px}.structure-footer>button{flex-shrink:0;margin-left:auto}
-.structure-details{min-width:0;flex:1;padding:6px 0;color:#a098a6;font-size:10px}
-.structure-details summary{cursor:pointer;width:max-content;color:#b3a9bb;list-style:none}
-.structure-details summary::-webkit-details-marker{display:none}
-.structure-details summary::before{content:'›';display:inline-block;margin-right:7px;transition:transform .15s}
-.structure-details[open] summary::before{transform:rotate(90deg)}
-.structure-details code{display:block;margin-top:9px;overflow-wrap:anywhere;color:#a098a6}
 .field-help{display:block;margin-top:7px;color:#867f8c;font-size:10px;line-height:1.6}
-@media(min-width:960px){.molecule-card{float:right;clear:right;margin:8px 0 22px 28px;width:min(40%,340px)}.answer-flow>.markdown{min-width:0}.copy-answer,.error-actions{clear:both}}
+@media(min-width:960px){.answer-flow>.markdown{min-width:0}.copy-answer,.error-actions{clear:both}}
 @media(max-width:900px){.window-controls{gap:0}:root .app-shell .window-controls button{width:27px}.settings-trigger{max-width:34%}}
 
 /* Layered, translucent glass: 40% black with light caught on the edges. */
@@ -174,7 +157,7 @@ h1>span{color:inherit}
 .settings{background:linear-gradient(145deg,rgb(26 20 31 / 68%),rgb(0 0 0 / 54%));border-color:rgb(255 255 255 / 18%);box-shadow:inset 0 1px rgb(255 255 255 / 13%),0 30px 100px rgb(0 0 0 / 48%);backdrop-filter:blur(30px) saturate(1.18);-webkit-backdrop-filter:blur(30px) saturate(1.18)}
 :root .app-shell button:not(.sidebar-toggle):not(.delete-chat):not(.window-controls button):not(.history-item>button:first-child){background:linear-gradient(145deg,rgb(231 205 255 / 40%),rgb(170 116 222 / 28%) 48%,rgb(94 47 132 / 40%));border-color:rgb(243 230 255 / 28%);box-shadow:inset 0 1px rgb(255 255 255 / 24%),inset 0 -1px rgb(62 30 90 / 22%),0 6px 18px rgb(0 0 0 / 12%)}
 :root .app-shell button:not(.sidebar-toggle):not(.delete-chat):not(.window-controls button):not(.history-item>button:first-child):hover:not(:disabled){background:linear-gradient(145deg,rgb(237 218 255 / 46%),rgb(179 123 232 / 35%) 48%,rgb(104 54 147 / 44%));box-shadow:inset 0 1px rgb(255 255 255 / 34%),0 8px 24px rgb(0 0 0 / 16%)}
-button i{font-size:.9em}.new-chat i,.settings-buttons i,.diagram-actions i,.smiles i{margin-right:6px}.suggestions i{font-size:9px;margin-left:4px}.send-button i,.window-controls i,.sidebar-toggle i,.delete-chat i{margin:0}.history-search i{font-size:11px}.window-controls i{font-size:10px}.settings-trigger>i{width:15px;text-align:center;flex-shrink:0}
+button i{font-size:.9em}.new-chat i,.settings-buttons i{margin-right:6px}.suggestions i{font-size:9px;margin-left:4px}.send-button i,.window-controls i,.sidebar-toggle i,.delete-chat i{margin:0}.history-search i{font-size:11px}.window-controls i{font-size:10px}.settings-trigger>i{width:15px;text-align:center;flex-shrink:0}
 @media(prefers-reduced-transparency:reduce){.ambient,.sidebar,.composer,.settings{backdrop-filter:none;-webkit-backdrop-filter:none}.ambient{background:#000}.sidebar,.settings{background:#0d0b0f}}
 
 /* Lightweight controls and short, consistent motion. */
@@ -184,7 +167,7 @@ button,input,textarea,select{transition:color 120ms cubic-bezier(.2,.75,.3,1),ba
 :root .app-shell button:not(.sidebar-toggle):not(.delete-chat):not(.window-controls button):not(.history-item>button:first-child):hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(145deg,rgb(233 210 255 / 31%),rgb(171 112 226 / 22%) 48%,rgb(97 47 139 / 30%));border-color:rgb(243 230 255 / 30%);box-shadow:inset 0 1px rgb(255 255 255 / 24%),0 4px 10px rgb(0 0 0 / 10%)}
 :root .app-shell button:active:not(:disabled){transform:translateY(0) scale(.98);transition-duration:70ms}
 :root .app-shell .new-chat,:root .app-shell .settings-buttons .primary,:root .app-shell .send-button{background:linear-gradient(145deg,rgb(222 188 255 / 36%),rgb(159 93 220 / 29%) 52%,rgb(91 42 132 / 34%));border-color:rgb(241 225 255 / 25%)}
-:root .app-shell .new-chat{padding:10px 11px}:root .app-shell .suggestions>button{padding:8px 11px}:root .app-shell .settings-buttons>button{padding:8px 10px}:root .app-shell .diagram-actions button,:root .app-shell .structure-footer>button,:root .app-shell .copy-answer{padding:5px 8px}
+:root .app-shell .new-chat{padding:10px 11px}:root .app-shell .suggestions>button{padding:8px 11px}:root .app-shell .settings-buttons>button{padding:8px 10px}:root .app-shell .copy-answer{padding:5px 8px}
 .composer{box-shadow:inset 0 1px rgb(255 255 255 / 12%),0 8px 26px rgb(0 0 0 / 12%)}
 .settings[open]{animation:panel-in 140ms cubic-bezier(.2,.8,.3,1)}
 @keyframes panel-in{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}

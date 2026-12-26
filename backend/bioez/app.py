@@ -1,9 +1,10 @@
-from .answer_policy import prose as clean_prose, references, condensed, move_references
+from .answer_policy import prose as clean_prose, references, move_references
 import asyncio
 import json
 import secrets
 import re
 import os
+import sys
 from contextvars import ContextVar
 from typing import Literal
 from pathlib import Path
@@ -14,34 +15,26 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_valid
 from .models import Block, ChatRequest, ProviderConfig, GeminiModelsRequest
 from .storage import Store, Credentials, move_history, move_services
 from .providers import Provider, ProviderError, SYSTEM
-from .answer_format import decode_answer, readable_fallback,biology_markdown
+from .answer_format import decode_answer, readable_fallback, biology_markdown
 from .lazy import lazy, lazy_function
 _biology = lazy('bioez.biology')
-render_block, formula_only_question, enrich_names, structure_3d, analyse = (lazy_function(_biology, n) for n in ('render_block', 'formula_only_question', 'enrich_names', 'structure_3d', 'analyse'))
+render_block = lazy_function(_biology, 'render_block')
+from .molecules import normalize_formula
 from .processing import process_biology, ProcessingError, prewarm
-from . import autopick, drawing
+from . import autopick
 from .vision import interpret_images, VISION_SYSTEM
-from .styles import answer_system, style_issue, diagram_issue, split_command, COMMANDS, command_issue
+from .styles import answer_system, style_issue, split_command, COMMANDS, command_issue
 from .followups import suggest_followups, clean_next_question
-from .compounds import Lookup, Cache, computed
-from . import router
 from .tutor import create_tutor_router, export_tutor_data, clear_tutor_data
 from .study import create_study_router, export_study_data, clear_study_data
 from .mastery import create_mastery_router, export_mastery_data, clear_mastery_data
 
 block_adapter = TypeAdapter(Block)
 
-def missing_reaction_drawing(blocks):
-    prose='\n'.join(block.get('text','') for block in blocks if isinstance(block,dict) and block.get('type')=='markdown' and isinstance(block.get('text'),str))
-    return bool(re.search(r'\\ce\{[^}]*?(?:->|=>|<=>)|\\(?:xrightarrow|rightarrow)\b|→',prose)) and not any(block.get('type')=='reaction' for block in blocks)
-
 class ConversationUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=80)
     pinned: bool = False
     archived: bool | None = None
-
-class StructureRequest(BaseModel):
-    smiles: str = Field(min_length=1, max_length=2000)
 
 class SuggestRequest(BaseModel):
     mode: Literal['concise','balanced']
@@ -78,8 +71,44 @@ def restore_latex(value):
     return value
 
 def _diagram_as_text(item):
-    """Turn a model-emitted mechanism or resonance block into its caption and labels as text."""
+    """Turn a model-emitted reaction, mechanism or resonance block into readable Markdown text."""
     lines = []
+    if item.get('type') == 'reaction':
+        caption = item.get('caption')
+        if isinstance(caption, str) and caption.strip():
+            lines.append(caption.strip())
+        def side_text(entries):
+            names = []
+            if isinstance(entries, list):
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+                    for field in ('label', 'name', 'iupac_name', 'formula', 'smiles'):
+                        val = entry.get(field)
+                        if isinstance(val, str) and val.strip():
+                            names.append(val.strip())
+                            break
+            return ' + '.join(names)
+        left = side_text(item.get('reactants'))
+        right = side_text(item.get('products'))
+        arrow_map = {'equilibrium': '⇌', 'reversible': '⇌', '<=>': '⇌', '⇌': '⇌', 'no_reaction': '↛', 'no reaction': '↛'}
+        arrow = arrow_map.get(str(item.get('arrow') or '').strip().lower(), '→')
+        absent = {'none', 'null', 'n/a', 'not applicable', 'no reagents', 'no conditions', '-', '\u2014'}
+        notes = []
+        for field in ('reagents', 'conditions'):
+            val = item.get(field)
+            if isinstance(val, list):
+                val = ', '.join(str(v).strip() for v in val if str(v).strip())
+            if isinstance(val, str) and val.strip() and val.strip().casefold() not in absent:
+                notes.append(val.strip())
+        if left or right:
+            equation = f'{left} {arrow} {right}'.strip()
+            if notes:
+                equation += f' ({"; ".join(notes)})'
+            lines.append(equation)
+        elif notes:
+            lines.append('; '.join(notes))
+        return '\n'.join(lines).strip()
     for key in ('caption', 'text'):
         value = item.get(key)
         if isinstance(value, str) and value.strip():
@@ -102,6 +131,35 @@ def _diagram_as_text(item):
         lines.append(f"- {hybrid['label'].strip()}")
     return '\n'.join(lines).strip()
 
+
+def _prose_mentions_formula(prose_text: str, formula: str) -> bool:
+    target = normalize_formula(formula)
+    if not target[0]:
+        return False
+    if formula.strip().casefold() in prose_text.casefold():
+        return True
+    cleaned = re.sub(r'\\(?:ce|text|mathrm|mathbf)\{([^{}]*)\}', r' \1 ', prose_text)
+    cleaned = re.sub(r'[_^{}]', '', cleaned)
+    for token in re.findall(r'[A-Z][A-Za-z0-9₀-₉⁰-⁹⁺⁻+-]{1,40}', cleaned):
+        if normalize_formula(token) == target:
+            return True
+    return False
+
+
+def _prose_mentions_molecule(prose_text: str, block: dict) -> bool:
+    if not prose_text.strip():
+        return False
+    norm_prose = re.sub(r'\s+', ' ', prose_text.replace('\u2013', '-').replace('\u2212', '-').replace('\u2032', "'")).casefold()
+    candidates = [block.get('name', ''), block.get('label', ''), block.get('iupac_name', '')]
+    names = [re.sub(r'\s+', ' ', c.strip().replace('\u2013', '-').replace('\u2212', '-').replace('\u2032', "'")).casefold() for c in candidates if isinstance(c, str) and c.strip()]
+    if not names or not any(n in norm_prose for n in names):
+        return False
+    formula = (block.get('formula') or '').strip()
+    if formula:
+        return _prose_mentions_formula(prose_text, formula)
+    return True
+
+
 def prepare_answer(text):
     try:
         data = clean_prose(decode_answer(text))
@@ -109,18 +167,7 @@ def prepare_answer(text):
         return [error_block('The model did not return a valid structured answer.')], True
     if not isinstance(data,dict) or not isinstance(data.get('blocks'),list) or not 1 <= len(data['blocks']) <= 50:
         return [error_block('The model returned an invalid answer structure.')], True
-    result, failed, converted_legacy = [], False, False
-    # Limit total native work as well as individual molecule size. A model can otherwise
-    # request hundreds of 250-atom depictions inside one nominally valid answer.
-    def structures(value):
-        if isinstance(value,dict):
-            return ([value['smiles']] if isinstance(value.get('smiles'),str) else []) + [s for k,v in value.items() if k!='smiles' for s in structures(v)]
-        if isinstance(value,list):
-            return [s for v in value for s in structures(v)]
-        return []
-    proposed = structures(data['blocks'])
-    if len(proposed)>80 or sum(map(len,proposed))>20000:
-        return [error_block('This answer contains too many structures to draw at once. Ask for a smaller first batch (up to 20 reaction steps).')], True
+    result, failed = [], False
     # A Markdown table split into one block per row is joined back into one table.
     joined=[]
     for item in data['blocks']:
@@ -131,15 +178,13 @@ def prepare_answer(text):
     data['blocks']=joined
     for item in data['blocks']:
         try:
-            if isinstance(item,dict) and item.get('type') in ('mechanism','resonance'):
-                converted_legacy = True
+            if isinstance(item,dict) and item.get('type') in ('reaction','mechanism','resonance'):
                 prose = _diagram_as_text(restore_latex(item))
                 if prose:
                     result.append({'id':str(uuid4()),'type':'markdown','text':biology_markdown(prose)})
                 continue
-            # Preserve prose accidentally attached to an otherwise typed diagram.
-            # This is a presentation normalization, not a biology correction.
-            if isinstance(item,dict) and item.get('type') in ('molecule','reaction') and isinstance(item.get('text'),str):
+            # Preserve prose accidentally attached to an otherwise typed molecule block.
+            if isinstance(item,dict) and item.get('type')=='molecule' and isinstance(item.get('text'),str):
                 prose=item['text']
                 item={k:v for k,v in item.items() if k!='text'}
                 if prose.strip():
@@ -160,10 +205,12 @@ def prepare_answer(text):
                 details = '; '.join(f"{'.'.join(map(str,e['loc'])) or 'block'}: {e['msg']}" for e in exc.errors(include_input=False,include_url=False)[:6])
                 message = f"{message[:-1]} ({item.get('type','unknown') if isinstance(item,dict) else 'unknown'} block: {details})."[:500]
             result.append(error_block(message))
-    # A specific structure error already explains the missing drawing.
-    if not failed and not converted_legacy and missing_reaction_drawing(result):
-        result.append(error_block('The provider returned a text equation without a validated reaction drawing. Retry this answer to request the missing scheme.'))
-        failed=True
+    prose_text = '\n'.join(b.get('text', '') for b in result if isinstance(b, dict) and b.get('type') == 'markdown' and isinstance(b.get('text'), str))
+    if prose_text:
+        result = [
+            b for b in result
+            if not (isinstance(b, dict) and b.get('type') == 'molecule' and not b.get('svg') and _prose_mentions_molecule(prose_text, b))
+        ]
     if result and (refs:=references(data.get("references",[]))):
         result[0]["references"]=refs
     return clean_prose(result), failed
@@ -177,21 +224,9 @@ def restored_block(block):
             raise ValueError('Invalid saved block.')
         if block.get('type') in ('markdown','error') and not isinstance(block.get('text'),str):
             raise ValueError('Invalid saved text.')
-        if block.get('type')=='reaction':
-            # Revalidate legacy identity schemes instead of trusting their cached SVG.
-            fields={key:block[key] for key in ('type','reactants','products','reagents','conditions','caption') if key in block}
-            for side in ('reactants','products'):
-                fields[side]=[{k:v for k,v in item.items() if k in ('smiles','label','formula','iupac_name')} for item in fields.get(side,[])]
-            rendered=render_block(block_adapter.validate_python(fields))
-            if rendered['type']=='molecule':
-                rendered['id']=block.get('id',rendered['id'])
-                rendered['references']=references(block.get('references',[]))
-                return clean_prose(enrich_names(rendered))
-            if block.get('arrow') not in (None,'forward','equilibrium','no_reaction'):
-                block={**block,'arrow':'forward'}
-        if block.get('type') in ('mechanism','resonance'):
-            return clean_prose(block)
-        return clean_prose(enrich_names(block))
+        if block.get('type')=='reaction' and block.get('arrow') not in (None,'forward','equilibrium','no_reaction'):
+            block={**block,'arrow':'forward'}
+        return clean_prose(block)
     except (KeyError,TypeError,ValueError,RuntimeError):
         return error_block('This saved diagram could not be displayed. Other parts of your chat are still available.')
 
@@ -242,13 +277,13 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                 settings_store, vault = store, account_vault
                 if payload.get('token'):
                     # Session-only keys are never saved anywhere, and evaluation runs borrow another profile's keys.
-                    sync_keys = not (os.environ.get('BIOEZ_SESSION_ONLY') == '1' or os.environ.get('BIOEZ_CREDENTIALS_FILE'))
+                    cred_override = (not getattr(sys, 'frozen', False)) and bool(os.environ.get('BIOEZ_CREDENTIALS_FILE'))
+                    sync_keys = not (os.environ.get('BIOEZ_SESSION_ONLY') == '1' or cred_override)
                     cloud = CloudHistory(store, vault, payload['token'], sync_keys, mark_key)
         key_reads.clear()
         app.state.store, app.state.vault = store, vault
         return {'ok':True}
 
-    lookup = Lookup(Cache(str(Path(directory)/'compounds.sqlite3')))
     app.state.store, app.state.vault, app.state.busy = store, vault, False
     key_reads={}
     biology_slots=asyncio.Semaphore(2)
@@ -464,13 +499,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     async def conversations():
         return await cloud.listing() if cloud else store.conversations()
 
-    @app.post('/structure/3d')
-    async def structure_three_d(payload: StructureRequest):
-        try:
-            return await native_work('3d', payload.smiles, timeout=20)
-        except ValueError as exc:
-            raise HTTPException(400,str(exc)) from exc
-
     @app.post('/protein/structure')
     async def protein_structure(payload: dict):
         from .bio_tools import protein_structure as fetch_structure
@@ -484,20 +512,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         except Exception as exc:
             raise HTTPException(502,'The RCSB PDB could not be reached; check your connection and retry.') from exc
 
-    @app.post('/structure/analysis')
-    async def structure_analysis(payload: StructureRequest):
-        try:
-            return await native_work('analysis', payload.smiles, timeout=15)
-        except ValueError as exc:
-            raise HTTPException(400,str(exc)) from exc
-
     async def restore_many(blocks):
-        if not any(isinstance(block,dict) and block.get('type') in ('molecule','reaction') for block in blocks):
-            return [restored_block(block) for block in blocks]
-        try:
-            return await native_work('restore',blocks,timeout=60)
-        except ProcessingError:
-            return [block if isinstance(block,dict) and block.get('type') in ('markdown','error') else error_block('This saved diagram could not be restored. Retry the answer; your conversation is safe.') for block in blocks]
+        return [restored_block(block) for block in blocks]
 
     @app.get('/conversations/search')
     async def conversation_search(q: str = ''):
@@ -551,8 +567,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                 message['content']={**message['content'],'command':None}
             if message['role']=='assistant':
                 message['content']=[next(restored) for block in message['content']]
-                if missing_reaction_drawing(message['content']) and not any(block.get('type') in ('error','mechanism','resonance') for block in message['content']):
-                    message['content'].append({'id':'missing-reaction-'+message['id'],'type':'error','text':'This saved answer has a text equation but no drawn reaction scheme. Use Retry answer to request the structures.'})
         return {'id':cid,'messages':messages}
 
     @app.patch('/conversations/{cid}')
@@ -577,16 +591,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             store.delete(cid)
         return {'ok':True}
 
-    async def ask_model(config,key,level,instruction):
-        """A short model answer (markdown text, follow-ups) for routed questions; never structures."""
-        provider=provider_factory(config,key)
-        chunks=[]
-        async for chunk in provider.stream([{'role':'user','content':{'text':instruction,'images':[]}}],system=answer_system(SYSTEM,'concise',level)+'\nFor this request return exactly one markdown block and no diagrams: BioEZ draws the verified structures itself.'):
-            chunks.append(chunk)
-        answer=decode_answer(''.join(chunks))
-        text=' '.join(b.get('text','') for b in answer.get('blocks',[]) if b.get('type')=='markdown').strip()
-        return text,[f for f in answer.get('follow_ups',[]) if isinstance(f,str)][:3]
-
     def chat_title(reply):
         """A 2-3 word sidebar name from the model's reply, or '' when it is unusable."""
         line=(reply or '').strip().splitlines()[0] if (reply or '').strip() else ''
@@ -600,6 +604,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         return not title or bool(GENERIC.match(title.strip()))
 
     def decisions():
+        if getattr(sys, 'frozen', False):
+            return True
         return os.environ.get('BIOEZ_MODEL_DECISIONS')!='0'
 
     async def ask_plain(config,key,instruction):
@@ -609,63 +615,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             async for chunk in provider_factory(config,key).stream([{'role':'user','content':{'text':instruction,'images':[]}}],system='Reply exactly as instructed, with nothing else.'):
                 chunks.append(chunk)
         return ''.join(chunks)
-
-    async def find(name,config,key,level):
-        """Lookup, with the model as a last resort for names the lookup cannot read."""
-        found=await asyncio.to_thread(lookup.find,name)
-        if found:
-            return found
-        try:
-            guess,_=await ask_model(config,key,level,f'The user typed "{name}" meaning a chemical compound, possibly misspelled or informal. Reply with only its standard English name, or NONE if it is not a compound.')
-        except (ProviderError,ValueError,TypeError,AttributeError):
-            return None
-        guess=guess.strip().strip('.*"\'`')
-        if not guess or guess.upper()=='NONE' or len(guess)>80 or guess.lower()==name.lower():
-            return None
-        found=await asyncio.to_thread(lookup.find,guess)
-        if found and 'record' in found:
-            found['interpreted']=guess
-        return found
-
-    async def compound_answer(text,config,key,level):
-        """Blocks for questions in question_map.json, or None to let the model answer."""
-        matched=router.match(text)
-        if not matched:
-            return None
-        intent,slots=matched
-        if intent['id']=='name' and decisions() and not lookup.known(slots['name']):
-            # A short message is only a compound lookup when the model agrees it names one
-            # ("what's up" is small talk, even though PubChem has a compound called UP).
-            try:
-                verdict=await ask_plain(config,key,f'Is "{slots["name"]}" in the message "{text}" the name of a chemical compound or material? Reply YES or NO only.')
-            except (ProviderError,ValueError,TypeError,AttributeError,TimeoutError):
-                verdict=''
-            if not verdict.strip().upper().startswith('YES'):
-                return None
-        found={}
-        for slot,name in slots.items():
-            result=await (asyncio.to_thread(lookup.find,name) if intent.get('quiet') else find(name,config,key,level))
-            if not result:
-                return None
-            if 'ambiguous' in result:
-                return [router.ambiguous_block(name,result['ambiguous'])],[]
-            found[slot]=result
-        blocks=[]
-        for spec in intent['show']:
-            view,slot=spec.split(':')
-            blocks.append(router.compound_block(found[slot]['record'],view,found[slot]['interpreted']))
-        titles=[found[s]['record'].get('title') or slots[s] for s in slots]
-        if intent['ai']=='comparison':
-            instruction=f'In 2-4 sentences, compare {titles[0]} and {titles[1]} for a learner: structure, polarity, physical state and main chemical behaviour.'
-        else:
-            instruction=f'In one sentence, describe {titles[0]} for a learner (what it is and why it matters).'
-        try:
-            prose,follow_ups=await ask_model(config,key,level,instruction)
-        except (ProviderError,ValueError,TypeError,AttributeError):
-            prose,follow_ups='',[]
-        if prose:
-            blocks.insert(0,{'id':str(uuid4()),'type':'markdown','text':prose})
-        return blocks,follow_ups
 
     @app.post('/chat')
     async def chat(payload: ChatRequest, request: Request):
@@ -719,31 +668,18 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                 cid = payload.conversation_id or chat_store.create(payload.text.strip() or 'Image question')
                 user_id = chat_store.add(cid,'user',current)
                 yield event('start',conversation_id=cid,user_id=user_id)
-                # Formula-only disambiguation applies to a first turn; follow-ups need context.
                 pending_observations=[]
                 command,question = payload.command,payload.text
                 if command:
                     prefix,remainder=split_command(question)
                     if prefix==command:question=remainder
-                quick = formula_only_question(payload.text) if not history and not payload.images and not command else None
-                shorthand=re.sub(r'(?i)\s+(?:or something close|or similar)\s*[.!?]*$', '', question).strip()
-                interpretation=condensed(shorthand) if not payload.images else None
-                if interpretation and command is None:
-                    smiles,name=interpretation
-                    quick=render_block(block_adapter.validate_python({'type':'molecule','smiles':smiles,'label':name,'iupac_name':name}))
-                    quick['interpreted']='Interpreted '+shorthand+' as '+name+'.'
-                if not quick and not payload.images and command in (None,'calc'):
+                quick = None
+                if not payload.images and command in (None,'calc'):
                     from .local_tools import answer as local_answer
                     local=await asyncio.to_thread(local_answer,question)
                     if local:quick={'id':str(uuid4()),'type':'markdown','text':local}
-                routed = None
-                if not quick and not command and not payload.images and router.match(payload.text):
-                    yield event('status',message='Looking up the compound…')
-                    routed = await compound_answer(payload.text,config,key,payload.level)
                 if quick:
                     blocks = [quick]
-                elif routed:
-                    blocks,routed_follow_ups = routed
                 else:
                     image_turns=[m for m in messages if m['role']=='user' and isinstance(m['content'],dict) and m['content'].get('images')]
                     if image_turns and (chat_settings_store.config(2) or all(m['content'].get('image_observations') for m in image_turns)):
@@ -770,18 +706,6 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                         chat_store.db.execute('UPDATE messages SET content=? WHERE id=?',(json.dumps(previous['content']),previous['id']))
                                 chat_store.db.execute('UPDATE messages SET content=? WHERE id=?',(json.dumps(current),user_id))
                         pending_observations.append(keep_observations)
-                    provider = provider_factory(config,key)
-                    # Verified structures for compounds the question names (scenarios D and H).
-                    named=router.named_structures(payload.text)
-                    verified=('\nVerified structures for compounds in this question (formula and molar mass computed by BioEZ; use these exact values): '+'; '.join(f'{n} = {smi} ({facts["formula"]}, {facts["molar_mass"]} g/mol)' for n,smi in named.items() for facts in [computed(smi)])) if named else ''
-                    # SMILES typed in the question: BioEZ states their formula and mass itself.
-                    typed=[token for token in re.findall(r'[A-Za-z0-9@+\-\[\]()=#$/\\%.]{3,}',question) if re.search(r'[()=#\[\]]|[a-z][0-9]|^[CNOS][CNOScnos]',token) and not token.isalpha()]
-                    for token in typed:
-                        try:
-                            facts=computed(token)
-                        except Exception:
-                            continue
-                        verified+=f'\nThe learner\'s SMILES {token} is {facts["formula"]}, {facts["molar_mass"]} g/mol (computed by BioEZ; use exactly).'
                     notices=[]
                     async def collect(msgs):
                         chunks,size = [],0
@@ -803,24 +727,24 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                 saved=chat_settings_store.config(1) or config
                                 chat_settings_store.save_config({**saved,'model':next_model,'fallbacks':[m for m in [saved['model'],*saved.get('fallbacks',[])] if m!=next_model][:4]},1)
                                 notices.append(f'Answered by {next_model.split("/")[-1]}; it is now your model.')
-                        async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(SYSTEM,payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else '')+verified,switched):
+                        async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(SYSTEM,payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else ''),switched):
                             size += len(chunk)
                             if size > 200000:
                                 raise ProviderError('The answer exceeded the size limit. Try a narrower question.')
                             chunks.append(chunk)
                         raw=''.join(chunks)
-                        # Opt-in evaluation capture: only synthetic test prompts/answers.
+                        # Opt-in evaluation capture: only synthetic test prompts/answers, never in packaged builds.
                         # Never record config, HTTP headers, or provider credentials.
-                        capture=os.environ.get('BIOEZ_EVAL_CAPTURE')
+                        capture='' if getattr(sys, 'frozen', False) else os.environ.get('BIOEZ_EVAL_CAPTURE')
                         if capture:
                             destination=Path(capture)
                             destination.mkdir(parents=True,exist_ok=True)
                             (destination/(str(uuid4())+'.json')).write_text(json.dumps({'question':payload.text,'mode':payload.response_style,'answer':raw}),encoding='utf8')
                         return raw
-                    # Careful mode: drawing and biology failures get up to MAX_REPAIRS focused
-                    # repair rounds (users would rather wait than see a wrong drawing). Style-only
-                    # problems get one. The best attempt wins: valid beats broken; between broken
-                    # attempts, more valid parts wins (ties go to the newer attempt).
+                    # Careful mode: biology block failures get up to MAX_REPAIRS focused
+                    # repair rounds. Style-only problems get one. The best attempt wins:
+                    # valid beats broken; between broken attempts, more valid parts wins
+                    # (ties go to the newer attempt).
                     def better(new,old):
                         if new[1]!=old[1]:
                             return not new[1]
@@ -861,17 +785,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                             blocks = ([{'id':str(uuid4()),'type':'markdown','text':prose}] if prose else [])+[error_block(str(exc))]
                             failed = True
                         issue = command_issue(command,blocks) if command else style_issue(blocks,payload.response_style,question)
-                        try:
-                            raw_blocks=decode_answer(raw).get('blocks',[])
-                        except (ValueError,TypeError,AttributeError):
-                            raw_blocks=[]
-                        had_legacy=isinstance(raw_blocks,list) and any(isinstance(b,dict) and b.get('type') in ('mechanism','resonance') for b in raw_blocks)
-                        coverage=None if had_legacy else diagram_issue(blocks,question,payload.response_style)
-                        if coverage:
-                            blocks.append(error_block(coverage))
-                            failed=True
                         raws.append(raw)
-                        outcome=(blocks,failed,raw,had_legacy)
+                        outcome=(blocks,failed,raw)
                         if best is None or better(outcome,best):
                             best=outcome
                         # Stop when valid, or when a valid answer is in hand and its one style
@@ -880,26 +795,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                             break
                         # Repair with this round's specific problems.
                         messages = [*messages,{'role':'assistant','content':raw},{'role':'user','content':'Repair the answer JSON, biology, and selected answer mode. Return the complete answer with valid blocks. Answer only this current learner question (earlier turns are context, not the task): '+json.dumps(question)+'. Do not switch back to an earlier topic. Do not mention validation, previous answers, internal retries, or the repair request. Validation issues: '+json.dumps([b['text'] for b in blocks if b['type']=='error']+([issue] if issue else []))}]
-                    blocks,failed,raw,had_legacy=best
-                    if not command and not had_legacy and decisions() and drawing.needed(raw,blocks):
-                        # The drawing follows the answer: the model reads what it wrote and picks
-                        # the diagram; BioEZ draws that choice and keeps the old one if it fails.
-                        # The text is ready: it types out while the drawing is chosen and drawn.
-                        draft='\n\n'.join(b['text'] for b in blocks if b['type']=='markdown')
-                        if draft:
-                            yield event('draft',text=clean_prose(draft))
-                        yield event('status',message='Choosing the drawing for this answer…')
-                        try:
-                            reply=await ask_plain(config,key,drawing.prompt(question,blocks))
-                            choice=drawing.wanted(drawing.parse(reply))
-                        except (ProviderError,ValueError,TypeError,AttributeError,TimeoutError):
-                            choice=None
-                        if choice==[]:
-                            blocks=drawing.apply(blocks,[]);failed=False
-                        elif choice:
-                            drawn,broken=await native_work('answer',json.dumps({'blocks':choice}),timeout=60,wait=60)
-                            if not broken and drawn:
-                                blocks=drawing.apply(blocks,drawn);failed=False
+                    blocks,failed,raw=best
                     if attempt and failed and all(block['type']=='error' for block in blocks):
                         recovered = task = asyncio.create_task(native_work('partial',[raws[0],raws[-1]]))
                         recovered = await recovered
@@ -913,12 +809,12 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                         remaining_style=command_issue(command,blocks) if command else style_issue(blocks,payload.response_style,question)
                         if remaining_style:
                             blocks.append(error_block('The model did not fully follow the selected answer mode. Retry this answer for the requested explanation style.'))
-                # Predictive follow-ups (model-proposed first, then built from the drawings),
+                # Predictive follow-ups (model-proposed first, then built from the answer),
                 # kept beside the answer rather than inside its blocks.
                 follow_ups=[]
                 if any(block['type'] not in ('error','clarification') for block in blocks):
                     try:
-                        proposed=routed_follow_ups if routed else decode_answer(raw).get('follow_ups') if not quick else None
+                        proposed=decode_answer(raw).get('follow_ups') if not quick else None
                     except (ValueError,TypeError,AttributeError,NameError):
                         proposed=None
                     follow_ups=suggest_followups(blocks,proposed)
@@ -949,7 +845,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                 unnamed=not chat_store.renamed(cid) and (cid in casual_titles or old_title.strip()==(asked_texts[0].strip()[:80] if asked_texts else '') or generic_title(old_title))
                 if decisions() and (asked==1 or unnamed or asked%5==0) and any(block['type']!='error' for block in blocks) and not await request.is_disconnected():
                     try:
-                        prompt=('Name this biology chat in 2 or 3 words, Title Case, no quotes or punctuation, naming its biology topic (a compound, reaction or concept). If there is no biology topic yet (a greeting or small talk), reply CASUAL: followed by a 2 or 3 word Title Case name for what was said, such as CASUAL: Friendly Greeting. Cover the whole chat but lean toward the latest questions'
+                        prompt=('Name this biology chat in 2 or 3 words, Title Case, no quotes or punctuation, naming its biology topic (a biology topic or concept). If there is no biology topic yet (a greeting or small talk), reply CASUAL: followed by a 2 or 3 word Title Case name for what was said, such as CASUAL: Friendly Greeting. Cover the whole chat but lean toward the latest questions'
                                 +(f'; the current name is "{old_title}", so give a clearly different name that shows where the chat has moved' if asked>1 else '')+'.\n'
                                 +(f'Earlier questions:\n'+'\n'.join(asked_texts[:-5])[-1200:]+'\n' if len(asked_texts)>5 else '')
                                 +'Latest questions:\n'+'\n'.join(asked_texts[-5:]))

@@ -1,18 +1,6 @@
-"""Presentation policy and bounded interpretation of familiar condensed formulas."""
+"""Presentation policy for BioEZ prose and references."""
 import re
 from urllib.parse import urlsplit
-
-CONDENSED = {
-    'ch2=chch2cooh': ('C=CCC(=O)O', 'but-3-enoic acid'),
-    'ch2=chcooh': ('C=CC(=O)O', 'prop-2-enoic acid'),
-    'ch3ch2oh': ('CCO', 'ethanol'),
-    'ch3cooh': ('CC(=O)O', 'ethanoic acid'),
-    'ch3coch3': ('CC(=O)C', 'propan-2-one'),
-    'ch3ch2cooh': ('CCC(=O)O', 'propanoic acid'),
-}
-def condensed(value):
-    key=value.translate(str.maketrans('₀₁₂₃₄₅₆₇₈₉','0123456789')).lower()
-    return CONDENSED.get(re.sub(r'\s+', '', key))
 
 def prose(value, key=''):
     if isinstance(value,dict):

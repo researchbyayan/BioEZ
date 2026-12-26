@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs';
 import {chmod,mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {pyinstallerArgs} from './bundle-backend.mjs';
+import {pyinstallerArgs,resolveBundlePython} from './bundle-backend.mjs';
 import {stageApp} from './stage-app.mjs';
 import {electronLicenseCandidates,electronTarget} from './electron-target.mjs';
 import {releaseTarget,requiredSigningEnv,runReleaseGate} from './release-gate.mjs';
@@ -17,7 +17,7 @@ function hasFlagPair(args,flag,value){
   return false;
 }
 
-test('backend PyInstaller args exclude matplotlib and omit removed plotting and sequence packages',()=>{
+test('backend PyInstaller args bundle molecule and diagram catalogs and omit removed chemistry and plotting packages',()=>{
   const args=pyinstallerArgs('/repo',{});
   assert.equal(hasFlagPair(args,'--exclude-module','matplotlib'),true);
   assert.equal(hasFlagPair(args,'--exclude-module','tkinter'),true);
@@ -27,8 +27,34 @@ test('backend PyInstaller args exclude matplotlib and omit removed plotting and 
   assert.equal(hasFlagPair(args,'--hidden-import','matplotlib.backends.backend_agg'),false);
   assert.equal(hasFlagPair(args,'--hidden-import','matplotlib.backends.backend_svg'),false);
   assert.equal(hasFlagPair(args,'--hidden-import','seq_encode.smiles'),false);
-  assert.equal(hasFlagPair(args,'--collect-binaries','rdkit'),false);
-  assert.equal(hasFlagPair(args,'--collect-data','rdkit'),false);
+  assert.equal(hasFlagPair(args,'--add-data','/repo/backend/bioez/molecules.json:bioez'),true);
+  assert.equal(hasFlagPair(args,'--add-data','/repo/shared/diagrams.json:bioez'),true);
+  assert.equal(args.some(arg=>arg.includes('rdkit')),false);
+  assert.equal(args.some(arg=>arg.includes('tqdm')),false);
+  assert.equal(args.some(arg=>arg.includes('question_map.json')),false);
+});
+
+test('bundle-backend refuses to fall back to .venv when build/runtime-venv is missing',async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'bioez-bundle-py-'));
+  try{
+    await mkdir(path.join(dir,'.venv/bin'),{recursive:true});
+    await writeFile(path.join(dir,'.venv/bin/python'),'dev-venv-python');
+    assert.throws(()=>resolveBundlePython(dir,{},'darwin'),/setup:runtime.*refusing to fall back to \.venv/i);
+
+    const runtimeBin=path.join(dir,'build/runtime-venv/bin/python');
+    await mkdir(path.dirname(runtimeBin),{recursive:true});
+    await writeFile(runtimeBin,'clean-runtime-python');
+    assert.equal(resolveBundlePython(dir,{},'darwin'),runtimeBin);
+
+    const winRuntime=path.join(dir,'build/runtime-venv/Scripts/python.exe');
+    await mkdir(path.dirname(winRuntime),{recursive:true});
+    await writeFile(winRuntime,'clean-win-python');
+    assert.equal(resolveBundlePython(dir,{},'win32'),winRuntime);
+
+    assert.equal(resolveBundlePython(dir,{BIOEZ_BUILD_PYTHON:'/custom/python'},'darwin'),'/custom/python');
+  }finally{
+    await rm(dir,{recursive:true,force:true});
+  }
 });
 
 test('stageApp stages the tray icon and copies publik-app-token.txt only when present',async()=>{

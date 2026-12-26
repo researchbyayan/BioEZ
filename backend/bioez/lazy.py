@@ -1,5 +1,5 @@
-"""Defer heavy imports (RDKit pulls in ~1 s of native code) until a feature first needs them,
-so the local API answers the app as soon as it starts. Drawing itself runs in worker processes."""
+"""Defer optional heavy imports until a feature first needs them,
+so the local API answers the app as soon as it starts. Heavy biology tools run in worker processes."""
 import importlib
 
 

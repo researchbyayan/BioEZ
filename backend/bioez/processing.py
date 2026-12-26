@@ -1,4 +1,4 @@
-"""Keep native biology failures and expensive depictions out of the API process."""
+"""Keep native biology failures and heavy tool work out of the API process."""
 import asyncio
 import multiprocessing
 import threading
@@ -9,16 +9,16 @@ class ProcessingError(ValueError):
 
 
 def _partial_result(payload):
-    from .app import prepare_answer,error_block
+    from .app import prepare_answer, error_block
     from .answer_format import complete_blocks
     import json
-    candidates=[]
+    candidates = []
     for text in payload:
-        blocks=complete_blocks(text)
+        blocks = complete_blocks(text)
         if blocks:
-            candidate,_=prepare_answer(json.dumps({'blocks':blocks}))
+            candidate, _ = prepare_answer(json.dumps({'blocks': blocks}))
             candidates.append(candidate)
-    result=max(candidates,key=lambda blocks:sum(b['type']!='error' for b in blocks),default=[])
+    result = max(candidates, key=lambda blocks: sum(b['type'] != 'error' for b in blocks), default=[])
     if result:
         result.append(error_block('Part of the model answer was malformed. Only complete, validated parts are shown; retry for a complete answer.'))
     return result
@@ -34,12 +34,6 @@ def _run(operation, payload):
         elif operation == 'restore':
             from .app import restored_block
             result = [restored_block(block) for block in payload]
-        elif operation == '3d':
-            from .biology import structure_3d
-            result = structure_3d(payload)
-        elif operation == 'analysis':
-            from .biology import analyse
-            result = analyse(payload)
         elif operation == 'probe':
             # Used by the native-failure regression, never exposed by an API route.
             import os
@@ -48,12 +42,12 @@ def _run(operation, payload):
             raise ValueError('Unknown biology operation.')
         return ('ok', result)
     except Exception as exc:
-        return ('error', str(exc)[:500] if isinstance(exc, ValueError) else 'The structure could not be processed.')
+        return ('error', str(exc)[:500] if isinstance(exc, ValueError) else 'The biology block could not be processed.')
 
 
 def _serve(connection):
-    """A warm worker: RDKit and the answer pipeline are imported once, then jobs run one at a time."""
-    from . import app as _warm  # noqa: F401  (the slow imports happen here, before any job)
+    """A warm worker: the answer pipeline is imported once, then jobs run one at a time."""
+    from . import app as _warm  # noqa: F401  (warm imports happen here, before any job)
     while True:
         try:
             job = connection.recv()
@@ -170,7 +164,7 @@ WORKERS = _WarmWorkers()
 
 
 def prewarm():
-    """Start a worker in the background so the first answer doesn't pay for RDKit's import."""
+    """Start a worker in the background so the first native biology tool job starts promptly."""
     try:
         WORKERS.prewarm(1)
     except Exception:
@@ -178,20 +172,21 @@ def prewarm():
 
 
 async def process_biology(operation, payload, timeout=25):
-    # Plain Markdown, clarifications and invalid JSON need no native code. Avoid
-    # starting an RDKit process for a greeting or a formatting-only repair.
-    if operation in ('answer','partial'):
-        from .answer_format import decode_answer,complete_blocks
-        if operation=='answer':
+    # Plain Markdown, clarifications, built-in diagrams, molecule catalog lookups and invalid JSON
+    # need no native biology libraries. Keep sequence/folding/gene/primer/protein blocks isolated
+    # in warm worker processes.
+    if operation in ('answer', 'partial'):
+        from .answer_format import decode_answer, complete_blocks
+        if operation == 'answer':
             try:
-                decoded=decode_answer(payload)
-                blocks=decoded.get('blocks',[]) if isinstance(decoded,dict) else []
-            except (ValueError,TypeError):
-                blocks=[]
+                decoded = decode_answer(payload)
+                blocks = decoded.get('blocks', []) if isinstance(decoded, dict) else []
+            except (ValueError, TypeError):
+                blocks = []
         else:
-            blocks=[block for text in payload for block in complete_blocks(text)]
-        if not any(isinstance(block,dict) and block.get('type') in ('molecule','reaction','sequence','rna_fold','gene_map','primers','protein') for block in blocks):
-            if operation=='partial':
+            blocks = [block for text in payload for block in complete_blocks(text)]
+        if not any(isinstance(block, dict) and block.get('type') in ('sequence', 'rna_fold', 'gene_map', 'primers', 'protein') for block in blocks):
+            if operation == 'partial':
                 return _partial_result(payload)
             from .app import prepare_answer
             return prepare_answer(payload)
@@ -208,26 +203,26 @@ async def process_biology(operation, payload, timeout=25):
                 failed_worker, worker = worker, None
                 await asyncio.to_thread(WORKERS.retire, failed_worker)
                 if attempt == 1:
-                    raise ProcessingError('The structure renderer stopped unexpectedly. Your chat is safe; retry this answer.') from exc
-        # poll() is nonblocking. Receive the potentially large SVG result off the API loop.
+                    raise ProcessingError('The biology worker stopped unexpectedly. Your chat is safe; retry this answer.') from exc
+        # poll() is nonblocking. Receive potentially large tool results off the API loop.
         async def receive():
             while True:
                 try:
                     if connection.poll():
                         break
                 except (EOFError, OSError) as exc:
-                    raise ProcessingError('The structure renderer stopped unexpectedly. Your chat is safe; retry this answer.') from exc
+                    raise ProcessingError('The biology worker stopped unexpectedly. Your chat is safe; retry this answer.') from exc
                 if not process.is_alive():
-                    raise ProcessingError('The structure renderer stopped unexpectedly. Your chat is safe; retry a smaller structure.')
+                    raise ProcessingError('The biology worker stopped unexpectedly. Your chat is safe; retry this answer.')
                 await asyncio.sleep(0.01)
             try:
                 return await asyncio.to_thread(connection.recv)
             except (EOFError, OSError) as exc:
-                raise ProcessingError('The structure renderer stopped unexpectedly. Your chat is safe; retry this answer.') from exc
+                raise ProcessingError('The biology worker stopped unexpectedly. Your chat is safe; retry this answer.') from exc
         try:
             status, result = await asyncio.wait_for(receive(), timeout)
         except asyncio.TimeoutError as exc:
-            raise ProcessingError('This structure took too long to draw. Try fewer or smaller structures; the chat is still available.') from exc
+            raise ProcessingError('This biology tool took too long to finish. Try a smaller input; the chat is still available.') from exc
         healthy = True
         if status != 'ok':
             raise ProcessingError(result)
