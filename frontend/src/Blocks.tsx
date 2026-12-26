@@ -32,9 +32,10 @@ function AnswerLink({url}:{url:string}){
 const svgURL=(svg:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 
 export function Formula({value}:{value:string}){
-  const match=value.match(/^(.*?)([+-]\d*)$/);
+  const match=value.match(/^(.*?)([+-])(\d*)$/);
   const body=match?match[1]:value;
-  return <>{body.split(/(\d+)/).map((part,index)=>/^\d+$/.test(part)?<sub key={index}>{part}</sub>:part)}{match&&<sup>{match[2]}</sup>}</>;
+  const charge=match?match[3]+(match[2]==='-'?'\u2212':'+'):'';
+  return <>{body.split(/(\d+)/).map((part,index)=>/^\d+$/.test(part)?<sub key={index}>{part}</sub>:part)}{charge&&<sup>{charge}</sup>}</>;
 }
 export {displayName};
 

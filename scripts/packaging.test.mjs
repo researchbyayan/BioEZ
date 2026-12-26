@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {chmod,mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {chmod,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {pyinstallerArgs,resolveBundlePython} from './bundle-backend.mjs';
@@ -32,6 +32,17 @@ test('backend PyInstaller args bundle molecule and diagram catalogs and omit rem
   assert.equal(args.some(arg=>arg.includes('rdkit')),false);
   assert.equal(args.some(arg=>arg.includes('tqdm')),false);
   assert.equal(args.some(arg=>arg.includes('question_map.json')),false);
+});
+
+test('every backend module loaded by name is a PyInstaller hidden import',async()=>{
+  const args=pyinstallerArgs('/repo',{});
+  const folder=path.join(root,'backend/bioez');
+  const names=[];
+  for(const file of (await readdir(folder)).filter(file=>file.endsWith('.py'))){
+    for(const match of (await readFile(path.join(folder,file),'utf8')).matchAll(/\blazy\(\s*['"]([\w.]+)['"]/g))names.push(match[1]);
+  }
+  assert.ok(names.includes('bioez.biology'));
+  for(const name of names)assert.equal(hasFlagPair(args,'--hidden-import',name),true,`${name} is missing from the packaged backend`);
 });
 
 test('bundle-backend refuses to fall back to .venv when build/runtime-venv is missing',async()=>{

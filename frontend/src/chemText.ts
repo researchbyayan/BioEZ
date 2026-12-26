@@ -3,7 +3,7 @@ const subscripts='₀₁₂₃₄₅₆₇₈₉',superscripts='⁰¹²³⁴⁵�
 const sub=(digits:string)=>digits.replace(/\d/g,d=>subscripts[Number(d)]);
 const sup=(text:string)=>text.replace(/\d/g,d=>superscripts[Number(d)]).replace(/\+/g,'⁺').replace(/-/g,'⁻');
 // IUPAC names start with a capital letter after locants and italic prefixes: "2-Acetyloxybenzoic acid", "tert-Butanol", "N,N-Dimethylformamide".
-export const displayName=(name:string)=>name.replace(/^((?:[\d\s,'′]+-|\([^)]*\)-|[A-Z\d,'′]+-|(?:n|sec|tert|cis|trans|o|m|p|endo|exo)-)*)([a-z])/,(_,prefix:string,letter:string)=>prefix+letter.toUpperCase());
+export const displayName=(name:string)=>name.replace(/^((?:[\d\s,'′]+-|\([^)]*\)-|[A-Z\d,'′]+-|(?:n|sec|tert|cis|trans|o|m|p|endo|exo)-)*)([a-z])(?![A-Z])/,(_,prefix:string,letter:string)=>prefix+letter.toUpperCase());
 // C7H6O3 -> C₇H₆O₃, CH4BrO- -> CH₄BrO⁻
 export function formulaText(formula:string){
   const match=formula.match(/^(.*?)([+-])(\d*)$/);

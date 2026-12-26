@@ -15,6 +15,8 @@ export function resolveBundlePython(rootDir=root,env=process.env,platform=proces
 
 export function pyinstallerArgs(rootDir=root,env=process.env){
   const args=['-m','PyInstaller','--noconfirm','--onedir','--name','bioez-backend','--distpath','backend-dist','--workpath','build/python','--specpath','build','--paths','backend','--collect-data','pint','--hidden-import','uvicorn.logging','--hidden-import','uvicorn.loops.auto','--hidden-import','uvicorn.protocols.http.auto','--hidden-import','uvicorn.protocols.http.h11_impl','--hidden-import','uvicorn.lifespan.on'];
+  // Loaded by name through bioez/lazy.py, so PyInstaller cannot see the import.
+  args.push('--hidden-import','bioez.biology');
   if(env.BIOEZ_CLEAN_BUILD==='1')args.push('--clean');
   for(const dependency of ['fastapi','starlette','uvicorn','httpx','pydantic','biopython','Pillow','numpy','pint','molmass','flexcache','flexparser','platformdirs']) args.push('--recursive-copy-metadata',dependency);
   // The built-in molecule catalog is read at run time, so it ships beside the bioez package.

@@ -217,14 +217,12 @@ def _text_compatible(raw_text: str, entry: dict, meta: dict) -> bool:
     if _RACEMIC_RE.search(norm) and meta['is_chiral']:
         return False
 
-    # Reject opposite D-/L- stereoisomers (or D-/L- on an achiral entry).
+    # Reject opposite D-/L- stereoisomers (or D-/L- on entries without matching D-/L- designation).
     query_dl = {m.lower() for m in _DL_RE.findall(norm)}
     if query_dl:
         if not meta['is_chiral']:
             return False
-        if 'd' in query_dl and 'l' in meta['dl_set'] and 'd' not in meta['dl_set']:
-            return False
-        if 'l' in query_dl and 'd' in meta['dl_set'] and 'l' not in meta['dl_set']:
+        if not meta['dl_set'] or (query_dl - meta['dl_set']):
             return False
 
     # Reject opposing cis/trans or (E)/(Z) geometry.
