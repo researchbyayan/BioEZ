@@ -113,13 +113,6 @@
       ],
       "icon": "assets/icon-full.png"
     },
-    "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "category": "Education",
-      "icon": "assets/icon-full.png"
-    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,

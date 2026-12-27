@@ -140,7 +140,8 @@ test('shared/hf-assets-manifest.json is valid and matches all 33 repo GLB files'
       `https://huggingface.co/${manifest.repo}/resolve/${manifest.revision}/models/${id}.glb`,
     );
   }
-  for (const target of ['mac-arm64', 'mac-x64', 'windows-x64', 'linux-x64']) {
+  assert.deepEqual(Object.keys(manifest.dictation), ['mac-arm64', 'mac-x64', 'windows-x64']);
+  for (const target of ['mac-arm64', 'mac-x64', 'windows-x64']) {
     const { sha256, url } = resolveEntry(manifest, 'dictation', target);
     assert.equal(
       url,

@@ -36,8 +36,6 @@ jobs:
             target: mac-x64
           - os: windows-latest
             target: windows-x64
-          - os: ubuntu-22.04
-            target: linux-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -71,20 +69,11 @@ jobs:
         run: node scripts/check-size.mjs
       - run: npm run smoke:backend
       - name: Packaged Electron smoke
-        if: runner.os != 'Linux'
         run: node scripts/smoke-electron.mjs --packaged
-      - name: Packaged Electron smoke (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a node scripts/smoke-electron.mjs --packaged --no-sandbox
       - name: Packaged dual API and root recovery smoke
-        if: runner.os != 'Linux'
         run: node scripts/smoke-dual-api.mjs --packaged
       - name: About and overlap smoke
-        if: runner.os != 'Linux'
         run: node scripts/smoke-about.mjs --packaged
-      - name: Packaged dual API and root recovery smoke (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a node scripts/smoke-dual-api.mjs --packaged --no-sandbox
       - name: Save native test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,7 +89,6 @@ jobs:
           path: |
             release/*.dmg
             release/*.exe
-            release/*.AppImage
             release/*.blockmap
             release/latest*.yml
           if-no-files-found: error

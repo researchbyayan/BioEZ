@@ -187,20 +187,13 @@
       "size": 30393466,
       "unpacked": 34742162,
       "sha256": "c438d217904c233c85d3c1151a8c2b1057eacbb727af2bfd789d0d2848098a4f"
-    },
-    "linux-x64": {
-      "path": "dictation/linux-x64/bee4e246381c3e5971fdb6b78ca5e1f26e046c336b8761788c23cba717f59f63.tar.gz",
-      "size": 31005889,
-      "unpacked": 36652568,
-      "sha256": "bee4e246381c3e5971fdb6b78ca5e1f26e046c336b8761788c23cba717f59f63"
     }
   },
   "tools": {
     "primer3": {
       "mac-arm64": null,
       "mac-x64": null,
-      "windows-x64": null,
-      "linux-x64": null
+      "windows-x64": null
     }
   }
 }

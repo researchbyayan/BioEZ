@@ -91,9 +91,6 @@ jobs:
           - os: windows-latest
             targets: windows-x64
             artifact: windows
-          - os: ubuntu-22.04
-            targets: linux-x64
-            artifact: linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -131,9 +128,6 @@ jobs:
           - os: windows-latest
             targets: windows-x64
             artifact: windows
-          - os: ubuntu-22.04
-            targets: linux-x64
-            artifact: linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

@@ -20,7 +20,7 @@ Hosting these assets here keeps BioEZ desktop installers small while pinning eve
 - `sources/primer3-v2.6.1.tar.gz`: complete corresponding machine-readable source code for primer3 v2.6.1 (provided in this same repository per GPLv2 Section 3).
 - `licenses/`: verbatim license texts for hosted third-party components (`3d-slicer-license.txt`, `whisper.cpp-LICENSE.txt`, `openai-whisper-LICENSE.txt`, `primer3-LICENSE.txt`).
 
-Supported platform targets are `mac-arm64`, `mac-x64`, `windows-x64`, and `linux-x64`.
+Supported platform targets are `mac-arm64`, `mac-x64`, and `windows-x64`.
 
 ## Retention Policy
 

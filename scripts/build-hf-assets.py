@@ -38,9 +38,8 @@ TARGETS = {
     "mac-arm64": "darwin",
     "mac-x64": "darwin",
     "windows-x64": "win32",
-    "linux-x64": "linux",
 }
-TARGET_ORDER = ("mac-arm64", "mac-x64", "windows-x64", "linux-x64")
+TARGET_ORDER = ("mac-arm64", "mac-x64", "windows-x64")
 
 WHISPER_REPO = "https://github.com/ggml-org/whisper.cpp"
 WHISPER_TAG = "v1.9.6"

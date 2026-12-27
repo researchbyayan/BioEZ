@@ -14,7 +14,7 @@
 
 <br><br>
 
-<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-a15ccd" alt="Platforms: macOS, Windows, Linux">
+<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-a15ccd" alt="Platforms: macOS, Windows">
 <img src="https://img.shields.io/badge/python-3.11-3776ab?logo=python&logoColor=white" alt="Python 3.11">
 <img src="https://img.shields.io/badge/electron-45-47848f?logo=electron&logoColor=white" alt="Electron 45">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c1" alt="License: MIT"></a>
@@ -23,9 +23,9 @@
 
 ## Download
 
-> **BioEZ has no public release yet.** Installers for macOS, Windows and Linux will appear on the [releases page](https://github.com/researchbyayan/BioEZ/releases). Until then, [build it from source](#build-from-source).
+> **BioEZ has no public release yet.** Installers for macOS and Windows will appear on the [releases page](https://github.com/researchbyayan/BioEZ/releases). Until then, [build it from source](#build-from-source).
 
-Planned installers: Mac with Apple Silicon or Intel (macOS 14+), Windows 10 or 11 (x64) and 64-bit Linux. They will include the biology runtime, so you will not need Python, Node.js or a local language model. [Follow release progress](docs/RELEASE_PROGRESS.md).
+Planned installers: Mac with Apple Silicon or Intel (macOS 14+), and Windows 10 or 11 (x64). They will include the biology runtime, so you will not need Python, Node.js or a local language model. [Follow release progress](docs/RELEASE_PROGRESS.md).
 
 BioEZ is part of [LabEZ](https://labezhq.github.io/), with its chemistry sibling [ChemEZ](https://github.com/researchbyayan/ChemEZ).
 
