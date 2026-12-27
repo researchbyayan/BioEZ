@@ -652,3 +652,18 @@ test('messy scripts and LaTeX from a model are typeset, and biology names stay p
   expect(seen).not.toMatch(/[\\^_]|<su[bp]>/);expect(seen).toContain('H3K27me3, NOS2, H5N1, Th1 cells, CD4+ T cells');expect(seen).toContain('costs $50 and refills cost $60');
   await answer.screenshot({path:'test-results/scripts-latex.png'});
 });
+
+for(const how of ['pasted','typed'])test(`Save and Connect works while a ${how} key is being checked for models`,async({page})=>{
+  await mockDesktop(page);await page.goto('/');
+  // A slow model list: the button must keep working while it loads.
+  await page.evaluate(()=>{const bridge=(window as unknown as {bioez:{request:(command:string,payload:unknown)=>Promise<unknown>}}).bioez;const original=bridge.request;bridge.request=async(command,payload)=>{if(command==='loadModels')await new Promise(resolve=>setTimeout(resolve,300));return original(command,payload);};});
+  await page.getByRole('button',{name:/Model settings/}).click();
+  await page.getByRole('radio',{name:/Custom/}).click();
+  await page.getByLabel('API base URL').fill('http://127.0.0.1:9/v1');
+  const key=page.getByLabel('API key',{exact:true});const save=page.getByRole('button',{name:'Save and Connect'});
+  if(how==='pasted'){await key.fill('smoke-test-key');await expect(page.getByLabel('Model',{exact:true})).toBeVisible();}
+  else await key.pressSequentially('smoke-test-key',{delay:5});
+  // The press lasts long enough for the check that follows a new key to start.
+  await save.hover();await page.mouse.down();await page.waitForTimeout(how==='pasted'?500:100);await page.mouse.up();
+  await expect(page.getByText('Connected. You’re ready to chat.')).toBeVisible({timeout:4000});
+});

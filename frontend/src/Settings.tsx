@@ -70,6 +70,10 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   // Every model-list request and every save gets a number; replies to older ones are ignored.
   const discoverRun=useRef(0);
   const connectRun=useRef(0);
+  // The key and URL last checked for models, so one key is not checked twice.
+  const checked=useRef('');
+  // While a save is running, a model list may arrive but must not change the choice or the message.
+  const connecting=useRef(false);
   const keyless=service==='ollama'||service==='publik'||(service==='compatible'&&authMode==='none');
   const savedKey=!keyless&&(!!state.saved_keys?.[service]||(service===active&&state.has_key));
   const canDiscover=service!=='publik'&&(keyless||savedKey||keyLooksComplete(service,key));
@@ -83,27 +87,28 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
     if(service==='publik')return;
     if(service==='compatible'&&!endpoint)return;
     if(service==='compatible'&&authMode==='none'&&!isLoopback(endpoint)){setStatus({kind:'error',text:'No-key access is only allowed for a gateway on this computer (localhost). Add a key for remote endpoints.'});return;}
-    const run=++discoverRun.current;const asked=service;
+    const run=++discoverRun.current;const asked=service;checked.current=[asked,endpoint,apiKey].join(' ');
     // A model list that arrives after a successful save must not undo "Connected".
-    setLoading(true);setStatus(current=>current?.kind==='ok'?current:null);
+    setLoading(true);if(!connecting.current)setStatus(current=>current?.kind==='ok'?current:null);
     try{
       const provider=hosted[asked]?'compatible':asked;
       const result=await window.bioez.request('loadModels',{credential_slot:vision?'vision':'chat',provider:provider as 'gemini'|'ollama'|'compatible'|'openai'|'anthropic',...(hosted[asked]?{endpoint:hosted[asked]}:asked==='compatible'?{endpoint,auth_mode:authMode}:{}),...(!keyless&&apiKey?{api_key:apiKey}:{})});
       if(run!==discoverRun.current)return;
       const found=asked==='nvidia'?result.models.filter(m=>!/(embed|rerank|guard|reward|safety|qwen-image|stable-diffusion|\/flux)/i.test(m.id)):result.models;
       setModels(found);
+      if(connecting.current)return;
       if(!found.length){setManual(true);setStatus({kind:'info',text:'No models were listed. Type the model ID instead.'});return;}
       setManual(false);
       const pool=asked==='gemini'&&freeOnly&&found.some(m=>m.free_tier)?found.filter(m=>m.free_tier):found;
       if(model!=='auto'&&!pool.some(m=>m.id===model))setModel((vision?pool.find(m=>/vision|(?:^|[-/])vl(?:[-/]|$)|qwen3\.5/i.test(m.id))?.id:undefined)||pool.find(m=>m.id===geminiModel)?.id||(!vision?pool.find(m=>m.id==='meta/llama-3.1-8b-instruct')?.id:undefined)||pool[0].id);
-    }catch(e){if(run!==discoverRun.current)return;setManual(true);setStatus({kind:'error',text:friendly(e)});}finally{if(run===discoverRun.current)setLoading(false);}
+    }catch(e){if(run!==discoverRun.current||connecting.current)return;setManual(true);setStatus({kind:'error',text:friendly(e)});}finally{if(run===discoverRun.current)setLoading(false);}
   }
   // Load models as soon as the service can be asked: saved key or keyless mode. Also after a key is saved.
   useEffect(()=>{if(keyless||savedKey)void discover();},[service,authMode,savedKey]);
   // A typed URL is checked once typing pauses, not on every keystroke.
   useEffect(()=>{if(service!=='compatible'||!endpoint||!(keyless||savedKey))return;const timer=setTimeout(()=>void discover(),700);return()=>clearTimeout(timer);},[endpoint]);
   // A typed key is checked once it looks complete for its service; one that arrives in one go is checked straight away (onKey).
-  useEffect(()=>{if(!key.trim()||keyless||!keyLooksComplete(service,key))return;const timer=setTimeout(()=>void discover(key.trim()),700);return()=>clearTimeout(timer);},[key,service]);
+  useEffect(()=>{if(!key.trim()||keyless||!keyLooksComplete(service,key))return;const timer=setTimeout(()=>{if(!connecting.current&&checked.current!==[service,endpoint,key.trim()].join(' '))void discover(key.trim());},700);return()=>clearTimeout(timer);},[key,service]);
 
   function choose(value:Service){
     if(value===service)return;
@@ -121,14 +126,14 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
     const detected=keyService(value.trim());
     setSuggest(detected&&detected!==service&&service!=='compatible'&&!vision?detected:null);
   }
-  function cancelConnect(){connectRun.current++;setBusy(false);setStatus({kind:'info',text:'Stopped waiting. If the settings were already saved they stay saved, but they weren’t checked.'});}
+  function cancelConnect(){connectRun.current++;connecting.current=false;setBusy(false);setStatus({kind:'info',text:'Stopped waiting. If the settings were already saved they stay saved, but they weren’t checked.'});}
   async function connect(){
     if(service==='publik'){await usePublik();return;}
     if(!keyless&&!key.trim()&&!savedKey){setStatus({kind:'error',text:'Paste your API key first.'});return;}
     if(service==='compatible'&&!endpoint){setStatus({kind:'error',text:'Enter the API base URL.'});return;}
     if(service==='compatible'&&authMode==='none'&&!isLoopback(endpoint)){setStatus({kind:'error',text:'No-key access is only allowed for a gateway on this computer (localhost). Add a key for remote endpoints.'});return;}
     if(!model.trim()){setStatus({kind:'error',text:'Choose a model first.'});return;}
-    const run=++connectRun.current;
+    const run=++connectRun.current;connecting.current=true;
     setBusy(true);setStatus({kind:'info',text:model==='auto'?'Finding the best model that answers this key… (up to 30 seconds)':'Saving and checking with a short test answer…'});
     try{
       const config:Config={provider:(hosted[service]?'compatible':service) as ProviderName,endpoint:hosted[service]||(service==='compatible'?endpoint:service==='ollama'?'http://127.0.0.1:11434/v1':''),model:model.trim(),...(service==='compatible'?{auth_mode:authMode}:{}),...(!keyless&&key.trim()?{api_key:key.trim()}:{})};
@@ -140,7 +145,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
       const saved=vision?result.vision_config:result.config;const chosen=saved?.model;
       setModel(chosen||model);setKey('');
       setStatus({kind:'ok',text:(model==='auto'&&chosen?`Picked ${chosen.split('/').pop()}${saved?.fallbacks?.length?`, with ${saved.fallbacks.length} working backups if it stalls`:''}. `:'')+(vision?'Image reader connected. Image input was accepted; accuracy still depends on the model.':'Connected. You’re ready to chat.')});
-    }catch(e){if(run===connectRun.current)setStatus({kind:'error',text:friendly(e)});}finally{if(run===connectRun.current)setBusy(false);}
+    }catch(e){if(run===connectRun.current)setStatus({kind:'error',text:friendly(e)});}finally{if(run===connectRun.current){connecting.current=false;setBusy(false);}}
   }
   async function signIn(){
     const run=++connectRun.current;
@@ -210,7 +215,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
         </span>
       </div>
       <p className={status?'notice '+(status.kind==='ok'?'connected':status.kind==='error'?'error':''):'sr-only'} role="status" aria-live="polite">{status?.text||''}</p>
-      <div className="settings-buttons">{busy?<button type="button" onClick={cancelConnect}>Cancel</button>:<button type="button" onClick={onClose}>Cancel</button>}<span/>{status?.kind==='ok'?<button type="button" className="primary" onClick={onClose}>Start Chatting <i className="fas fa-arrow-right" aria-hidden="true"/></button>:<button type="submit" className="primary" disabled={busy||loading}>{busy?'Connecting…':<>{service==='publik'&&!publikActive?'Use Publik':'Save and Connect'} <i className="fas fa-plug" aria-hidden="true"/></>}</button>}</div>
+      <div className="settings-buttons">{busy?<button type="button" onClick={cancelConnect}>Cancel</button>:<button type="button" onClick={onClose}>Cancel</button>}<span/>{status?.kind==='ok'?<button type="button" className="primary" onClick={onClose}>Start Chatting <i className="fas fa-arrow-right" aria-hidden="true"/></button>:<button type="submit" className="primary" disabled={busy}>{busy?'Connecting…':<>{service==='publik'&&!publikActive?'Use Publik':'Save and Connect'} <i className="fas fa-plug" aria-hidden="true"/></>}</button>}</div>
     </form>
   </dialog>;
 }
