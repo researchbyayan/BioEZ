@@ -5,8 +5,9 @@ import exploreStill from './home/explore-still.webp';
 import quiz from './home/quiz.webp';
 import quizStill from './home/quiz-still.webp';
 
-/** A recording of a real 3D model turning (scripts/build-home-previews.mjs); still when the system asks for less motion. */
-const Clip=({moving,still}:{moving:string;still:string})=><picture><source media="(prefers-reduced-motion: reduce)" srcSet={still}/><img src={moving} alt="" draggable={false}/></picture>;
+/** A recording of a real 3D model turning (scripts/build-home-previews.mjs); still when the system asks for less motion.
+ *  The second image takes over while a window covers the home screen (see chat-layout.css). */
+const Clip=({moving,still}:{moving:string;still:string})=><><picture><source media="(prefers-reduced-motion: reduce)" srcSet={still}/><img src={moving} alt="" draggable={false}/></picture><img className="home-still" src={still} alt="" draggable={false}/></>;
 const PICTURES={
   explore:<Clip moving={explore} still={exploreStill}/>,
   quiz:<><Clip moving={quiz} still={quizStill}/><i className="home-target"/></>,

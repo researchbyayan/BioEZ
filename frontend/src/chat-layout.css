@@ -1096,6 +1096,12 @@ main .composer-area:has(.slash-menu) { z-index:20; }
 .home-steps i { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; font-size:15px; color:#cdbbe0; background:#2b2139; border:1px solid #c49aef4d; animation:home-step 6s ease infinite both; }
 .home-steps>span:nth-child(2) i { animation-name:home-step-2; } .home-steps>span:nth-child(3) i { animation-name:home-step-3; }
 @keyframes home-line { 0%,8% { background-position:100% 0; } 62%,92% { background-position:0 0; } 100% { background-position:100% 0; } }
+/* A window over the home screen blurs what is behind it, so any movement there redraws the whole blur. Hold still until it closes. */
+.home-still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+:root:has(dialog[open]) :is(.home-picture *,.hero-caret) { animation-play-state:paused!important; }
+:root:has(dialog[open]) .home-steps::before { animation-play-state:paused!important; }
+:root:has(dialog[open]) .home-picture>picture { visibility:hidden; }
+:root:has(dialog[open]) .home-still { display:block; }
 @keyframes home-step { 0% { background:#2b2139; color:#cdbbe0; } 8%,92% { background:#7c3aed; color:#fff; box-shadow:0 0 16px #a855f799; } 100% { background:#2b2139; } }
 @keyframes home-step-2 { 0%,32% { background:#2b2139; color:#cdbbe0; } 40%,92% { background:#7c3aed; color:#fff; box-shadow:0 0 16px #a855f799; } 100% { background:#2b2139; } }
 @keyframes home-step-3 { 0%,59% { background:#2b2139; color:#cdbbe0; } 67%,92% { background:#7c3aed; color:#fff; box-shadow:0 0 16px #a855f799; } 100% { background:#2b2139; } }

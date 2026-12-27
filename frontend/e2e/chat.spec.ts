@@ -667,3 +667,21 @@ for(const how of ['pasted','typed'])test(`Save and Connect works while a ${how} 
   await save.hover();await page.mouse.down();await page.waitForTimeout(how==='pasted'?500:100);await page.mouse.up();
   await expect(page.getByText('Connected. You’re ready to chat.')).toBeVisible({timeout:4000});
 });
+
+test('the home screen holds still behind an open window, so its blur is not redrawn, and moves again after',async({page})=>{
+  await mockDesktop(page);await page.goto('/');
+  const moving=()=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&(a.effect as KeyframeEffect).getTiming().iterations===Infinity).length);
+  const picture=page.locator('.home-picture>picture').first(),still=page.locator('.home-still').first(),word=page.locator('.hero-word-inner');
+  await expect.poll(moving).toBeGreaterThan(0);
+  await expect(picture).toBeVisible();await expect(still).toBeHidden();
+  await page.getByRole('button',{name:/Model settings/}).click();
+  await expect(page.getByRole('heading',{name:'Model & API'})).toBeVisible();
+  await expect.poll(moving).toBe(0);
+  await expect(picture).toBeHidden();await expect(still).toBeVisible();
+  await page.waitForTimeout(300);
+  const held=await word.textContent();await page.waitForTimeout(2500);expect(await word.textContent()).toBe(held);
+  await page.keyboard.press('Escape');
+  await expect.poll(moving).toBeGreaterThan(0);
+  await expect(picture).toBeVisible();
+  await expect.poll(()=>word.textContent()).not.toBe(held);
+});

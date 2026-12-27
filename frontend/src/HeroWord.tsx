@@ -17,7 +17,10 @@ export function HeroWord(){
     else if(!erasing){delay=HOLD;next=()=>setErasing(true);}
     else if(length>0)next=()=>setLength(length-1);
     else{delay=PAUSE;next=()=>{setErasing(false);setIndex((index+1)%WORDS.length);};}
-    const timer=setTimeout(next,delay);
+    // Wait while a window covers the home screen: each new letter would redraw the blur behind it.
+    let timer:ReturnType<typeof setTimeout>;
+    const step=()=>{if(document.querySelector('dialog[open]'))timer=setTimeout(step,400);else next();};
+    timer=setTimeout(step,delay);
     return()=>clearTimeout(timer);
   },[index,length,erasing,reduced,word]);
   const shown=reduced?word:word.slice(0,length);
