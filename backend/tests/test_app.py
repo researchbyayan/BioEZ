@@ -484,6 +484,30 @@ def test_rank_prefers_strong_chat_models():
     assert 'nvidia/nv-embedqa-e5-v5' not in ranked and 'google/diffusiongemma-26b-a4b-it' not in ranked
 
 
+def test_automatic_on_openrouter_tries_free_models_only():
+    from bioez.autopick import free_only
+    ids=['anthropic/claude-opus-4.7','nvidia/nemotron-3-ultra-550b-a55b','nvidia/nemotron-3-ultra-550b-a55b:free','~z-ai/glm-latest:free','z-ai/glm-5.3:free','openrouter/free']
+    assert free_only(ids)==['nvidia/nemotron-3-ultra-550b-a55b:free','z-ai/glm-5.3:free','openrouter/free']
+
+
+async def test_a_new_key_survives_when_no_model_answers(tmp_path):
+    class Silent:
+        def __init__(self,config,key):self.config=config
+        async def models(self):return [{'id':'z-ai/glm-5.3:free'}]
+        async def stream(self,messages,system=None):
+            raise RuntimeError('busy')
+            yield ''
+    app=create_app(tmp_path,'token',provider_factory=Silent)
+    body={'provider':'compatible','endpoint':'https://openrouter.ai/api/v1','model':'auto'}
+    async with AsyncClient(transport=ASGITransport(app=app),base_url='http://test',headers={'Authorization':'Bearer token'}) as client:
+        first=await client.put('/config',json={**body,'api_key':'FIRST-KEY'})
+        assert first.status_code==400 and first.json()['detail'].startswith('Your key is saved')
+        assert (await client.get('/config')).json()['saved_keys']['openrouter'] is True
+        second=await client.put('/config',json={**body,'api_key':'MISTYPED'})
+        assert second.status_code==400 and not second.json()['detail'].startswith('Your key')
+    assert 'FIRST-KEY' in (tmp_path/'credentials.json').read_text()
+
+
 async def test_autopick_and_fallback_skip_silent_models(monkeypatch):
     import asyncio
     from bioez import autopick

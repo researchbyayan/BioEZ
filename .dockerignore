@@ -1,0 +1,15 @@
+.git
+.venv
+.env*
+.neon
+.gitnexus
+node_modules
+build
+dist
+dist-web
+release
+website
+docs
+**/__pycache__
+**/.pytest_cache
+publik-app-token.txt

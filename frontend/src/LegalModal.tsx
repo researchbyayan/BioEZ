@@ -1,10 +1,10 @@
 import {Dialog} from './Dialog';
-import {LEGAL_DATE,LEGAL_VERSION,PRIVACY_SECTIONS,TERMS_SECTIONS} from './legal';
+import {LEGAL_DATE,LEGAL_VERSION,PRIVACY_SECTIONS,TERMS_SECTIONS,WEB_PRIVACY} from './legal';
 
 export function LegalModal({kind,onClose}:{kind:'terms'|'privacy';onClose:()=>void}){
   const isPrivacy=kind==='privacy';
   const title=isPrivacy?'Privacy Policy':'Terms of Use';
-  const sections=isPrivacy?PRIVACY_SECTIONS:TERMS_SECTIONS;
+  const sections=!isPrivacy?TERMS_SECTIONS:window.bioez?.platform==='web'?[WEB_PRIVACY,...PRIVACY_SECTIONS]:PRIVACY_SECTIONS;
   return <Dialog title={title} onClose={onClose} className="legal-dialog">
     <p className="legal-meta">Version {LEGAL_VERSION} · Updated {LEGAL_DATE}</p>
     <div className="legal-body">

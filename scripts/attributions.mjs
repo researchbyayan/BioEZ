@@ -3,7 +3,9 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {root,python,runtimePython} from './python-path.mjs';
-import {electronVersion,electronDist,electronLicenseCandidates} from './electron-target.mjs';
+// The web version has no Electron, so its build does not install it.
+const web=process.env.BIOEZ_WEB_BUILD==='1';
+const {electronVersion,electronDist,electronLicenseCandidates}=web?{}:await import('./electron-target.mjs');
 const registry=JSON.parse(await readFile(path.join(root,'release-config/attributions.json'),'utf8'));
 const lock=JSON.parse(await readFile(path.join(root,'package-lock.json'),'utf8'));
 const entries=[];const missing=[];
@@ -56,7 +58,7 @@ for(const item of JSON.parse(result.stdout)){
  const {text,...metadata}=item;if(!text)missing.push('python:'+item.name);
  await append({id:'python-'+item.name,...metadata,url:metadata.url||'https://pypi.org/project/'+encodeURIComponent(item.name),group:'software',note:'Bundled Python runtime dependency; collected from distribution metadata.'},text);
 }
-for(const [name,file,license] of [['Electron','LICENSE','MIT'],['Chromium notices','LICENSES.chromium.html','Multiple upstream licenses']]){
+for(const [name,file,license] of web?[]:[['Electron','LICENSE','MIT'],['Chromium notices','LICENSES.chromium.html','Multiple upstream licenses']]){
  const candidates=electronLicenseCandidates(name,{version:electronVersion,dist:electronDist,rootDir:root});
  let text;
  for(const candidate of candidates){try{text=candidate.endsWith('.gz')?gunzipSync(await readFile(candidate)).toString('utf8'):await readFile(candidate,'utf8');break;}catch(error){if(error.code!=='ENOENT')throw error;}}

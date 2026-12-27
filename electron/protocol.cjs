@@ -1,5 +1,5 @@
 'use strict';
-// Shared by the isolated preload and main process. There is no arbitrary fetch IPC.
+// Shared by the main process and the web version (frontend/src/web). There is no arbitrary fetch IPC.
 const UUID = /^[a-f0-9-]{36}$/;
 const LEVELS = ['school', 'undergraduate', 'graduate'];
 const QUIZ_SOURCES = ['flashcard', 'quiz', 'diagram_quiz'];
@@ -176,4 +176,26 @@ function resolveRoute(command, payload) {
   }
   return route;
 }
-module.exports = { resolveRoute };
+// Only the fields a command needs are passed on.
+function requestBody(command, payload) {
+  if (command === 'resolveCitation') return {citation:payload.citation};
+  if (command === 'rewindConversation') return {before_message_id:payload.before_message_id};
+  if (command === 'suggestQuestion') {
+    const mode = payload.mode === 'mechanism' ? 'balanced' : payload.mode;
+    const cmd = ['versus','stepbystep','practice','calc'].includes(payload.command) ? payload.command : '';
+    return {mode, command: cmd};
+  }
+  if (command === 'updateConversation') return {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})};
+  if (command === 'proteinStructure') return {pdb:payload.pdb};
+  if (['saveConfig','saveVisionConfig','loadModels','tutorStart','createFlashcard','generateFlashcards','generateQuiz','recordQuizResult'].includes(command)) return payload;
+  if (command === 'tutorReply') return {text:payload.text};
+  if (command === 'tutorAction') return {action:payload.action};
+  if (command === 'reviewFlashcard') return {rating:payload.rating,fsrs:payload.fsrs};
+  if (command === 'gradeQuizQuestion') {
+    const {id:_id, ...rest} = payload;
+    return rest;
+  }
+  if (command === 'completeQuiz') return {results:payload.results};
+  return undefined;
+}
+module.exports = { resolveRoute, requestBody };

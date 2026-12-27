@@ -62,16 +62,64 @@ async function verify(token) {
     ...(typeof claims.name==='string'?{name:claims.name}:{}),
   };
 }
-async function googleSignIn(open, mode = 'google') {
+const isJwt = value => typeof value === 'string' && value.split('.').length === 3;
+// The cookies a reply sets, on top of the ones already held, as one Cookie header.
+const cookieJar = (headers, previous = '') => {
+  const jar = new Map(previous.split('; ').filter(Boolean).map(pair=>[pair.slice(0,pair.indexOf('=')),pair]));
+  for (const cookie of headers.getSetCookie?.() || []) {
+    const pair = cookie.split(';')[0], name = pair.slice(0,pair.indexOf('='));
+    if (!name) continue;
+    if (pair.length === name.length+1 || /;\s*max-age=0\b/i.test(cookie)) jar.delete(name); else jar.set(name,pair);
+  }
+  return [...jar.values()].join('; ');
+};
+// Sign-in tokens last 15 minutes; the session cookie issues new ones.
+async function refreshSession(cookie) {
+  requireConfigured();
+  const ended = () => Object.assign(Error('Your session expired.'),{code:'SESSION_ENDED'});
+  const res = await fetch(issuer + '/token', { headers: { Cookie: cookie }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
+  if (res.status === 401 || res.status === 403) throw ended();
+  if (!res.ok) throw Error('Could not refresh your session.');
+  const body = await res.json().catch(() => ({}));
+  if (!isJwt(body?.token)) throw ended();
+  return { ...await verify(body.token), cookie: cookieJar(res.headers, cookie) };
+}
+// Google sign-in is started by the app itself: the service ties the finished sign-in to whoever holds the cookies
+// from this first request, so the renewable session ends up here and not in the browser.
+async function startGoogle(callbackURL, origin) {
+  const res = await fetch(issuer + '/sign-in/social', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: origin },
+    body: JSON.stringify({ provider: 'google', callbackURL }),
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
+  });
+  const { url } = await res.json().catch(() => ({}));
+  const challenge = cookieJar(res.headers);
+  if (!res.ok || !challenge || typeof url !== 'string' || new URL(url).protocol !== 'https:') throw Error('Could not start Google sign-in. Try again.');
+  return { url, challenge };
+}
+async function finishGoogle(verifier, challenge, origin) {
+  const res = await fetch(issuer + '/get-session?neon_auth_session_verifier=' + encodeURIComponent(verifier), {
+    headers: { Cookie: challenge, Origin: origin }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw Error('Google identity could not be verified.');
+  return refreshSession(cookieJar(res.headers, challenge));
+}
+// `signal` lets the person cancel: closing the browser tab tells the app nothing.
+async function googleSignIn(open, mode = 'google', signal) {
   requireConfigured();
   const script = await readFile(path.join(__dirname,'../dist/auth/google.js'));
   const prefix = '/'+crypto.randomBytes(32).toString('hex')+'/';
   const label = mode === 'email' ? 'Email' : 'Google';
+  const styles = await readFile(path.join(__dirname,'../dist/auth/return.css'),'utf8').catch(()=>'');
+  const page = (title,detail)=>`<!doctype html><title>${title} | BioEZ</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles}</style><body><main><h1>${title}</h1><p>${detail}</p></main>`;
   return new Promise((resolve,reject)=>{
-    let origin;
+    let origin,challenge;
+    const cancel = ()=>finish(Object.assign(Error('Sign-in was cancelled.'),{code:'CANCELLED'}));
     const timer = setTimeout(()=>finish(Error(`${label} sign-in timed out.`)),300000);
     function finish(error,identity) {
       clearTimeout(timer);
+      signal?.removeEventListener('abort',cancel);
       server.close();
       if(error) reject(error); else resolve(identity);
     }
@@ -80,6 +128,18 @@ async function googleSignIn(open, mode = 'google') {
       if(req.headers.host!==new URL(origin).host || !req.url.startsWith(prefix)) return res.writeHead(404).end();
       const route=req.url.slice(prefix.length).split('?')[0];
       if(req.method==='GET' && route==='google.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end('var __BIOEZ_NEON_AUTH_URL__='+JSON.stringify(issuer)+';\n'+script);
+      if(req.method==='GET' && route==='finish' && challenge) {
+        // One use only: a second visit to this address finds no challenge to finish.
+        const used=challenge;challenge=undefined;
+        const answer=(status,title,detail)=>res.writeHead(status,{'Content-Type':'text/html; charset=utf-8',Connection:'close'}).end(page(title,detail));
+        try {
+          const verifier=new URL(req.url,origin).searchParams.get('neon_auth_session_verifier');
+          if(!verifier) throw Error();
+          const identity=await finishGoogle(verifier,used,origin);
+          answer(200,'Signed In','You can close this tab and return to BioEZ.');finish(null,identity);
+        } catch {answer(401,'Sign-In Did Not Finish','Return to BioEZ and try signing in again.');finish(Error('Google sign-in did not finish. Try again.'));}
+        return;
+      }
       if(req.method==='GET' && ['','finish'].includes(route)) return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(`<title>BioEZ</title><p>Connecting to ${label}…</p><script src="google.js"></script>`);
       if(req.method!=='POST' || route!=='complete' || req.headers.origin!==origin) return res.writeHead(403).end();
       try {
@@ -90,9 +150,15 @@ async function googleSignIn(open, mode = 'google') {
       } catch {res.writeHead(401).end();finish(Error(`${label} identity could not be verified.`));}
     });
     server.once('error',finish);
+    if(signal?.aborted) return cancel();
+    signal?.addEventListener('abort',cancel,{once:true});
     server.listen(0,'127.0.0.1',()=>{
       origin='http://127.0.0.1:'+server.address().port;
-      open(origin+prefix+(mode==='email'?'?mode=email':'')).catch(finish);
+      if(mode==='email') return open(origin+prefix+'?mode=email').catch(finish);
+      startGoogle(origin+prefix+'finish',origin).then(started=>{
+        if(signal?.aborted) return;
+        challenge=started.challenge;return open(started.url);
+      }).catch(finish);
     });
   });
 }
@@ -178,8 +244,7 @@ async function emailSignIn({email, password, mode}) {
     }
     throw Error(rawMsg || (mode === 'signup' ? 'Could not create your account.' : 'Wrong email or password.'));
   }
-  const rawCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
-  const cookieHeader = rawCookies.map(c => c.split(';')[0]).filter(Boolean).join('; ');
+  const cookieHeader = cookieJar(res.headers);
   const tokenRes = await fetch(issuer + '/token', {
     headers: cookieHeader ? { Cookie: cookieHeader } : {},
     cache: 'no-store',
@@ -187,7 +252,8 @@ async function emailSignIn({email, password, mode}) {
     signal: AbortSignal.timeout(8000),
   });
   const tokenBody = await tokenRes.json().catch(() => ({}));
-  const token = tokenBody?.token || body?.token;
+  // body.token is an opaque session token unless it has the three parts of a JWT.
+  const token = [tokenBody?.token, body?.token].find(isJwt);
   if (!token) {
     if (mode === 'signup') {
       const err = Error(`Account created! Check ${cleanEmail} to confirm your email, then log in.`);
@@ -199,6 +265,7 @@ async function emailSignIn({email, password, mode}) {
   const verified = await verify(token);
   const userName = typeof body?.user?.name === 'string' && body.user.name.trim() ? body.user.name.trim() : verified.name;
   const userEmail = typeof body?.user?.email === 'string' && body.user.email.trim() ? body.user.email.trim() : (verified.email || cleanEmail);
-  return { ...verified, ...(userName ? { name: userName } : {}), email: userEmail };
+  const cookie = cookieJar(tokenRes.headers, cookieHeader);
+  return { ...verified, ...(cookie ? { cookie } : {}), ...(userName ? { name: userName } : {}), email: userEmail };
 }
-module.exports={configured,googleSignIn,emailSignIn,requestPasswordReset,sendVerificationEmail,verify,resolveAuthEndpoints,callbackHeaders};
+module.exports={configured,googleSignIn,emailSignIn,refreshSession,requestPasswordReset,sendVerificationEmail,verify,resolveAuthEndpoints,callbackHeaders};

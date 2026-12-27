@@ -31,6 +31,14 @@ go to the chat service. Both services' account terms and data retention apply.
 Model discovery and connection checks also contact the configured service; the
 image-reader connection check sends a generated blank image.
 
+In a browser, BioEZ runs on a server hosted by Render (United States) instead of on your
+computer. Questions, images, chats, study data and API keys pass through that server. It
+keeps a temporary working copy for each signed-in browser and deletes it after sign-out or
+about 20 minutes without use; API keys are held only in memory there. The lasting copy is
+the online backup described above. A cookie that page scripts cannot read keeps the
+browser signed in for up to 90 days. 3D models are downloaded from Hugging Face, and the
+server refuses AI service addresses on private networks.
+
 The installed app asks GitHub for the latest BioEZ release at launch and every few
 hours. That request sends no conversation data; downloading an update happens only
 when you click **Update**.

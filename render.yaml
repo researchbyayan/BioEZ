@@ -1,0 +1,18 @@
+# The web version of BioEZ on Render. labezhq.onrender.com/bioez/ passes its requests to this service.
+services:
+  - type: web
+    name: bioez-web
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: web/Dockerfile
+    healthCheckPath: /bioez/healthz
+    numInstances: 1
+    envVars:
+      - key: BIOEZ_WEB_URL
+        value: https://labezhq.onrender.com/bioez
+      - key: BIOEZ_CLOUD_HISTORY_URL
+        value: https://br-small-mode-bejjy4h3-bioezhistory.compute.c-9.us-east-2.aws.neon.tech
+      # Set to 1 after labezhq.onrender.com is one of Neon Auth's trusted domains.
+      - key: BIOEZ_WEB_GOOGLE
+        value: "0"

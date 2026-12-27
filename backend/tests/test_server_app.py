@@ -391,3 +391,10 @@ async def test_server_chat_coerces_legacy_mechanism_style_to_balanced(stub_crypt
     events = [json.loads(line) for line in res.text.splitlines() if line.strip()]
     done = next(e for e in events if e["type"] == "done")
     assert done["response_style"] == "balanced"
+
+
+def test_only_a_long_key_shows_its_last_four_characters():
+    pytest.importorskip("cryptography")
+    # The last four are stored unencrypted, so for a short value they would be most of the key.
+    assert server_app.encrypt_key(bytes(32), "u", "chat", "openai", "example-key-value-cdef")[2] == "cdef"
+    assert server_app.encrypt_key(bytes(32), "u", "chat", "openai", "short-key")[2] == ""

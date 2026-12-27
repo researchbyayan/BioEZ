@@ -1,0 +1,412 @@
+"""BioEZ in a browser: serves the app's own screens and gives each signed-in browser its own backend."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import collections
+import hashlib
+import json
+import os
+import re
+import secrets
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import urlencode, urlparse
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+
+from bioez import cloud_history
+
+from . import accounts
+from .sessions import Busy, Sessions, SignedOut
+
+BASE = '/bioez'
+API = BASE + '/api/'
+BACKEND = API + 'backend'
+# Exactly what the screens use. Switching accounts and health checks stay inside the server.
+ALLOWED = re.compile(r'^/(?:config(?:/(?:vision(?:/test)?|models|test))?|credentials|references/resolve|protein/structure|conversations(?:/[^/]+(?:/(?:rewind|suggest))?)?|chat|study/.+|tutor/.+|mastery(?:/.+)?)$')
+MAX_BODY = 24 * 1024 * 1024
+COOKIE_DAYS = 90
+OPENROUTER = 'https://openrouter.ai/api/v1'
+TRY_AGAIN = 'BioEZ could not reach your account. Try again in a minute.'
+
+
+class Limiter:
+    """A small cap on sign-in attempts and emails, kept in memory (one server process)."""
+    def __init__(self, count, seconds):
+        self.count, self.seconds, self.seen = count, seconds, {}
+
+    def check(self, *names):
+        now = time.monotonic()
+        if len(self.seen) > 5000:
+            self.seen = {k: v for k, v in self.seen.items() if v and now - v[-1] < self.seconds}
+        for name in names:
+            times = self.seen.setdefault(name, collections.deque())
+            while times and now - times[0] > self.seconds:
+                times.popleft()
+            if len(times) >= self.count:
+                raise HTTPException(429, 'Too many attempts. Wait a few minutes, then try again.')
+            times.append(now)
+
+
+def encode(value) -> str:
+    return base64.urlsafe_b64encode(json.dumps(value).encode()).decode()
+
+
+def decode(value) -> dict:
+    try:
+        result = json.loads(base64.urlsafe_b64decode(value or ''))
+        return result if isinstance(result, dict) else {}
+    except ValueError:
+        return {}
+
+
+def create_web_app(public_url: str, files: Path, sessions: Sessions | None = None, auth_client=None, google_ready=True) -> FastAPI:
+    if not cloud_history.ENDPOINT:
+        raise RuntimeError('BIOEZ_CLOUD_HISTORY_URL is required: the web version keeps chats in the online backup only.')
+    public_url = public_url.rstrip('/')
+    origin = '{0.scheme}://{0.netloc}'.format(urlparse(public_url))
+    secure = origin.startswith('https://')
+    sessions = sessions or Sessions()
+    auth = auth_client or accounts.new_client()
+    limiter = Limiter(12, 300)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        tidy = asyncio.create_task(sessions.tidy())
+        yield
+        tidy.cancel()
+        await sessions.close()
+        await auth.aclose()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.sessions = sessions
+
+    def keep(response, name, value, days=COOKIE_DAYS, seconds=None):
+        response.set_cookie(name, value, max_age=seconds or days * 86400, path=BASE, secure=secure, httponly=True, samesite='lax')
+
+    def forget(response, *names):
+        for name in names:
+            response.delete_cookie(name, path=BASE, secure=secure, httponly=True, samesite='lax')
+
+    def token_of(request):
+        token = request.cookies.get('bioez_session', '')
+        return token if re.fullmatch(r'bzd_[A-Za-z0-9_-]{20,100}', token) else ''
+
+    async def session_of(request):
+        token = token_of(request)
+        if not token:
+            raise HTTPException(401, 'Sign in to continue.')
+        try:
+            return await sessions.get(token)
+        except SignedOut:
+            raise HTTPException(401, 'Your session expired. Sign in again.') from None
+        except Busy:
+            raise HTTPException(503, 'BioEZ is full right now. Try again in a few minutes.') from None
+        except httpx.HTTPError:
+            raise HTTPException(503, TRY_AGAIN) from None
+
+    def visitor(request):
+        return 'from:' + (request.headers.get('x-forwarded-for', '').split(',')[0].strip() or (request.client.host if request.client else ''))
+
+    async def body_of(request) -> dict:
+        try:
+            value = await request.json()
+        except ValueError:
+            value = None
+        if not isinstance(value, dict):
+            raise HTTPException(400, 'That request could not be read.')
+        return value
+
+    async def signed_in(response, identity):
+        """Give this browser its own token, as a new computer would get."""
+        token = await sessions.register(identity['token'])
+        keep(response, 'bioez_session', token)
+        keep(response, 'bioez_who', encode({k: identity[k] for k in ('method', 'name', 'email', 'key')}))
+        return token
+
+    def home(problem=''):
+        return RedirectResponse(public_url + '/' + ('?' + urlencode({'signin': problem}) if problem else ''), 303)
+
+    @app.middleware('http')
+    async def guard(request: Request, call_next):
+        # Another site can make a browser send its cookies, but it cannot add this header without permission it never gets.
+        if request.method not in ('GET', 'HEAD') and request.headers.get('x-bioez') != '1':
+            return JSONResponse({'detail': 'Refused.'}, 403)
+        response = await call_next(request)
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['X-Frame-Options'] = 'DENY'
+        if secure:
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000'
+        if request.url.path.startswith(API):
+            response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    @app.get(BASE + '/healthz')
+    async def health():
+        return {'ok': True}
+
+    @app.get(API + 'account')
+    async def account(request: Request):
+        if not token_of(request):
+            return {'method': None, 'google_ready': google_ready}
+        try:
+            session = await session_of(request)
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+            response = JSONResponse({'method': None, 'google_ready': google_ready, 'expired': True})
+            forget(response, 'bioez_session', 'bioez_who')
+            return response
+        who, profile = decode(request.cookies.get('bioez_who')), session.profile
+        return {'method': 'google' if who.get('method') == 'google' else 'email', 'account_key': who.get('key', ''), 'google_ready': google_ready,
+                'profile_complete': bool(profile), 'name': (profile or {}).get('name') or who.get('name'), 'email': who.get('email')}
+
+    @app.post(API + 'sign-in')
+    async def sign_in(request: Request):
+        details = await body_of(request)
+        limiter.check(visitor(request), 'email:' + str(details.get('email', '')).strip().lower()[:254])
+        try:
+            identity = await accounts.email_sign_in(auth, details.get('email'), details.get('password'), details.get('mode') == 'signup')
+            response = JSONResponse({'ok': True})
+            await signed_in(response, identity)
+            return response
+        except accounts.SignInError as exc:
+            return {'ok': False, 'message': str(exc), 'code': exc.code}
+        except httpx.HTTPError:
+            return {'ok': False, 'message': TRY_AGAIN}
+
+    @app.post(API + 'reset-password')
+    @app.post(API + 'verify-email')
+    async def send_email(request: Request):
+        details = await body_of(request)
+        limiter.check(visitor(request), 'email:' + str(details.get('email', '')).strip().lower()[:254])
+        send = accounts.reset_password if request.url.path.endswith('reset-password') else accounts.resend_confirmation
+        try:
+            return {'ok': True, 'message': await send(auth, details.get('email'))}
+        except accounts.SignInError as exc:
+            return {'ok': False, 'message': str(exc)}
+        except httpx.HTTPError:
+            return {'ok': False, 'message': TRY_AGAIN}
+
+    @app.get(API + 'google')
+    async def google(request: Request):
+        try:
+            limiter.check(visitor(request))
+            url, challenge = await accounts.start_google(auth, public_url + '/api/google/finish')
+        except HTTPException as exc:
+            return home(exc.detail)
+        except accounts.SignInError as exc:
+            return home(str(exc))
+        except httpx.HTTPError:
+            return home(TRY_AGAIN)
+        response = RedirectResponse(url, 303)
+        keep(response, 'bioez_google', encode({'challenge': challenge}), seconds=600)
+        return response
+
+    @app.get(API + 'google/finish')
+    async def google_finish(request: Request, neon_auth_session_verifier: str = ''):
+        challenge = decode(request.cookies.get('bioez_google')).get('challenge')
+        response = home()
+        try:
+            if not challenge or not neon_auth_session_verifier:
+                raise accounts.SignInError('Google sign-in did not finish. Try again.')
+            await signed_in(response, await accounts.finish_google(auth, neon_auth_session_verifier, challenge, origin))
+        except accounts.SignInError as exc:
+            response = home(str(exc))
+        except httpx.HTTPError:
+            response = home(TRY_AGAIN)
+        forget(response, 'bioez_google')
+        return response
+
+    @app.post(API + 'sign-out')
+    async def sign_out(request: Request):
+        token = token_of(request)
+        if token:
+            session = sessions.open_sessions.get(sessions.name(token))
+            if session:
+                if session.app.state.busy:
+                    raise HTTPException(409, 'Finish the current answer before signing out.')
+                if not await session.flush():
+                    raise HTTPException(503, 'Your latest changes are still being saved. Try again in a moment.')
+                await sessions.drop(token)
+            try:
+                await sessions.backup('DELETE', 'session', token)
+            except httpx.HTTPError:
+                pass
+        response = JSONResponse({'ok': True})
+        forget(response, 'bioez_session', 'bioez_who')
+        return response
+
+    @app.get(API + 'profile')
+    async def profile_get(request: Request):
+        return (await session_of(request)).profile
+
+    @app.put(API + 'profile')
+    async def profile_put(request: Request):
+        session, value = await session_of(request), await body_of(request)
+        year, this_year = value.get('birth_year'), time.gmtime().tm_year
+        if not isinstance(year, int) or not 1900 <= year <= this_year:
+            return {'ok': False, 'message': f'Enter a valid 4-digit birth year (1900–{this_year}).'}
+        if this_year - year < 13:
+            return {'ok': False, 'blocked': True, 'message': 'BioEZ is for ages 13 and older. Nothing has been saved.'}
+        # The backup service checks the rest and keeps only the fields it knows.
+        try:
+            saved = await sessions.backup('PUT', 'profile', session.token, json=value)
+            if saved.status_code == 400:
+                return {'ok': False, 'message': 'Fill in every required field, then try again.'}
+            saved.raise_for_status()
+            current = await sessions.backup('GET', 'profile', session.token)
+            current.raise_for_status()
+        except httpx.HTTPError:
+            return {'ok': False, 'message': 'Your profile could not be saved. Try again in a minute.'}
+        session.profile = current.json()
+        await session.start_backup()
+        return {'ok': True}
+
+    @app.post(API + 'delete-chats')
+    async def delete_chats(request: Request):
+        session = await session_of(request)
+        if session.app.state.busy:
+            raise HTTPException(409, 'Finish the current answer first.')
+        try:
+            (await sessions.backup('DELETE', 'chats', session.token)).raise_for_status()
+        except httpx.HTTPError:
+            raise HTTPException(503, 'Your chats could not be deleted. Try again.') from None
+        for chat in (await session.client.get('/conversations')).json():
+            await session.client.delete('/conversations/' + chat['id'])
+        return {'ok': True}
+
+    @app.post(API + 'delete-account')
+    async def delete_account(request: Request):
+        session = await session_of(request)
+        if (await body_of(request)).get('confirm') != 'DELETE':
+            return JSONResponse({'ok': False, 'message': 'Type DELETE to confirm account deletion.'})
+        if session.app.state.busy:
+            raise HTTPException(409, 'Finish the current answer first.')
+        # Stop saving first, so nothing is sent while the online copy is being deleted.
+        await session.stop_backup()
+        try:
+            (await sessions.backup('DELETE', 'account', session.token)).raise_for_status()
+        except httpx.HTTPError:
+            await session.start_backup()
+            return JSONResponse({'ok': False, 'message': 'Your account data could not be deleted. Try again.'})
+        await sessions.drop(session.token)
+        response = JSONResponse({'ok': True})
+        forget(response, 'bioez_session', 'bioez_who')
+        return response
+
+    @app.get(API + 'openrouter')
+    async def openrouter(request: Request):
+        await session_of(request)
+        verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(16)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+        callback = public_url + '/api/openrouter/finish?' + urlencode({'state': state})
+        response = RedirectResponse('https://openrouter.ai/auth?' + urlencode({'callback_url': callback, 'code_challenge': challenge, 'code_challenge_method': 'S256'}), 303)
+        keep(response, 'bioez_openrouter', encode({'verifier': verifier, 'state': state}), seconds=600)
+        return response
+
+    @app.get(API + 'openrouter/finish')
+    async def openrouter_finish(request: Request, code: str = '', state: str = ''):
+        started, outcome = decode(request.cookies.get('bioez_openrouter')), 'failed'
+        if code and started.get('state') and secrets.compare_digest(str(started['state']).encode(), state.encode()):
+            session = await session_of(request)
+            try:
+                answer = await auth.post(OPENROUTER + '/auth/keys', json={'code': code, 'code_verifier': started.get('verifier'), 'code_challenge_method': 'S256'})
+                key = answer.json().get('key') if answer.status_code == 200 else None
+                if isinstance(key, str) and key:
+                    saved = await session.client.put('/config', json={'provider': 'compatible', 'endpoint': OPENROUTER, 'model': 'auto', 'api_key': key})
+                    outcome = 'connected' if saved.status_code == 200 else 'choose-model'
+            except (httpx.HTTPError, ValueError, AttributeError):
+                pass
+        response = RedirectResponse(public_url + '/?' + urlencode({'openrouter': outcome}), 303)
+        forget(response, 'bioez_openrouter')
+        return response
+
+    @app.api_route(API + '{rest:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+    async def unknown(rest: str):
+        raise HTTPException(404, 'Not found.')
+
+    @app.get(BASE)
+    async def slash():
+        return RedirectResponse(public_url + '/', 308)
+
+    @app.get('/')
+    async def root():
+        return RedirectResponse(public_url + '/', 307)
+
+    files = files.resolve()
+
+    @app.get(BASE + '/{path:path}')
+    async def static(path: str):
+        target = (files / path).resolve()
+        if path and target.is_relative_to(files) and target.is_file():
+            hashed = path.startswith('assets/')
+            return FileResponse(target, headers={'Cache-Control': 'public, max-age=31536000, immutable' if hashed else 'public, max-age=3600'})
+        if '.' in path.rsplit('/', 1)[-1]:
+            raise HTTPException(404, 'Not found.')
+        return FileResponse(files / 'web.html', headers={'Cache-Control': 'no-cache'})
+
+    async def backend(scope, receive, send):
+        """Pass a request to this browser's own backend as it is, so answers stream word by word."""
+        request = Request(scope)
+        path = scope['path'][len(BACKEND):]
+        try:
+            if scope['method'] != 'GET':
+                if request.headers.get('x-bioez') != '1':
+                    raise HTTPException(403, 'Refused.')
+                length = request.headers.get('content-length', '0' if scope['method'] == 'DELETE' else '')
+                if not length.isdigit():
+                    raise HTTPException(411, 'That request could not be read.')
+                if int(length) > MAX_BODY:
+                    raise HTTPException(413, 'These images are too large to send together. Attach fewer, or smaller ones.')
+            if '..' in path or not ALLOWED.match(path):
+                raise HTTPException(404, 'Not found.')
+            session = await session_of(request)
+        except HTTPException as exc:
+            await JSONResponse({'detail': exc.detail}, exc.status_code, {'Cache-Control': 'no-store'})(scope, receive, send)
+            return
+        kept = [(k, v) for k, v in scope['headers'] if k in (b'content-type', b'content-length', b'accept')]
+        inner = {**scope, 'path': path, 'raw_path': path.encode(), 'root_path': '', 'state': {}, 'headers': [*kept, (b'host', b'bioez'), (b'authorization', b'Bearer ' + session.secret.encode())]}
+
+        async def reply(message):
+            if message['type'] == 'http.response.start':
+                # x-accel-buffering and no-transform ask proxies to pass each word on at once.
+                message = {**message, 'headers': [*message.get('headers', []), (b'cache-control', b'no-store, no-transform'), (b'x-accel-buffering', b'no'), (b'x-content-type-options', b'nosniff')]}
+            await send(message)
+        session.active += 1
+        try:
+            await session.app(inner, receive, reply)
+        finally:
+            session.active -= 1
+            session.used = time.monotonic()
+
+    inner_app = app.build_middleware_stack
+
+    def with_backend():
+        stack = inner_app()
+
+        async def entry(scope, receive, send):
+            if scope['type'] == 'http' and scope['path'].startswith(BACKEND + '/'):
+                return await backend(scope, receive, send)
+            return await stack(scope, receive, send)
+        return entry
+    app.build_middleware_stack = with_backend
+    return app
+
+
+def main():
+    import uvicorn
+    port = int(os.environ.get('PORT', '10000'))
+    public_url = os.environ.get('BIOEZ_WEB_URL') or f'http://127.0.0.1:{port}{BASE}'
+    files = Path(os.environ.get('BIOEZ_WEB_FILES') or Path(__file__).resolve().parents[1] / 'dist-web')
+    # One process: sessions are kept in memory. No access log: addresses can contain search words.
+    uvicorn.run(create_web_app(public_url, files, google_ready=os.environ.get('BIOEZ_WEB_GOOGLE') == '1'), host=os.environ.get('HOST', '0.0.0.0'), port=port, log_level='warning', access_log=False, timeout_graceful_shutdown=25)
+
+
+if __name__ == '__main__':
+    main()

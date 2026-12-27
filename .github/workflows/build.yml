@@ -25,6 +25,7 @@ jobs:
       - run: npm run check
       - run: npm run test:images
       - run: python -m pytest server/tests -q
+      - run: python -m pytest web/tests -q
   desktop:
     strategy:
       fail-fast: false

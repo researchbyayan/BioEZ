@@ -216,3 +216,19 @@ branch first.
 
 Every deployment must use the same `KEY_ENCRYPTION_SECRET`. The owner keeps it outside the repository, in
 `~/.config/bioez/backup-key-secret`. With a different secret, saved API keys can no longer be read.
+
+## Web version
+
+`web/server.py` serves the same screens at `/bioez/` and gives each signed-in browser its own
+backend with a temporary folder. `frontend/src/web/bridge.ts` replaces the Electron preload.
+Nothing lasting is kept on the server: chats, study data and keys live in the online backup, so
+`BIOEZ_CLOUD_HISTORY_URL` is required.
+
+```sh
+npm run dev:web                                    # http://127.0.0.1:4310/bioez/ with pretend accounts
+python -m pytest web/tests -q                      # needs the backend requirements
+```
+
+`web/Dockerfile` and `render.yaml` describe the hosted copy. It must run as one process,
+because open sessions are kept in memory. Set `BIOEZ_WEB_GOOGLE=1` only after the site's address
+has been added to Neon Auth's trusted domains.

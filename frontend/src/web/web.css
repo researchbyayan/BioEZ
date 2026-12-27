@@ -1,0 +1,22 @@
+/* The desktop window supplies the backdrop; a browser page needs its own. */
+html.web{background:#0b0910}
+/* Phones: the sidebar slides over the page instead of taking half of it. */
+@media(max-width:720px){
+  html.web .app-shell .sidebar{position:fixed;inset:0 auto 0 0;z-index:40;width:min(290px,84vw);min-width:0;padding:22px 14px;overflow-y:auto;background:#120c19;box-shadow:0 0 0 100vmax #0009;transition:none}
+  /* Not display:none: the Diagram Library window is part of the sidebar. */
+  html.web .app-shell.sidebar-collapsed .sidebar{visibility:hidden}
+  html.web .app-shell.sidebar-collapsed .sidebar dialog{visibility:visible}
+  html.web:root .app-shell .sidebar .appearance-trigger{display:flex!important;justify-content:flex-start!important;padding:10px 12px!important}
+  html.web .sidebar .brand>.wordmark,html.web .sidebar .brand>span{display:inline-flex}
+  html.web .sidebar .navigation-action span,html.web .sidebar .new-chat-label{display:inline!important}
+  html.web .sidebar .navigation-action{justify-content:flex-start!important;padding:10px 12px!important}
+  html.web:root .app-shell .sidebar .new-chat{justify-content:flex-start;padding:10px 12px!important}
+  html.web .sidebar .history{display:block}
+  html.web .sidebar .account-entry span{display:inline}
+  html.web .topbar{gap:8px}
+  html.web .settings-trigger{max-width:none!important}
+  html.web .message.user .message-body{max-width:92%}
+  html.web .messages{width:100%}
+  html.web .home-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  html.web .home-start{padding-inline:16px}
+}

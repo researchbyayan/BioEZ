@@ -23,6 +23,7 @@ render_block = lazy_function(_biology, 'render_block')
 from .molecules import normalize_formula
 from .processing import process_biology, ProcessingError, prewarm
 from . import autopick
+from .catalog import Catalog
 from .vision import interpret_images, VISION_SYSTEM
 from .styles import answer_system, style_issue, split_command, COMMANDS, command_issue
 from .followups import suggest_followups, clean_next_question
@@ -757,10 +758,12 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                     sync_keys = not (os.environ.get('BIOEZ_SESSION_ONLY') == '1' or cred_override)
                     cloud = CloudHistory(store, vault, payload['token'], sync_keys, mark_key)
         key_reads.clear()
-        app.state.store, app.state.vault = store, vault
+        app.state.store, app.state.vault, app.state.cloud = store, vault, cloud
         return {'ok':True}
 
+    catalog = Catalog(Path(directory)/'model-catalog.json')
     app.state.store, app.state.vault, app.state.busy = store, vault, False
+    app.state.cloud = None
     key_reads={}
     biology_slots=asyncio.Semaphore(2)
     prewarm()
@@ -876,7 +879,15 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
             except ProviderError as exc:
                 raise HTTPException(400,str(exc)) from exc
             if not best:
-                raise HTTPException(400,'None of the models this key lists answered just now. Try again in a minute, or choose a model yourself.')
+                # A sign-in hands its key over only once, so keep it. A key that is already saved stays as it is:
+                # when nothing answers, there is no telling whether the new one is any good.
+                name=prefix+account(data)
+                saved=bool(config.api_key) and not key_marked(name) and not await read_key(name)
+                if saved:
+                    vault.set(name,config.api_key)
+                    key_saved(name)
+                    mark_key(name,True)
+                raise HTTPException(400,('Your key is saved, but none' if saved else 'None')+' of the models this key lists answered just now. Try again in a minute, or choose a model yourself.')
             data.update(model=best,fallbacks=backups)
         if config.api_key and not keyless(data):
             vault.set(prefix+account(data),config.api_key)
@@ -950,7 +961,8 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
         if not key and not no_key:
             raise HTTPException(400,'Enter the API or gateway key first, then load models.')
         try:
-            return {'models':await provider_factory(config,key).models()}
+            # What each model can do is extra detail from models.dev; without it the list is as the service gave it.
+            return {'models':await catalog.describe(await provider_factory(config,key).models(),request.provider,request.endpoint or '')}
         except (ProviderError,ProcessingError) as exc:
             raise HTTPException(502,str(exc)) from exc
 

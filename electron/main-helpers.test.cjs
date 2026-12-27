@@ -15,6 +15,8 @@ const {
   resolveCloudHistoryEndpoint,
   buildBackendEnv,
   restoreReturningPublikAccount,
+  renewIdentity,
+  restoreIdentity,
   resolveActiveAccountMethod,
   sendToWindow,
   safeExternalLink,
@@ -390,4 +392,26 @@ test('OPENROUTER_CALLBACK_HEADERS enforce no-store, no-referrer, and strict CSP'
   assert.ok(csp.includes("frame-ancestors 'none'"));
   assert.ok(csp.includes("base-uri 'none'"));
   assert.ok(!csp.includes('script-src'));
+});
+
+test('a saved sign-in is renewed when it ran out, kept while offline, and dropped only when it has ended', async () => {
+  const saved = { subject: 'a', token: 'old', expires: 10, cookie: 'session=1', name: 'Ana' };
+  const registered = [];
+  const register = async identity => { registered.push(identity.token); return { ...identity, token: 'long', expires: 900, backup: true }; };
+  const refresh = async cookie => { assert.equal(cookie, 'session=1'); return { subject: 'a', token: 'new', expires: 50, cookie: 'session=2' }; };
+  const fails = (code, message = 'x') => async () => { throw Object.assign(new Error(message), code ? { code } : {}); };
+  const now = 20;
+
+  assert.equal(await restoreIdentity({ ...saved, expires: 30 }, { refresh: fails(), register, now }).then(value => value.token), 'old');
+  assert.deepEqual(await restoreIdentity(saved, { refresh, register, now }), { subject: 'a', token: 'long', expires: 900, cookie: 'session=2', name: 'Ana', backup: true });
+  assert.deepEqual(registered, ['new']);
+  assert.deepEqual(await restoreIdentity({ ...saved, backup: true }, { refresh: fails(), register, now }), { ...saved, backup: false });
+  assert.equal(await restoreIdentity(saved, { refresh: fails('SESSION_ENDED'), register, now }), null);
+  assert.equal(await restoreIdentity({ ...saved, cookie: undefined }, { refresh, register, now }), null);
+  // A renewal that answers for somebody else is never used.
+  await assert.rejects(renewIdentity(saved, { refresh: async () => ({ subject: 'b', token: 't', expires: 50 }), register }), { code: 'SESSION_ENDED' });
+
+  const savedAccount = { method: 'google', subject: 'a' };
+  assert.equal(resolveActiveAccountMethod({ savedAccount, googleIdentity: saved, now }), 'google');
+  assert.equal(resolveActiveAccountMethod({ savedAccount, googleIdentity: { ...saved, cookie: undefined }, now }), null);
 });

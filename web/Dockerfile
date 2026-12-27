@@ -1,0 +1,27 @@
+# The web version of BioEZ. Build from the repository root: docker build -f web/Dockerfile .
+FROM python:3.11-slim-bookworm AS python
+WORKDIR /app
+COPY backend/requirements-runtime.txt backend/constraints-runtime.txt backend/
+RUN pip install --no-cache-dir -r backend/requirements-runtime.txt -c backend/constraints-runtime.txt
+
+FROM python AS screens
+COPY --from=node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:24-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+COPY package.json package-lock.json ./
+# Nothing here needs Electron itself, which install scripts would download.
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY . .
+ARG RENDER_GIT_COMMIT
+ENV RENDER_GIT_COMMIT=$RENDER_GIT_COMMIT BIOEZ_WEB_BUILD=1 BIOEZ_LICENSE_PYTHON=/usr/local/bin/python
+RUN npm run build:web && node scripts/attributions.mjs && mkdir -p dist-web/release && cp -R dist/release/credits.json dist/release/licenses dist-web/release/
+
+FROM python
+RUN useradd --system --create-home bioez
+COPY backend/bioez backend/bioez
+COPY shared shared
+COPY web/*.py web/
+COPY --from=screens /app/dist-web dist-web
+ENV PYTHONPATH=/app/backend:/app PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER bioez
+CMD ["python", "-m", "web.server"]

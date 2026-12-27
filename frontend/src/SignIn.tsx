@@ -109,17 +109,18 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
   return <Dialog title="Sign In to BioEZ" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog sign-in-dialog">
     <p className="level-intro">{mode==='login'?'Sign in or create an account to get started.':'Create your free BioEZ account.'}</p>
     <div className="level-options sign-in-options">
-      <button type="button" className="level-option" disabled={!!busy} aria-describedby="publik-blurb" onClick={()=>void choose('publik')}>
+      {window.bioez?.platform!=='web'&&<button type="button" className="level-option" disabled={!!busy} aria-describedby="publik-blurb" onClick={()=>void choose('publik')}>
         <i aria-hidden="true"><PublikLogo/></i>
         <span className="level-name">{busy==='publik'?'Signing in…':'Sign In with Publik'}</span>
         <span className="level-blurb" id="publik-blurb">Use Publik’s AI. No API key needed.</span>
-      </button>
+      </button>}
       <button type="button" className="level-option" disabled={!!busy} aria-describedby="google-blurb" onClick={()=>void choose('google')}>
         <GoogleLogo/>
         <span className="level-name">{busy==='google'?'Signing in…':'Continue with Google'}</span>
         <span className="level-blurb" id="google-blurb">Sign in to your account, then connect your own AI key.{googleReady?'':' Coming soon.'}</span>
       </button>
     </div>
+    {busy==='google'&&window.bioez.cancelSignIn&&<p className="sign-in-switch">Finish in your browser, or <button type="button" onClick={()=>void window.bioez.cancelSignIn?.()}>cancel</button>.</p>}
     <div className="sign-in-divider" aria-hidden="true"><span>OR</span></div>
     <form className="sign-in-email-form" onSubmit={onSubmit} noValidate>
       <input className="sign-in-pill-input" type="email" name="email" aria-label="Email address" autoComplete="email" placeholder="Email address" value={email} onChange={e=>setEmail(e.target.value)} disabled={!!busy} required/>

@@ -1,0 +1,281 @@
+import json
+import time
+
+import httpx
+import pytest
+
+from bioez import cloud_history
+from bioez.providers import ProviderError
+from web import accounts, sessions as sessions_module
+from web.net import PublicOnlyTransport, is_public
+from web.server import create_web_app
+from web.sessions import Sessions, web_provider
+from web.tests.fakes import PASSWORD, Backup, FakeProvider, fake_auth, serve
+
+PROFILE = {'name': 'Ana', 'birth_year': 2000, 'country': 'Canada', 'level': 'undergraduate', 'consent_version': '2026-12-23', 'consent_at': '2026-12-27T00:00:00Z', 'updates_opt_in': False}
+CONFIG = {'provider': 'openai', 'model': 'pretend-model', 'endpoint': ''}
+
+
+@pytest.fixture
+def web(monkeypatch, tmp_path):
+    backup = Backup()
+    cloud, auth = serve(backup.app), serve(fake_auth())
+    monkeypatch.setattr(cloud_history, 'ENDPOINT', cloud.address + '/')
+    monkeypatch.setattr(accounts, 'AUTH_URL', auth.address)
+    (tmp_path / 'web.html').write_text('<title>BioEZ</title>')
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'assets' / 'a.js').write_text('1')
+
+    class Web:
+        def __init__(self):
+            self.backup, self.start = backup, self.start_server
+            self.clients = []
+            self.start_server()
+
+        def start_server(self):
+            self.app = create_web_app('http://127.0.0.1/bioez', tmp_path, Sessions(FakeProvider))
+            self.server = serve(self.app)
+
+        def restart(self):
+            self.server.finish()
+            self.start_server()
+            for client in self.clients:
+                client.base_url = self.server.address + '/bioez/api/'
+
+        def browser(self, email=None, profile=True):
+            client = httpx.Client(base_url=self.server.address + '/bioez/api/', headers={'x-bioez': '1'}, timeout=30)
+            self.clients.append(client)
+            if email:
+                assert client.post('sign-in', json={'email': email, 'password': PASSWORD, 'mode': 'login'}).json() == {'ok': True}
+                if profile:
+                    assert client.put('profile', json=PROFILE).json() == {'ok': True}
+            return client
+    made = Web()
+    yield made
+    for client in made.clients:
+        client.close()
+    for server in (made.server, cloud, auth):
+        server.finish()
+
+
+def ask(client, text='How does the heart work?'):
+    with client.stream('POST', 'backend/chat', json={'text': text, 'images': [], 'conversation_id': None}) as response:
+        assert response.status_code == 200, response.read()
+        return [(time.monotonic(), json.loads(line)) for line in response.iter_lines() if line.strip()]
+
+
+def test_nothing_is_available_before_signing_in(web):
+    client = web.browser()
+    assert client.get('account').json()['method'] is None
+    for method, path in (('GET', 'backend/conversations'), ('GET', 'backend/config'), ('POST', 'backend/chat'), ('GET', 'profile'), ('POST', 'delete-chats')):
+        assert client.request(method, path, **({'json': {}} if method == 'POST' else {})).status_code == 401, path
+    assert not web.app.state.sessions.open_sessions
+
+
+def test_a_made_up_or_ended_session_is_refused(web):
+    client = web.browser()
+    client.cookies.set('bioez_session', 'bzd_' + 'a' * 43)
+    assert client.get('backend/conversations').status_code == 401
+    assert client.get('account').json()['expired'] is True
+
+
+def test_the_session_cookie_cannot_be_read_by_the_page(web):
+    client = web.browser()
+    response = client.post('sign-in', json={'email': 'a@example.com', 'password': PASSWORD})
+    cookies = response.headers.get_list('set-cookie')
+    assert len(cookies) == 2 and all('HttpOnly' in c and 'SameSite=lax' in c and 'Path=/bioez' in c for c in cookies)
+    assert 'bzd_' not in response.text
+
+
+def test_the_wrong_password_is_explained_and_attempts_are_limited(web):
+    client = web.browser()
+    answer = client.post('sign-in', json={'email': 'a@example.com', 'password': 'not-the-password'}).json()
+    assert answer['ok'] is False and answer['code'] == 'PASSWORD_UNAVAILABLE_OR_WRONG'
+    codes = [client.post('sign-in', json={'email': 'a@example.com', 'password': 'not-the-password'}).status_code for _ in range(13)]
+    assert codes[-1] == 429
+
+
+def test_another_site_cannot_act_for_a_visitor(web):
+    client = web.browser('a@example.com')
+    del client.headers['x-bioez']
+    assert client.post('sign-out').status_code == 403
+    assert client.delete('backend/credentials').status_code == 403
+    assert client.post('backend/chat', json={'text': 'hi', 'images': []}).status_code == 403
+
+
+def test_people_never_see_each_others_chats_or_keys(web):
+    ana, ben = web.browser('ana@example.com'), web.browser('ben@example.com')
+    ana.put('backend/config', json={**CONFIG, 'api_key': 'key-of-ana'}).raise_for_status()
+    ben.put('backend/config', json={**CONFIG, 'api_key': 'key-of-ben'}).raise_for_status()
+    FakeProvider.keys_seen.clear()
+    ask(ana, 'A private question from Ana')
+    chat = ana.get('backend/conversations').json()[0]
+    assert ben.get('backend/conversations').json() == []
+    assert ben.get('backend/conversations/' + chat['id']).status_code == 404
+    assert ben.get('backend/conversations/search?q=private').json() == []
+    assert set(FakeProvider.keys_seen) == {'key-of-ana'}
+    # The account name shown in the browser is only a label: changing it opens nothing.
+    ben.cookies.set('bioez_who', ana.cookies['bioez_who'])
+    assert ben.get('backend/conversations').json() == []
+    assert 'key-of' not in ana.get('backend/config').text
+
+
+def test_answers_arrive_word_by_word_and_are_kept(web):
+    client = web.browser('a@example.com')
+    client.put('backend/config', json={**CONFIG, 'api_key': 'k'}).raise_for_status()
+    events = ask(client)
+    kinds = [event['type'] for _, event in events]
+    assert kinds[0] == 'start' and kinds[-1] == 'done' and 'block' in kinds
+    assert events[-1][0] - events[0][0] > 0.3  # not held back and delivered at once
+    saved = client.get('backend/conversations/' + events[0][1]['conversation_id']).json()
+    assert [m['role'] for m in saved['messages']] == ['user', 'assistant']
+
+
+def test_a_restart_loses_nothing_and_keeps_people_signed_in(web):
+    client = web.browser('a@example.com')
+    client.put('backend/config', json={**CONFIG, 'api_key': 'saved-key'}).raise_for_status()
+    ask(client)
+    client.post('backend/study/flashcards', json={'topic': 'Heart', 'front': 'Chambers?', 'back': 'Four'}).raise_for_status()
+    before = client.get('backend/conversations').json()
+    web.restart()
+    assert client.get('account').json()['name'] == 'Ana'
+    assert [c['id'] for c in client.get('backend/conversations').json()] == [c['id'] for c in before]
+    assert client.get('backend/study/flashcards').json()['total_count'] == 1
+    config = client.get('backend/config').json()
+    assert config['has_key'] and config['config']['model'] == 'pretend-model'
+    assert client.get('backend/conversations/' + before[0]['id']).json()['messages']
+
+
+def test_two_browsers_of_one_account_share_chats_but_not_sessions(web):
+    one = web.browser('a@example.com')
+    one.put('backend/config', json={**CONFIG, 'api_key': 'k'}).raise_for_status()
+    ask(one)
+    until = time.monotonic() + 10
+    while not any(space['chats'] for space in web.backup.accounts.values()) and time.monotonic() < until:
+        time.sleep(0.1)
+    two = web.browser('a@example.com', profile=False)
+    assert len(two.get('backend/conversations').json()) == 1
+    assert one.post('sign-out').json() == {'ok': True}
+    assert one.get('backend/conversations').status_code == 401
+    assert two.get('backend/conversations').status_code == 200
+
+
+def test_signing_out_removes_the_working_copy(web):
+    client = web.browser('a@example.com')
+    client.get('backend/conversations')
+    session = next(iter(web.app.state.sessions.open_sessions.values()))
+    assert session.directory.exists()
+    client.post('sign-out').raise_for_status()
+    assert not session.directory.exists() and not web.app.state.sessions.open_sessions
+    assert session.token not in web.backup.devices
+
+
+def test_nothing_is_backed_up_before_the_policy_is_accepted(web):
+    client = web.browser('a@example.com', profile=False)
+    assert client.get('profile').json() is None
+    client.post('backend/study/flashcards', json={'topic': 'Heart', 'front': 'Chambers?', 'back': 'Four'}).raise_for_status()
+    assert all(not space['items'] for space in web.backup.accounts.values())
+    young = client.put('profile', json={**PROFILE, 'birth_year': time.gmtime().tm_year - 10}).json()
+    assert young['blocked'] is True and all(not space['profile'] for space in web.backup.accounts.values())
+    assert client.put('profile', json=PROFILE).json() == {'ok': True}
+    assert client.get('backend/study/flashcards').json()['total_count'] == 1
+
+
+def test_an_unreachable_backup_never_looks_like_an_empty_account(web):
+    client = web.browser('a@example.com')
+    web.restart()
+    web.backup.down = True
+    assert client.get('account').status_code == 503
+    assert client.get('backend/conversations').status_code == 503
+    web.backup.down = False
+    assert client.get('backend/conversations').status_code == 200
+
+
+def test_deleting_the_account_removes_the_online_copy(web):
+    client = web.browser('a@example.com')
+    assert client.post('delete-account', json={'confirm': 'no'}).json()['ok'] is False
+    assert web.backup.accounts
+    assert client.post('delete-account', json={'confirm': 'DELETE'}).json() == {'ok': True}
+    assert not web.backup.accounts and not web.app.state.sessions.open_sessions
+
+
+def test_deleting_all_chats(web):
+    client = web.browser('a@example.com')
+    client.put('backend/config', json={**CONFIG, 'api_key': 'k'}).raise_for_status()
+    ask(client)
+    assert client.post('delete-chats').json() == {'ok': True}
+    assert client.get('backend/conversations').json() == []
+
+
+def test_google_sign_in(web):
+    client = web.browser()
+    start = client.get('google')
+    assert start.status_code == 303 and start.headers['location'].startswith('https://accounts.example/start')
+    assert client.get('google/finish', params={'neon_auth_session_verifier': 'v1'}).status_code == 303
+    assert client.get('account').json()['method'] == 'google'
+    stranger = web.browser()
+    assert 'signin=' in stranger.get('google/finish', params={'neon_auth_session_verifier': 'v1'}).headers['location']
+    assert stranger.get('account').json()['method'] is None
+
+
+def test_an_openrouter_reply_that_was_not_asked_for_is_ignored(web):
+    client = web.browser('a@example.com')
+    start = client.get('openrouter')
+    assert start.headers['location'].startswith('https://openrouter.ai/auth?')
+    assert client.get('openrouter/finish', params={'code': 'x', 'state': 'made-up'}).headers['location'].endswith('openrouter=failed')
+
+
+def test_only_the_routes_the_app_uses_are_open(web):
+    client = web.browser('a@example.com')
+    assert client.post('backend/history/session', json={'subject': 'x'}).status_code == 404
+    assert client.get('backend/health').status_code == 404
+    assert client.get('backend/conversations/%2e%2e/health').status_code == 404
+    assert client.post('backend/chat', content=bytes(25 * 1024 * 1024)).status_code == 413
+
+
+def test_files_outside_the_site_are_never_served(web):
+    client = httpx.Client(base_url=web.server.address)
+    assert client.get('/bioez/').text == '<title>BioEZ</title>'
+    assert client.get('/bioez/assets/a.js').status_code == 200
+    assert client.get('/bioez/%2e%2e/%2e%2e/etc/passwd').text in ('<title>BioEZ</title>', '{"detail":"Not found."}')
+    assert client.get('/bioez/missing.js').status_code == 404
+
+
+@pytest.mark.parametrize('address,public', [
+    ('8.8.8.8', True), ('2606:4700:4700::1111', True), ('127.0.0.1', False), ('10.0.0.5', False), ('192.168.1.1', False), ('169.254.169.254', False),
+    ('100.64.0.1', False), ('0.0.0.0', False), ('::1', False), ('fd00::1', False), ('::ffff:10.0.0.1', False), ('64:ff9b::a00:1', False), ('224.0.0.1', False)])
+def test_which_addresses_are_public(address, public):
+    assert is_public(address) is public
+
+
+async def test_the_server_never_calls_its_own_network():
+    reached = []
+
+    async def record(request):
+        reached.append((request.url.host, request.headers['host'], request.extensions.get('sni_hostname')))
+        return httpx.Response(200)
+
+    async def names(host, _port):
+        return {'api.example.com': ['93.184.216.34'], 'inside.example.com': ['10.0.0.5'], 'mixed.example.com': ['93.184.216.34', '127.0.0.1']}.get(host, [host])
+    async with httpx.AsyncClient(transport=PublicOnlyTransport(httpx.MockTransport(record), names)) as client:
+        await client.get('https://api.example.com/v1')
+        for url in ('https://inside.example.com', 'https://mixed.example.com', 'http://api.example.com', 'https://127.0.0.1', 'https://169.254.169.254/latest'):
+            with pytest.raises(httpx.ConnectError):
+                await client.get(url)
+    assert reached == [('93.184.216.34', 'api.example.com', 'api.example.com')]
+
+
+async def test_services_on_the_visitors_own_computer_are_refused():
+    for config in ({'provider': 'ollama', 'model': 'llama', 'endpoint': 'http://127.0.0.1:11434/v1'},
+                   {'provider': 'compatible', 'model': 'x', 'endpoint': 'https://localhost:8443/v1', 'auth_mode': 'api_key'}):
+        with pytest.raises(ProviderError):
+            async for _ in web_provider(config, 'k').stream([{'role': 'user', 'content': 'hi'}]):
+                pass
+
+
+async def test_a_full_server_says_so_instead_of_dropping_work(monkeypatch):
+    monkeypatch.setattr(sessions_module, 'MAX_SESSIONS', 0)
+    pool = Sessions(FakeProvider)
+    with pytest.raises(sessions_module.Busy):
+        await pool.make_room()
+    await pool.close()

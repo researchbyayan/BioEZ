@@ -63,3 +63,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
     body: 'These Terms and Privacy Policy are plain-language templates for review by the owner and are not legal advice.',
   },
 ];
+
+/** Shown first in the Privacy Policy when BioEZ is used in a browser. */
+export const WEB_PRIVACY: LegalSection = {
+  heading: 'Using BioEZ in a browser',
+  body: 'In a browser, BioEZ runs on a server hosted by Render in the United States instead of on your computer. Where this policy says something is saved or calculated on your computer, it happens on that server. Your questions, images, chats, study data and AI keys pass through it, and it keeps a temporary working copy while you use BioEZ. That copy is removed after you sign out or stop using BioEZ for a while; the lasting copy is the online backup described below. A cookie keeps you signed in for up to 90 days. 3D models are downloaded from Hugging Face. Publik sign-in and dictation are available only in the desktop app.',
+};

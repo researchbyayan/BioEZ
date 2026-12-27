@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('bioez', {
   platform: process.platform,
   account: () => ipcRenderer.invoke('bioez:account'),
   signIn: (method, credentials) => ipcRenderer.invoke('bioez:sign-in', method, credentials),
+  cancelSignIn: () => ipcRenderer.invoke('bioez:sign-in-cancel'),
   resetPassword: email => ipcRenderer.invoke('bioez:auth-reset-password', email),
   sendVerificationEmail: email => ipcRenderer.invoke('bioez:auth-verify-email', email),
   signOut: () => ipcRenderer.invoke('bioez:sign-out'),

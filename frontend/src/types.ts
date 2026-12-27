@@ -57,6 +57,8 @@ export interface ModelDownloadStatus {
 }
 export interface Bridge {
   platform?:string;
+  /** Web only: why a sign-in that left the page did not finish. */
+  takeSignInProblem?():string;
   appInfo?():Promise<import('./About').AppInformation>;
   credits?():Promise<{entries:import('./About').Credit[]}>;
   license?(id:string):Promise<string>;
@@ -89,6 +91,7 @@ export interface Bridge {
   onModelStatus?(callback:(status:ModelDownloadStatus)=>void):()=>void;
   onShellAction?(listener:(action:'new-chat')=>void):()=>void;
   account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
+  cancelSignIn?():Promise<void>;
   signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;
   resetPassword?(email:string):Promise<{ok:boolean;message?:string}>;
   sendVerificationEmail?(email:string):Promise<{ok:boolean;message?:string}>;
@@ -137,4 +140,4 @@ export interface Bridge {
   onEvent(callback:(event:ChatEvent)=>void):()=>void;
   onBackdrop?(callback:(value:'light'|'dark')=>void):()=>void;
 }
-declare global {interface Window {bioez:Bridge} const __APP_VERSION__:string}
+declare global {interface Window {bioez:Bridge} const __APP_VERSION__:string;const __BUILD__:string}

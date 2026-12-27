@@ -122,10 +122,26 @@ async function restoreReturningPublikAccount({
   }
 }
 
+// Swap a renewable session for a new token, then for this computer's own long-lasting one.
+async function renewIdentity(identity, { refresh, register }) {
+  const next = await refresh(identity.cookie);
+  if (next.subject !== identity.subject) throw Object.assign(new Error('Your session changed.'), { code: 'SESSION_ENDED' });
+  return register({ ...identity, token: next.token, expires: next.expires, cookie: next.cookie, backup: false });
+}
+
+// The saved sign-in to start with, or null when the person has to sign in again. Being offline is not a reason to.
+async function restoreIdentity(saved, { refresh, register, now = Date.now() }) {
+  if (saved.expires > now) return saved;
+  if (!saved.cookie) return null;
+  try { return await renewIdentity(saved, { refresh, register }); }
+  catch (error) { return error?.code === 'SESSION_ENDED' ? null : { ...saved, backup: false }; }
+}
+
 function resolveActiveAccountMethod({ savedAccount, googleIdentity, openAccount, skipGate = false, now = Date.now() }) {
   const method = savedAccount?.method;
   if (method === 'google' || method === 'email') {
-    return googleIdentity?.expires > now ? method : null;
+    // A session that can still be renewed counts, for example while the computer is offline.
+    return googleIdentity?.expires > now || googleIdentity?.cookie ? method : null;
   }
   if (method === 'publik') {
     if (skipGate) return 'publik';
@@ -294,6 +310,8 @@ module.exports = {
   resolveCloudHistoryEndpoint,
   buildBackendEnv,
   restoreReturningPublikAccount,
+  renewIdentity,
+  restoreIdentity,
   resolveActiveAccountMethod,
   sendToWindow,
   safeExternalLink,

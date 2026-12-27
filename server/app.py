@@ -87,7 +87,8 @@ def encrypt_key(secret: bytes, user_id: str, slot: str, provider: str, api_key: 
     iv = os.urandom(NONCE_BYTES)
     aad = f"{user_id}|{slot}|{provider}".encode("utf-8")
     ciphertext = AESGCM(secret).encrypt(iv, api_key.encode("utf-8"), aad)
-    last4 = api_key[-4:] if len(api_key) >= 4 else api_key
+    # Stored unencrypted beside the ciphertext, so it may never be most of the key.
+    last4 = api_key[-4:] if len(api_key) >= 12 else ''
     return iv, ciphertext, last4
 
 

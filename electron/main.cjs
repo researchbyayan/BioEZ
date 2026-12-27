@@ -7,7 +7,7 @@ const { randomBytes, createHash } = require('node:crypto');
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { resolveRoute } = require('./protocol.cjs');
+const { resolveRoute, requestBody } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
 const {windowStyle} = require('./window-style.cjs');
 const publik = require('./publik.cjs');
@@ -21,6 +21,8 @@ const {
   resolveCloudHistoryEndpoint,
   buildBackendEnv,
   restoreReturningPublikAccount,
+  renewIdentity,
+  restoreIdentity,
   resolveActiveAccountMethod,
   sendToWindow,
   safeExternalLink,
@@ -198,27 +200,6 @@ const EMPTY_MASTERY = {
   topics: [],
   recent: [],
 };
-function requestBody(command, payload) {
-  if (command === 'resolveCitation') return {citation:payload.citation};
-  if (command === 'rewindConversation') return {before_message_id:payload.before_message_id};
-  if (command === 'suggestQuestion') {
-    const mode = payload.mode === 'mechanism' ? 'balanced' : payload.mode;
-    const cmd = ['versus','stepbystep','practice','calc'].includes(payload.command) ? payload.command : '';
-    return {mode, command: cmd};
-  }
-  if (command === 'updateConversation') return {title:payload.title,pinned:payload.pinned,...(typeof payload.archived==='boolean'?{archived:payload.archived}:{})};
-  if (command === 'proteinStructure') return {pdb:payload.pdb};
-  if (['saveConfig','saveVisionConfig','loadModels','tutorStart','createFlashcard','generateFlashcards','generateQuiz','recordQuizResult'].includes(command)) return payload;
-  if (command === 'tutorReply') return {text:payload.text};
-  if (command === 'tutorAction') return {action:payload.action};
-  if (command === 'reviewFlashcard') return {rating:payload.rating,fsrs:payload.fsrs};
-  if (command === 'gradeQuizQuestion') {
-    const {id:_id, ...rest} = payload;
-    return rest;
-  }
-  if (command === 'completeQuiz') return {results:payload.results};
-  return undefined;
-}
 function isAccountSessionExpired() {
   // Without an identity the backend is on the shared local store. A token that lapses mid-session is different:
   // the backend is still on this account's own store, so its chats and study data stay readable.
@@ -648,6 +629,29 @@ async function registerComputer(identity){
     return typeof token==='string'&&Number.isFinite(expires)?{...identity,token,expires,backup:true}:identity;
   }catch{return identity;}
 }
+const renewal={refresh:cookie=>require('./google-auth.cjs').refreshSession(cookie),register:registerComputer};
+// Until this computer has its own token, keep the short one alive and keep asking for the long one.
+let renewTimer;
+function scheduleRenewal(delay){
+  clearTimeout(renewTimer);
+  const identity=googleIdentity;
+  if(!identity?.cookie||identity.backup)return;
+  renewTimer=setTimeout(async()=>{
+    try{
+      const next=await renewIdentity(identity,renewal);
+      if(googleIdentity!==identity)return;
+      googleIdentity=next;
+      await writeSession(next);
+      if(next.backup&&openAccount?.subject===next.subject){openAccount.cloudToken=next.token;await startBackup();}
+      scheduleRenewal();
+    }catch(error){
+      if(googleIdentity!==identity)return;
+      if(error?.code!=='SESSION_ENDED')return scheduleRenewal(60000);
+      googleIdentity={...identity,cookie:undefined};sessionExpired=true;
+      await writeSession(googleIdentity);
+    }
+  },delay??Math.max(5000,identity.expires-Date.now()-60000));
+}
 let openAccount=null;
 async function openHistory(subject,cloudToken='',request=callBackend){
   await request('POST','/history/session',{subject,token:''});
@@ -674,6 +678,8 @@ function activeCloudToken(){
   if(publikVerified&&!publikLocked&&readAccount()?.method==='publik'){const c=publik.readCredential();if(c?.key)return c.key;}
   return null;
 }
+// Signed in, but without this computer's own token yet (offline, or the service was busy): an online copy may exist.
+const onlineCopyOutOfReach=()=>!!CLOUD_HISTORY_ENDPOINT&&!!googleIdentity?.cookie&&!activeCloudToken();
 async function pushProfileToCloud(profile){
   const tok=activeCloudToken();
   if(!tok)return;
@@ -738,16 +744,25 @@ ipcMain.handle('bioez:profile-save', async (event, raw) => {
 });
 const sessionFile=()=>path.join(app.getPath('userData'),'session.bin');
 let sessionExpired=false;
+// isEncryptionAvailable() says a keychain exists, not that this app can use it (it may be locked, or its key may have
+// changed). Encrypting something and reading it back is the only sure answer.
+let keychainWorks=null;
+function keychainUsable(){
+  if(keychainWorks!==null)return keychainWorks;
+  try{keychainWorks=!!safeStorage?.isEncryptionAvailable?.()&&safeStorage.decryptString(safeStorage.encryptString('probe'))==='probe';}
+  catch{keychainWorks=false;}
+  return keychainWorks;
+}
 async function writeSession(identity){
   try{
-    if(!identity||!safeStorage?.isEncryptionAvailable?.())return;
+    if(!identity||!keychainUsable())return;
     const encrypted=safeStorage.encryptString(JSON.stringify(identity));
     await writeAtomic(sessionFile(),encrypted,{mode:0o600});
   }catch{/* session stays in memory only if OS keychain is unavailable */}
 }
 function readSession(){
   try{
-    if(!safeStorage?.isEncryptionAvailable?.())return null;
+    if(!keychainUsable())return null;
     const raw=require('node:fs').readFileSync(sessionFile());
     const data=JSON.parse(safeStorage.decryptString(raw));
     return data&&typeof data.subject==='string'&&typeof data.token==='string'&&Number.isFinite(data.expires)?data:null;
@@ -810,6 +825,7 @@ ipcMain.handle('bioez:export-data', async (event) => {
 });
 ipcMain.handle('bioez:delete-all-chats', async (event) => {
   trusted(event);
+  if(onlineCopyOutOfReach())throw new Error('Your online backup could not be reached, so nothing was deleted. Check your connection and try again.');
   await backendReady;
   let conversations=[];
   try{conversations=await (await callBackend('GET','/conversations')).json();}catch{}
@@ -827,6 +843,7 @@ ipcMain.handle('bioez:delete-account', async (event, confirmText) => {
   if(confirmText!=='DELETE')return {ok:false,message:'Type DELETE to confirm account deletion.'};
   if(isAccountSessionExpired())return {ok:false,message:'Your session expired. Sign in again, then delete the account.'};
   const tok=activeCloudToken();
+  if(!tok&&onlineCopyOutOfReach())return {ok:false,message:'Your online backup could not be reached, so nothing was deleted. Check your connection and try again.'};
   if(tok){
     // Stop the backup first, so nothing is sent while the online copy is being deleted.
     try{
@@ -872,20 +889,24 @@ ipcMain.handle('bioez:auth-verify-email', async (event, email) => {
   try{return await require('./google-auth.cjs').sendVerificationEmail(email);}
   catch(e){return {ok:false,message:e?.message||'Could not send confirmation email.'};}
 });
+let signInAttempt;
+ipcMain.handle('bioez:sign-in-cancel', event => { trusted(event); signInAttempt?.abort(); });
 ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   trusted(event);
+  signInAttempt?.abort();
+  const attempt=signInAttempt=new AbortController();
   let historyPayload={};
   const previousIdentity=googleIdentity;
   sessionExpired=false;
   try{
     if(method==='google'){
-      googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'google');
+      googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'google',attempt.signal);
       historyPayload={subject:googleIdentity.subject,token:googleIdentity.token};
     }else if(method==='email'){
       if(credentials&&typeof credentials==='object'){
         googleIdentity=await require('./google-auth.cjs').emailSignIn({email:credentials.email,password:credentials.password,mode:credentials.mode==='signup'?'signup':'login'});
       }else{
-        googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'email');
+        googleIdentity=await require('./google-auth.cjs').googleSignIn(url=>shell.openExternal(url),'email',attempt.signal);
       }
       historyPayload={subject:googleIdentity.subject,token:googleIdentity.token};
     }else if(method==='publik'){
@@ -897,7 +918,8 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
     }else return {ok:false,message:'Unknown sign-in method.'};
   }catch(e){
     googleIdentity=previousIdentity;
-    return {ok:false,...(e?.code?{code:e.code}:{}),message:e?.message||'Sign-in did not finish. Try again.'};
+    const offline=e?.message==='fetch failed'||e?.name==='TimeoutError';
+    return {ok:false,...(typeof e?.code==='string'?{code:e.code}:{}),message:offline?'BioEZ needs internet to sign in. Check your connection and try again.':e?.message||'Sign-in did not finish. Try again.'};
   }
   if(method!=='publik'){googleIdentity=await registerComputer(googleIdentity);historyPayload.token=googleIdentity.backup?googleIdentity.token:'';}
   const {subject,token,key_hash}=historyPayload;
@@ -916,6 +938,7 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
     await matchServiceToSignIn('publik');
   }
   await writeAccount({method,subject,...(key_hash?{key_hash}:{})});
+  scheduleRenewal();
   return {ok:true,config:await (await callBackend('GET','/config')).json()};
 });
 const handleFatalError = createFatalErrorHandler({
@@ -967,13 +990,18 @@ else {
       });
     }else if(!skipGate&&(savedMethod==='google'||savedMethod==='email')){
       const restored=readSession();
-      if(restored&&restored.expires>Date.now()){
-        googleIdentity=restored;
-        gate=backendReady.then(()=>openHistory(restored.subject,restored.backup?restored.token:'')).then(()=>writeAccount({method:savedMethod,subject:restored.subject})).catch(()=>{googleIdentity=undefined;sessionExpired=true;});
-      }else if(restored){
-        sessionExpired=true;
-        gate=clearSession();
-      }
+      if(restored)gate=(async()=>{
+        const identity=await restoreIdentity(restored,renewal);
+        if(!identity){sessionExpired=true;return clearSession();}
+        if(identity!==restored)await writeSession(identity);
+        googleIdentity=identity;
+        try{
+          await backendReady;
+          await openHistory(identity.subject,identity.backup?identity.token:'');
+          await writeAccount({method:savedMethod,subject:identity.subject});
+          scheduleRenewal();
+        }catch{googleIdentity=undefined;sessionExpired=true;}
+      })();
     }
     gate.then(()=>{if(window&&!window.isDestroyed())loadApp();}).catch(()=>{});
     captureBridge.start();

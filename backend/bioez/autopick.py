@@ -12,6 +12,7 @@ PREFERRED = ['nemotron-3-ultra', 'claude-opus', 'gpt-5', 'gemini-3.5-pro', 'clau
              'qwen3.5-122b', 'kimi-k2', 'deepseek-v4', 'minimax-m3', 'gemini-3.5-flash', 'gpt-oss-120b', 'llama-4', 'mistral-large', 'gpt-oss-20b',
              'nemotron-3.5-lightning', 'nemotron-3.5-bolt']
 NOT_CHAT = re.compile(r'embed|rerank|guard|safety|reward|clip|parse|retriev|image|vision-?only|tts|whisper|asr|ocr|diffusion|flux|stable|coder|code|calibration|muse|translate', re.I)
+OPENROUTER = 'https://openrouter.ai/api/v1'
 STALL_SECONDS = 30
 PROBE_SECONDS = 25
 
@@ -26,6 +27,13 @@ def rank(ids):
         known = next((i for i, family in enumerate(PREFERRED) if family in lowered), len(PREFERRED))
         return (known, -size(model), model)
     return sorted((m for m in ids if not NOT_CHAT.search(m)), key=score)
+
+
+def free_only(ids):
+    """OpenRouter's free models, its own free router last. Its list mixes them with paid ones that a new
+    account cannot call and that would spend a funded account's money without asking. '~' marks aliases."""
+    free = rank([m for m in ids if m.endswith(':free') and not m.startswith('~')])
+    return free[:5] + ['openrouter/free'] * ('openrouter/free' in ids)
 
 
 async def works(provider):
@@ -43,7 +51,7 @@ async def works(provider):
 async def pick(config, key, provider_factory, candidates=10):
     """(best model, working backups) for this key, or (None, []) if nothing answers."""
     listed = [m['id'] for m in await provider_factory({**config, 'model': config.get('model') or 'auto'}, key).models()]
-    ranked = rank(listed)[:candidates]
+    ranked = free_only(listed) if (config.get('endpoint') or '').rstrip('/') == OPENROUTER else rank(listed)[:candidates]
     results = await asyncio.gather(*(works(provider_factory({**config, 'model': model}, key)) for model in ranked))
     working = [model for model, ok in zip(ranked, results) if ok]
     return (working[0], working[1:5]) if working else (None, [])

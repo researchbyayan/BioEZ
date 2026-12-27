@@ -21,6 +21,10 @@
 
 </div>
 
+## Use it in your browser
+
+Open **[BioEZ on the web](https://labezhq.onrender.com/bioez/)** and sign in. There is nothing to install. The desktop app adds offline dictation, Publik sign-in and local models.
+
 ## Download
 
 > **BioEZ has no public release yet.** Installers for macOS and Windows will appear on the [releases page](https://github.com/researchbyayan/BioEZ/releases). Until then, [build it from source](#build-from-source).
