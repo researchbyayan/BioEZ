@@ -2,6 +2,7 @@ import {_electron as electron,expect} from '@playwright/test';
 import {mkdtemp,rm,mkdir} from 'node:fs/promises';import {createServer} from 'node:http';import path from 'node:path';import os from 'node:os';
 import {root} from './python-path.mjs';
 import {evidence} from './evidence.mjs';
+import {calmWindow} from './slow-machines.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const profile=await mkdtemp(path.join(os.tmpdir(),'BioEZ release QA ü '));const packaged=process.argv.includes('--packaged');
 const captureReadme=process.argv.includes('--capture-readme');
@@ -21,7 +22,7 @@ let instance;
 try{
  const captureArgs=captureReadme?['--force-device-scale-factor=2']:[];
  instance=await electron.launch({...(executable?{executablePath:executable,args:captureArgs}:{args:[...captureArgs,path.join(root,'electron/main.cjs')]}),env:{...process.env,BIOEZ_PROFILE:profile,BIOEZ_SESSION_ONLY:'1'},timeout:60000});
- const page=await instance.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await instance.firstWindow();await calmWindow(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.evaluate(()=>localStorage.setItem('bioez-level','undergraduate'));
  await page.evaluate(config=>window.bioez.request('saveConfig',config),{provider:'compatible',endpoint:`http://127.0.0.1:${server.address().port}/v1`,model:captureReadme?'BioEZ demo':'release-fixture',auth_mode:'none'});await page.reload();
  if(process.argv.includes('--preview-only')||process.argv.includes('--capture-readme')){

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
 import {evidence} from './evidence.mjs';
+import {calmWindow} from './slow-machines.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const calls=[];
 const server=createServer((request,response)=>{
@@ -28,7 +29,7 @@ try{
  const args=packaged?[]:[path.join(root,'electron/main.cjs')];
  if(process.argv.includes('--no-sandbox'))args.push('--no-sandbox');
  app=await electron.launch({...(packaged?{executablePath:executable}:{}),args,env:{...process.env,BIOEZ_PROFILE:profile,BIOEZ_SESSION_ONLY:'1'},timeout:60000});
- const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await app.firstWindow();await calmWindow(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await expect(page.getByRole('textbox',{name:'Biology question'})).toBeVisible({timeout:60000});
  const welcome=page.getByRole('dialog',{name:'Welcome to BioEZ'});
  if(await welcome.isVisible().catch(()=>false)||await welcome.waitFor({timeout:5000}).then(()=>true,()=>false))await welcome.getByRole('radio',{name:/University/}).click();

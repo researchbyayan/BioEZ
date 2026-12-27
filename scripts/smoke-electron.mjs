@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {root} from './python-path.mjs';
 import {evidence} from './evidence.mjs';
+import {calmWindow} from './slow-machines.mjs';
 process.env.BIOEZ_TEST_SKIP_PUBLIK='1'; // throwaway test profiles skip Sign in with publik
 const packaged=process.argv.includes('--packaged');
 const localOllama=process.argv.includes('--local-ollama');
@@ -41,7 +42,7 @@ if(process.argv.includes('--no-sandbox'))args.push('--no-sandbox');
 let instance;
 try{
   instance=await electron.launch({executablePath,args,env:{...process.env,BIOEZ_PROFILE:profile,BIOEZ_SESSION_ONLY:'1'},timeout:60000});
-  const page=await instance.firstWindow();
+  const page=await instance.firstWindow();await calmWindow(page);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await expect(page.getByRole('heading',{name:/Biology, clearer/})).toBeVisible();
   // Exercise the real main-process window actions, not a mocked renderer bridge. Xvfb has no
