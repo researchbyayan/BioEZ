@@ -133,8 +133,14 @@ test('shared/hf-assets-manifest.json is valid and matches all 33 repo GLB files'
     assert.equal(entry.sha256, sha256Hex(buf));
   }
 
-  // Unconfigured repo/revision yields null from resolveEntry.
-  assert.equal(resolveEntry(manifest, 'model', 'animal-cell'), null);
+  // Uploaded models resolve to a link pinned to one exact Hugging Face version.
+  for (const id of ids) {
+    assert.equal(
+      resolveEntry(manifest, 'model', id)?.url,
+      `https://huggingface.co/${manifest.repo}/resolve/${manifest.revision}/models/${id}.glb`,
+    );
+  }
+  // Dictation and primer3 have not been uploaded yet.
   assert.equal(resolveEntry(manifest, 'dictation', 'mac-arm64'), null);
   assert.equal(resolveEntry(manifest, 'primer3', 'mac-arm64'), null);
 });

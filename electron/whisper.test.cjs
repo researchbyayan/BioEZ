@@ -13,6 +13,8 @@ const { systemTar } = require('./hf-assets.cjs');
 const { MODEL_NAME, MAX_WAV_BYTES, createDictation } = require('./whisper.cjs');
 
 const VALID_REV = 'd'.repeat(40);
+// The stand-in whisper programs are #! scripts, which Windows cannot start directly.
+const CAN_RUN_SCRIPTS = process.platform !== 'win32';
 
 function sha256Hex(buf) {
   return createHash('sha256').update(buf).digest('hex');
@@ -179,7 +181,7 @@ test('createDictation supports download progress, cancel mid-download, error rec
         cancelResult = dictation.cancel();
       }
     },
-    options: { retryDelays: [] },
+    options: { retryDelays: [], tar: systemTar() },
   });
 
   // 1. Start download, wait for first chunk to be written, then cancel deterministically.
@@ -205,7 +207,7 @@ test('createDictation supports download progress, cancel mid-download, error rec
   assert.ok(events.some(e => e.state === 'ready'));
 });
 
-test('createDictation transcribes WAV via stdin without temp files, and handles crash, timeout, and invalid/oversized WAV', async t => {
+test('createDictation transcribes WAV via stdin without temp files, and handles crash and timeout', { skip: !CAN_RUN_SCRIPTS }, async t => {
   const workDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'bioez-whisper-run-'));
   t.after(() => fsp.rm(workDir, { recursive: true, force: true }));
 
@@ -271,13 +273,19 @@ test('createDictation transcribes WAV via stdin without temp files, and handles 
   });
   await assert.rejects(() => slowDict.transcribe(wavB64), /timed out/i);
 
+});
+
+test('createDictation rejects invalid, empty, short and oversized WAV without starting whisper-cli', async t => {
+  const workDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'bioez-whisper-invalid-'));
+  t.after(() => fsp.rm(workDir, { recursive: true, force: true }));
+
   // Invalid WAV header, empty, short, and over-limit (>12 MB) reject without spawning.
   let spawnAvoided = true;
   const guardDict = createDictation({
     userDataDir: workDir,
     findOwn: () => {
       spawnAvoided = false;
-      return { binary: okBin, model: modelFile };
+      return { binary: 'unused', model: 'unused' };
     },
   });
   await assert.rejects(() => guardDict.transcribe(''), /No audio recorded/);
@@ -339,12 +347,13 @@ test('createDictation downloads, verifies, unpacks, and runs whisper-cli against
     arch: 'arm64',
     findOwn: () => null,
     fetchImpl: (url, init) => fetch(String(url).replace('https://huggingface.co', base), init),
-    options: { retryDelays: [] },
+    options: { retryDelays: [], tar: systemTar() },
   });
 
   const result = await dict.download();
   assert.equal(result.state, 'ready');
   assert.equal(hits, 1);
+  if (!CAN_RUN_SCRIPTS) return;
   const text = await dict.transcribe(makeValidWav(96).toString('base64'));
   assert.equal(text, 'Mitosis divides the nucleus');
 });

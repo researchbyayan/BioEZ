@@ -15,6 +15,8 @@ from bioez import bio_tools, cli_tools
 
 VALID_REV = 'a' * 40
 VALID_SHA = 'b' * 64
+# The stand-in primer3 programs are #! scripts, which Windows cannot start directly.
+needs_script_programs = pytest.mark.skipif(os.name == 'nt', reason='Windows cannot run #! scripts')
 
 
 def _make_manifest(
@@ -475,11 +477,12 @@ def test_tar_path_traversal_symlink_and_size_cap_rejected(tmp_path, monkeypatch,
     assert not (tmp_path / 'evil.txt').exists()
 
 
+@needs_script_programs
 def test_cli_execution_normal_pair_clean_env_and_no_shell(tmp_path, monkeypatch):
     monkeypatch.setattr(cli_tools, 'TOOL_TIMEOUT_S', 20.0)
     tool_dir = _make_fake_primer3_scripts(tmp_path / 'tools', mode='normal')
     monkeypatch.setenv('BIOEZ_PRIMER3_DIR', str(tool_dir))
-    monkeypatch.setenv('OPENAI_API_KEY', 'sk-secret-value')
+    monkeypatch.setenv('OPENAI_API_KEY', 'sk-fake-secret-value')
     monkeypatch.setenv('HF_TOKEN', 'hf_secret_token')
     monkeypatch.setenv('HTTP_PROXY', 'http://proxy.invalid:8080')
 
@@ -514,6 +517,7 @@ def test_cli_execution_normal_pair_clean_env_and_no_shell(tmp_path, monkeypatch)
     assert len(seen_calls) == 7  # 2 * (oligotm + hairpin + homodimer) + 1 heterodimer
 
 
+@needs_script_programs
 def test_cli_execution_no_secondary_structure_returns_none_dg(tmp_path, monkeypatch):
     monkeypatch.setattr(cli_tools, 'TOOL_TIMEOUT_S', 20.0)
     for mode in ('no_structure', 'inf_dg'):
@@ -527,6 +531,7 @@ def test_cli_execution_no_secondary_structure_returns_none_dg(tmp_path, monkeypa
         assert row['self_dimer_dg'] is None
 
 
+@needs_script_programs
 def test_cli_tool_crash_and_timeout_do_not_leak_sequence(tmp_path, monkeypatch):
     secret_seq = 'ATGGTGCATCTGACTCCTGA'
 
@@ -569,6 +574,7 @@ def test_over_limits_rejected_before_spawning_tool_or_downloading(tmp_path, monk
         bio_tools.primers_result([{'name': 'Bad', 'sequence': 'ATGGTGCATCTGACTCCTGX'}])
 
 
+@needs_script_programs
 def test_bio_tools_falls_back_to_cli_when_python_primer3_absent(tmp_path, monkeypatch):
     monkeypatch.setattr(cli_tools, 'TOOL_TIMEOUT_S', 20.0)
     tool_dir = _make_fake_primer3_scripts(tmp_path / 'fallback', mode='normal')
@@ -593,6 +599,7 @@ def test_load_assets_manifest_env_override(tmp_path, monkeypatch):
     assert loaded == manifest_data
 
 
+@needs_script_programs
 def test_real_local_http_server_download_resume_verify_and_run_primer3(tmp_path, monkeypatch):
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

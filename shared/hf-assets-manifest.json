@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "repo": "",
-  "revision": "",
+  "repo": "researchbyayan/BioEZ-assets",
+  "revision": "035f4d3ca2108de62e019ffd959bac18d5df9560",
   "models": {
     "animal-cell": {
       "path": "models/animal-cell.glb",
