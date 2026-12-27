@@ -32,6 +32,29 @@ export interface UserProfile{
   consent_at:string;
   updates_opt_in:boolean;
 }
+export interface WhisperStatus {
+  available:boolean;
+  state?:'ready'|'missing'|'downloading'|'checking'|'unpacking'|'error'|'unavailable';
+  model:string|null;
+  percent?:number;
+  received?:number;
+  total?:number;
+  message?:string;
+}
+export interface ModelLoadResult {
+  ok:boolean;
+  data?:Uint8Array;
+  cancelled?:boolean;
+  message?:string;
+}
+export interface ModelDownloadStatus {
+  id:string;
+  state:'checking'|'downloading'|'ready'|'error'|'cancelled';
+  percent?:number;
+  received?:number;
+  total?:number;
+  message?:string;
+}
 export interface Bridge {
   platform?:string;
   appInfo?():Promise<import('./About').AppInformation>;
@@ -56,8 +79,14 @@ export interface Bridge {
   request(command:'rewindConversation',payload:{id:string;before_message_id:string}):Promise<{id:string;messages:Message[]}>;
   windowAction(action:'minimize'|'toggle-maximize'|'toggle-fullscreen'|'close'|'repaint'):Promise<boolean>;
   zoom?(action:'in'|'out'|'reset'):Promise<number>;
-  whisperStatus?():Promise<{available:boolean;model:string|null}>;
+  whisperStatus?():Promise<WhisperStatus>;
+  whisperDownload?():Promise<WhisperStatus>;
+  whisperCancel?():Promise<WhisperStatus>;
+  onWhisperStatus?(callback:(status:WhisperStatus)=>void):()=>void;
   transcribe?(wavBase64:string):Promise<{text:string}>;
+  loadModel?(id:string):Promise<ModelLoadResult>;
+  cancelModel?(id:string):Promise<{ok:boolean}>;
+  onModelStatus?(callback:(status:ModelDownloadStatus)=>void):()=>void;
   onShellAction?(listener:(action:'new-chat')=>void):()=>void;
   account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
   signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;

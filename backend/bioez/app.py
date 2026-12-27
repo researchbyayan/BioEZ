@@ -14,7 +14,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 from .models import Block, ChatRequest, ProviderConfig, GeminiModelsRequest
 from .storage import Store, Credentials, move_history, move_services
-from .providers import Provider, ProviderError, SYSTEM
+from .providers import Provider, ProviderError
+from .prompt import build_system
 from .answer_format import decode_answer, readable_fallback, biology_markdown
 from .lazy import lazy, lazy_function
 _biology = lazy('bioez.biology')
@@ -140,10 +141,22 @@ def _prose_mentions_formula(prose_text: str, formula: str) -> bool:
         return True
     cleaned = re.sub(r'\\(?:ce|text|mathrm|mathbf)\{([^{}]*)\}', r' \1 ', prose_text)
     cleaned = re.sub(r'[_^{}]', '', cleaned)
-    for token in re.findall(r'[A-Z][A-Za-z0-9₀-₉⁰-⁹⁺⁻+-]{1,40}', cleaned):
+    for token in re.findall(r'[A-Z][A-Za-z0-9₀-₉⁰-⁹⁺⁻+-]{0,40}', cleaned):
         if normalize_formula(token) == target:
             return True
     return False
+
+
+_ELEMENT_SYMBOLS = {
+    'sodium': 'Na', 'sodium ion': 'Na',
+    'potassium': 'K', 'potassium ion': 'K',
+    'chloride': 'Cl', 'chloride ion': 'Cl', 'chlorine': 'Cl',
+    'calcium': 'Ca', 'calcium ion': 'Ca',
+    'magnesium': 'Mg', 'magnesium ion': 'Mg',
+    'iron': 'Fe', 'iron ion': 'Fe',
+    'zinc': 'Zn', 'zinc ion': 'Zn',
+    'hydrogen': 'H', 'hydrogen ion': 'H', 'proton': 'H',
+}
 
 
 def _prose_mentions_molecule(prose_text: str, block: dict) -> bool:
@@ -152,12 +165,121 @@ def _prose_mentions_molecule(prose_text: str, block: dict) -> bool:
     norm_prose = re.sub(r'\s+', ' ', prose_text.replace('\u2013', '-').replace('\u2212', '-').replace('\u2032', "'")).casefold()
     candidates = [block.get('name', ''), block.get('label', ''), block.get('iupac_name', '')]
     names = [re.sub(r'\s+', ' ', c.strip().replace('\u2013', '-').replace('\u2212', '-').replace('\u2032', "'")).casefold() for c in candidates if isinstance(c, str) and c.strip()]
-    if not names or not any(n in norm_prose for n in names):
-        return False
     formula = (block.get('formula') or '').strip()
     if formula:
-        return _prose_mentions_formula(prose_text, formula)
-    return True
+        # Non-chemical formula strings that merely repeat the macromolecule name (e.g. name="DNA", formula="DNA")
+        # should not keep an unmatched pictureless stub on screen when prose already discusses it.
+        if formula.casefold() in names and any(n in norm_prose for n in names):
+            return True
+        if _prose_mentions_formula(prose_text, formula):
+            if any(n in norm_prose for n in names):
+                return True
+            # Simple monatomic ions (K+, Na+, Cl-) may be written by symbol in prose even if the block is named "Potassium".
+            if re.fullmatch(r'[A-Z][a-z]?\d*[+-]', formula):
+                return True
+        return False
+    if not names:
+        return False
+    if any(n in norm_prose for n in names):
+        return True
+    # Bare monatomic element stubs without a formula (e.g. {"name":"Sodium"}) are redundant when prose mentions Na+/Na.
+    for n in names:
+        sym = _ELEMENT_SYMBOLS.get(n)
+        if sym and re.search(rf'(?<![A-Za-z]){re.escape(sym)}(?:[0-9₀-₉⁰-⁹]*[+\-⁺⁻]|(?![A-Za-z]))', prose_text):
+            return True
+    return False
+
+
+_EMBEDDED_BLOCK_TYPES = {'molecule', 'clarification', 'sequence', 'rna_fold', 'gene_map', 'primers', 'protein', 'diagram'}
+
+
+def _extract_embedded_blocks(blocks: list) -> list:
+    """Promote complete structured block JSON accidentally embedded inside markdown text."""
+    expanded = []
+    decoder = json.JSONDecoder()
+    for item in blocks:
+        if not (isinstance(item, dict) and item.get('type') == 'markdown' and isinstance(item.get('text'), str)):
+            expanded.append(item)
+            continue
+        text = item['text']
+        if '"type"' not in text and '"blocks"' not in text:
+            expanded.append(item)
+            continue
+        # Only inspect outside fenced code blocks.
+        parts = re.split(r'(```[\s\S]*?```)', text)
+        extracted = []
+        for idx in range(0, len(parts), 2):
+            seg = parts[idx]
+            if '"type"' not in seg and '"blocks"' not in seg:
+                continue
+            out = []
+            pos = 0
+            n = len(seg)
+            while pos < n:
+                brace = seg.find('{', pos)
+                if brace == -1:
+                    out.append(seg[pos:])
+                    break
+                # Handle extra accidental braces like {{{"blocks":[{{"type":...}}]}}
+                raw_start = brace
+                cand_start = brace
+                while cand_start + 1 < n and seg[cand_start + 1] == '{':
+                    cand_start += 1
+                parsed = None
+                parsed_end = None
+                try:
+                    val, end = decoder.raw_decode(seg, cand_start)
+                    parsed, parsed_end = val, end
+                except ValueError:
+                    # Also try normalizing doubled braces inside a triple-brace leak.
+                    if cand_start > raw_start:
+                        slice_end = seg.find('\n\n', raw_start)
+                        snippet = seg[raw_start:(slice_end if slice_end != -1 else n)]
+                        collapsed = re.sub(r'\{\{+', '{', snippet)
+                        collapsed = re.sub(r'\}\}+', '}', collapsed)
+                        try:
+                            val, _ = decoder.raw_decode(collapsed, 0)
+                            parsed, parsed_end = val, raw_start + len(snippet)
+                        except ValueError:
+                            pass
+                if isinstance(parsed, dict):
+                    promoted = []
+                    if isinstance(parsed.get('blocks'), list) and parsed['blocks'] and all(isinstance(b, dict) and b.get('type') in _EMBEDDED_BLOCK_TYPES for b in parsed['blocks']):
+                        promoted = parsed['blocks']
+                    elif parsed.get('type') in _EMBEDDED_BLOCK_TYPES:
+                        promoted = [parsed]
+                    if promoted:
+                        out.append(seg[pos:raw_start])
+                        extracted.extend(promoted)
+                        while parsed_end < n and seg[parsed_end] == '}':
+                            parsed_end += 1
+                        # Strip trailing leaked JSON suffix such as `],"follow_ups":[...]}` or `],"references":[...]}`
+                        tail = seg[parsed_end:]
+                        tail_m = re.match(r'^\s*\]?\s*,\s*"(?:follow_ups|references)"\s*:', tail)
+                        if tail_m:
+                            wrapped = '{' + tail[tail.find('"'):]
+                            try:
+                                _, wend = decoder.raw_decode(wrapped, 0)
+                                parsed_end += tail.find('"') + (wend - 1)
+                                while parsed_end < n and seg[parsed_end] in '}] \t':
+                                    parsed_end += 1
+                            except ValueError:
+                                pass
+                        else:
+                            # Clean dangling JSON array separators (',' or ',]' or ']') between/after embedded objects.
+                            dangling = re.match(r'^[ \t]*(?:,[ \t]*\]?|\]+)(?=\s*(?:\{|"|\n|$))', tail)
+                            if dangling:
+                                parsed_end += dangling.end()
+                        pos = parsed_end
+                        continue
+                out.append(seg[pos:brace + 1])
+                pos = brace + 1
+            parts[idx] = ''.join(out)
+        cleaned_text = ''.join(parts).strip()
+        if cleaned_text:
+            expanded.append({**item, 'text': cleaned_text})
+        expanded.extend(extracted)
+    return expanded
 
 
 def prepare_answer(text):
@@ -175,7 +297,7 @@ def prepare_answer(text):
             joined[-1]={**joined[-1],'text':joined[-1]['text'].rstrip()+'\n'+item['text'].strip()}
         else:
             joined.append(item)
-    data['blocks']=joined
+    data['blocks']=_extract_embedded_blocks(joined)
     for item in data['blocks']:
         try:
             if isinstance(item,dict) and item.get('type') in ('reaction','mechanism','resonance'):
@@ -209,11 +331,365 @@ def prepare_answer(text):
     if prose_text:
         result = [
             b for b in result
-            if not (isinstance(b, dict) and b.get('type') == 'molecule' and not b.get('svg') and _prose_mentions_molecule(prose_text, b))
+            if not (isinstance(b, dict) and b.get('type') == 'molecule' and not b.get('svg')
+                    # A card with neither a picture nor a formula shows nothing the text does not already say.
+                    and (not (b.get('formula') or '').strip() or _prose_mentions_molecule(prose_text, b)))
         ]
+    # Deduplicate identical blocks emitted repeatedly in the same turn.
+    deduped, seen_keys = [], set()
+    for b in result:
+        if not isinstance(b, dict):
+            deduped.append(b)
+            continue
+        btype = b.get('type')
+        key = None
+        if btype == 'molecule':
+            key = ('mol-id', b['molecule_id']) if b.get('molecule_id') else (
+                'mol-nf',
+                (b.get('name') or b.get('label') or '').strip().casefold(),
+                (b.get('formula') or '').strip().casefold(),
+            )
+        elif btype == 'diagram':
+            key = ('diag', b.get('name', ''), b.get('focus', ''), b.get('cut', ''))
+        elif btype == 'sequence':
+            key = ('seq', b.get('kind', ''), b.get('sequence', ''))
+        elif btype == 'rna_fold':
+            key = ('rna', b.get('sequence', ''))
+        elif btype == 'protein':
+            key = ('prot', b.get('uniprot', ''), b.get('pdb', ''))
+        elif btype == 'gene_map':
+            key = ('gmap', b.get('accession', ''), b.get('title', ''), b.get('length', 0))
+        elif btype == 'markdown':
+            norm_md = re.sub(r'\s+', ' ', (b.get('text') or '').strip())
+            if len(norm_md) >= 24:
+                key = ('md', norm_md)
+        if key is not None:
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+        deduped.append(b)
+    result = deduped
     if result and (refs:=references(data.get("references",[]))):
         result[0]["references"]=refs
     return clean_prose(result), failed
+
+def _norm_search_text(text: str) -> str:
+    return re.sub(r'\s+', ' ', (text or '').replace('\u2013', '-').replace('\u2014', '-').replace('\u2212', '-').replace('\u2032', "'")).casefold()
+
+
+def _word_in_text(term: str, norm_text: str) -> bool:
+    t = _norm_search_text(term).strip()
+    if len(t) < 2:
+        return False
+    suffix = 's?' if len(t) >= 5 and t.isalpha() else ''
+    return bool(re.search(rf'(?<![a-z0-9]){re.escape(t)}{suffix}(?![a-z0-9])', norm_text))
+
+
+_ACID_BASE_PAIRS = (
+    ('glutamate', 'glutamic acid'), ('aspartate', 'aspartic acid'), ('malate', 'malic acid'),
+    ('lactate', 'lactic acid'), ('pyruvate', 'pyruvic acid'), ('citrate', 'citric acid'),
+    ('acetate', 'acetic acid'), ('succinate', 'succinic acid'), ('fumarate', 'fumaric acid'),
+    ('oxaloacetate', 'oxaloacetic acid'), ('formate', 'formic acid'), ('butyrate', 'butyric acid'),
+    ('folate', 'folic acid'), ('ascorbate', 'ascorbic acid'), ('bicarbonate', 'hydrogen carbonate'),
+)
+
+_DIAGRAM_EXTRA_STEMS = {
+    'bacterium': ('bacteri', 'prokaryot', 'peptidoglycan', 'gram-positive', 'gram-negative', 'gram positive', 'gram negative', 'nucleoid', 'plasmid'),
+    'animal-cell': ('animal cell', 'eukaryot', 'organelle', 'endoplasmic', 'golgi', 'lysosome', 'centrosome', 'cytoplasm'),
+    'plant-cell': ('plant cell', 'vacuole', 'chloroplast', 'cell wall', 'plasmodesmata', 'eukaryot'),
+    'plant-stoma': ('stoma', 'stomata', 'guard cell', 'transpiration', 'photosynthes', 'leaf'),
+    'ls-mitochondrion': ('mitochondri', 'cristae', 'oxidative phosphorylation', 'krebs', 'citric acid', 'electron transport'),
+    'ls-chloroplast': ('chloroplast', 'thylakoid', 'granum', 'grana', 'stroma', 'photosystem', 'photosynthes'),
+    'organ-kidney': ('kidney', 'renal', 'nephron', 'glomerul', 'ureter', 'urinary', 'loop of henle'),
+    'ls-kidney': ('kidney', 'renal', 'nephron', 'glomerul', 'ureter', 'urinary'),
+    'organ-heart': ('heart', 'cardiac', 'atrium', 'ventricle', 'aorta', 'vena cava', 'myocardi', 'valve'),
+    'ls-heart': ('heart', 'cardiac', 'atrium', 'ventricle', 'aorta', 'vena cava', 'myocardi', 'valve'),
+    'organ-lungs': ('lung', 'alveol', 'bronch', 'pulmonary', 'trachea', 'gas exchange'),
+    'organ-liver': ('liver', 'hepat', 'bile', 'urea cycle'),
+    'organ-spleen': ('spleen', 'splenic', 'red pulp', 'white pulp', 'marginal zone'),
+    'human-skeleton': ('skelet', 'bone', 'femur', 'skull', 'spine', 'vertebra', 'rib', 'humerus', 'tibia', 'pelvis', 'marrow', 'osteoblast', 'osteocyte', 'osteoclast'),
+    'human-muscles': ('muscl', 'gluteus', 'biceps', 'triceps', 'quadriceps', 'deltoid', 'sarcomere', 'myosin', 'actin', 'myofibril'),
+    'vs-skin': ('skin', 'epiderm', 'dermis', 'keratinocyt', 'melanocyt', 'integument', 'stratum'),
+    'ts-spinal-cord': ('spinal', 'hemisection', 'dorsal column', 'spinothalamic', 'corticospinal', 'funiculus', 'grey matter', 'gray matter', 'white matter'),
+    'mitosis-stages': ('mitosis', 'mitotic', 'meiosis', 'cell division', 'prophase', 'metaphase', 'anaphase', 'telophase', 'cytokinesis', 'chromatid'),
+    'dna-double-helix': ('dna', 'double helix', 'nucleotide', 'base pair', 'deoxyribose', 'codon', 'gene', 'chromosom', 'transcription', 'replication', 'crispr', 'cas9'),
+    'virus-hiv': ('hiv', 'retrovir', 'tar rna', 'reverse transcriptase', 'gp120'),
+}
+
+_DIAGRAM_STOPWORDS = {
+    'human', 'system', 'section', 'longitudinal', 'transverse', 'vertical', 'and', 'of', 'the',
+    'in', 'a', 'an', 'cell', 'cells', 'structure', 'stages', 'model', 'female', 'male', 'long',
+    'small', 'large', 'compact', 'organ', 'body', 'animal', 'animals', 'plant', 'plants',
+    'fungus', 'fungi', 'protist', 'protists', 'virus', 'viruses', 'microbe', 'microbes',
+    'ts', 'ls', 'vs', 'wall', 'membrane', 'layer', 'space', 'tube', 'ring', 'part', 'left', 'right',
+    'upper', 'lower', 'inner', 'outer', 'base', 'pair', 'side', 'head', 'tail', 'neck', 'cortex',
+    'medulla', 'capsule', 'fluid', 'matrix', 'tissue', 'fiber', 'fibers', 'band', 'zone', 'lobe',
+    'duct', 'canal', 'pore', 'sac', 'cavity', 'surface', 'region', 'border', 'margin', 'line',
+    'branch', 'trunk', 'plate', 'core', 'coat', 'sheath', 'envelope', 'stalk', 'foot', 'cap',
+    'channel', 'pump', 'chain', 'strand', 'group', 'blood', 'vessel', 'vessels', 'artery', 'vein', 'nerve',
+}
+
+
+def _molecule_mentioned(block: dict, raw_ctx: str, norm_ctx: str) -> bool:
+    terms = []
+    for k in ('name', 'label', 'iupac_name'):
+        v = block.get(k)
+        if isinstance(v, str) and v.strip():
+            terms.append(v.strip())
+    formula = (block.get('formula') or '').strip()
+    mid = block.get('molecule_id')
+    if mid:
+        from .molecules import catalog as mol_catalog
+        entry = next((m for m in mol_catalog() if m.get('id') == mid), None)
+        if entry:
+            for v in (entry.get('name', ''), *entry.get('aliases', []), entry.get('iupac_name', '')):
+                if isinstance(v, str) and v.strip():
+                    terms.append(v.strip())
+            if not formula:
+                formula = (entry.get('formula') or '').strip()
+    expanded = []
+    for t in terms:
+        expanded.append(t)
+        nt = _norm_search_text(t)
+        stripped = re.sub(r'^(?:[dl]|dl|alpha|beta|gamma|cis|trans)-', '', nt).strip()
+        if stripped and stripped != nt:
+            expanded.append(stripped)
+        for a, b in _ACID_BASE_PAIRS:
+            if a in nt:
+                expanded.append(b)
+            if b in nt:
+                expanded.append(a)
+    for t in expanded:
+        if _word_in_text(t, norm_ctx):
+            return True
+    if formula and _prose_mentions_formula(raw_ctx, formula):
+        return True
+    return False
+
+
+def _diagram_mentioned(block: dict, norm_ctx: str) -> bool:
+    name = (block.get('name') or '').strip()
+    if not name:
+        return True
+    stems = list(_DIAGRAM_EXTRA_STEMS.get(name, ()))
+    from .bio_tools import diagram_catalog
+    entry = next((d for d in diagram_catalog() if d.get('id') == name), None)
+    words = []
+    if entry:
+        for src in (entry.get('id', '').replace('-', ' '), entry.get('title', ''), entry.get('group', '')):
+            for w in re.findall(r'[a-z]{3,}', _norm_search_text(src)):
+                if w not in _DIAGRAM_STOPWORDS:
+                    words.append(w)
+        for part in entry.get('parts', []):
+            for w in re.findall(r'[a-z]{5,}', _norm_search_text(part.get('label', ''))):
+                if w not in _DIAGRAM_STOPWORDS:
+                    words.append(w)
+    else:
+        for w in re.findall(r'[a-z]{3,}', _norm_search_text(name.replace('-', ' '))):
+            if w not in _DIAGRAM_STOPWORDS:
+                words.append(w)
+    if block.get('focus_label'):
+        for w in re.findall(r'[a-z]{4,}', _norm_search_text(block['focus_label'])):
+            if w not in _DIAGRAM_STOPWORDS:
+                words.append(w)
+    for stem in stems:
+        if stem in norm_ctx:
+            return True
+    for w in set(words):
+        if _word_in_text(w, norm_ctx):
+            return True
+    return False
+
+
+_ASKS_FOR_VISUAL = re.compile(r'\b(?:show|draw|sketch|illustrate|visuali[sz]e|diagrams?|pictures?|images?|figures?|models?|3d|structures?|label)\b', re.I)
+_ENGLISH = re.compile(r'\b(?:the|and|is|are|of|that|with|what|how|why|does|have|has|from|this|which|by|it|its)\b', re.I)
+
+
+def _reads_as_english(text: str) -> bool:
+    words = re.findall(r'[^\W\d_]+', text)
+    return len(_ENGLISH.findall(text)) >= max(1, len(words) * 0.06)
+
+
+def filter_unmentioned_cards(blocks: list, question: str = '') -> list:
+    """Drop spurious molecule or diagram cards mentioned in neither the question nor the prose."""
+    prose_parts = []
+    for b in blocks:
+        if isinstance(b, dict) and b.get('type') == 'markdown' and isinstance(b.get('text'), str):
+            # Exclude meta-disclaimer sentences such as "An L.S. kidney diagram is not relevant here."
+            cleaned = re.sub(r'[^.\n]*\bdiagram\b[^.\n]*(?:not relevant|not part of|only to satisfy|does not depict)[^.\n]*\.?', '', b['text'], flags=re.I)
+            prose_parts.append(cleaned)
+    raw_ctx = ((question or '') + '\n' + '\n'.join(prose_parts)).strip()
+    # Card names are English, so text in another language cannot be matched against them.
+    if not raw_ctx or not _reads_as_english(raw_ctx):
+        return blocks
+    norm_ctx = _norm_search_text(raw_ctx)
+    kept = []
+    for b in blocks:
+        if not isinstance(b, dict):
+            kept.append(b)
+            continue
+        btype = b.get('type')
+        if btype == 'molecule' and not _molecule_mentioned(b, raw_ctx, norm_ctx):
+            continue
+        if btype == 'diagram' and not _diagram_mentioned(b, norm_ctx):
+            continue
+        kept.append(b)
+    visual = lambda items: any(isinstance(b, dict) and b.get('type') in ('molecule', 'diagram') for b in items)
+    # "Show me a picture of it" names nothing: never answer a request for a picture without one.
+    if _ASKS_FOR_VISUAL.search(question or '') and visual(blocks) and not visual(kept):
+        return blocks
+    return kept or blocks
+
+
+# General guidance ("primer GC should be 40-60%") is not a claim about the learner's own sequence.
+_GUIDANCE = re.compile(r'\b(?:should|ideal(?:ly)?|typical(?:ly)?|usual(?:ly)?|general(?:ly)?|optimal|recommend\w*|target|aim|between|range|under|below|above|within|less than|more than|greater than|at least|at most|average\w*|common(?:ly)?|concern|threshold|genome|each|per|stack\w*|contribut\w*|penalt\w*)\b|[<>≤≥]|\d\s*(?:-|to)\s*\d+(?:\.\d+)?\s*(?:%|°)', re.I)
+
+
+def _claims(pattern: str, prose: str):
+    """Matches of pattern, skipping sentences that give general guidance instead of a result."""
+    for m in re.finditer(pattern, prose, re.I):
+        start = max(prose.rfind('\n', 0, m.start()), prose.rfind('. ', 0, m.start())) + 1
+        end = re.search(r'\.\s|\n|$', prose[m.end():])
+        if not _GUIDANCE.search(prose[start:m.end() + end.start()]):
+            yield m
+
+
+def tool_contradiction_issue(blocks: list) -> str | None:
+    """Detect prose numbers/structures contradicting BioEZ's own calculated sequence/rna_fold/primers cards."""
+    if any(isinstance(b, dict) and b.get('type') in ('error', 'clarification') for b in blocks):
+        return None
+    prose = '\n'.join(b.get('text', '') for b in blocks if isinstance(b, dict) and b.get('type') == 'markdown' and isinstance(b.get('text'), str))
+    if not prose.strip():
+        return None
+    norm_prose = prose.replace('\u2212', '-').replace('\u2013', '-').replace('\u2014', '-')
+
+    # 1. Sequence blocks (Biopython).
+    seq_blocks = [b for b in blocks if isinstance(b, dict) and b.get('type') == 'sequence' and b.get('kind') in ('dna', 'rna')]
+    if seq_blocks:
+        gcs, lengths, valid_rc = [], [], set()
+        summaries = []
+        for sb in seq_blocks:
+            facts = dict(sb.get('facts') or [])
+            if isinstance(sb.get('length'), int):
+                lengths.append(sb['length'])
+            m_gc = re.search(r'(\d+(?:\.\d+)?)%', facts.get('GC content', ''))
+            if m_gc:
+                gcs.append(float(m_gc.group(1)))
+            if sb.get('reverse_complement'):
+                valid_rc.add(sb['reverse_complement'].upper())
+            if sb.get('sequence'):
+                valid_rc.add(sb['sequence'].upper())
+            parts = [f"length={sb.get('length')} nt"]
+            for k in ('GC content', 'Base counts', 'Molecular weight (single strand)', 'Frame +1 translation'):
+                if k in facts:
+                    parts.append(f"{k}={facts[k]}")
+            for k in ('reverse_complement', 'transcript', 'translation'):
+                if sb.get(k):
+                    parts.append(f"{k}={sb[k]}")
+            summaries.append(f"Sequence ({sb.get('label') or sb.get('kind')}): " + '; '.join(parts))
+        bad = []
+        if gcs:
+            for m in _claims(r'GC(?:\s+content|\s*%|\s*percentage)?[^.\n]{0,35}?(\d+(?:\.\d+)?)\s*%', norm_prose):
+                val = float(m.group(1))
+                if all(abs(val - g) > 1.0 for g in gcs):
+                    bad.append(f"prose stated GC {val}% vs calculated {', '.join(f'{g:.1f}%' for g in gcs)}")
+                    break
+        if len(set(lengths)) == 1:
+            true_len = lengths[0]
+            for m in _claims(r'(?:length|fragment|sequence\s+(?:is|has|of)|coding\s+fragment)[^.\n]{0,25}?\b(\d{2,4})\s*(?:-|\s)?(?:nt|bp|bases?|nucleotides?)\b|\b(\d{2,4})-(?:nt|bp|base)\s+(?:coding\s+)?(?:fragment|sequence)\b|\(\s*(\d{2,4})\s*(?:nt|bp|bases?|nucleotides?)\s*\)', norm_prose):
+                val = int(m.group(1) or m.group(2) or m.group(3))
+                if val != true_len and abs(val - true_len) <= 10:
+                    bad.append(f"prose stated length {val} nt vs calculated {true_len} nt")
+                    break
+        if valid_rc:
+            for m in _claims(r'reverse\s+complement[^.\n]{0,50}?([ACGTU]{15,})', norm_prose):
+                cand = m.group(1).upper()
+                if cand not in valid_rc:
+                    bad.append(f"prose reverse complement '{cand}' differs from calculated reverse complement")
+                    break
+        if bad:
+            return ('Your prose contradicts BioEZ\'s locally calculated Biopython sequence card (' + '; '.join(bad) + '). '
+                    'Rewrite the prose so every number and sequence agrees exactly with these calculated values (keep the same sequence block): '
+                    + ' | '.join(summaries))
+
+    # 2. RNA fold blocks (ViennaRNA).
+    rna_blocks = [b for b in blocks if isinstance(b, dict) and b.get('type') == 'rna_fold' and isinstance(b.get('mfe'), (int, float))]
+    if rna_blocks:
+        rb = rna_blocks[0]
+        true_mfe = float(rb['mfe'])
+        true_struct = rb.get('structure', '')
+        true_pairs = rb.get('pairs')
+        seq = rb.get('sequence', '')
+        true_gc = round(100.0 * sum(1 for c in seq if c in 'GC') / len(seq), 1) if seq else None
+        bad = []
+        for m in _claims(r'(?:MFE|free\s+energy|ΔG|delta\s*G)[^.\n]{0,35}?(-?\d+(?:\.\d+)?)\s*kcal/mol', norm_prose):
+            val = float(m.group(1))
+            if abs(val - true_mfe) > 0.5:
+                bad.append(f"prose stated MFE {val} kcal/mol vs ViennaRNA {true_mfe:.2f} kcal/mol")
+                break
+        if true_struct:
+            for m in re.finditer(r'(?<![A-Za-z0-9])([().]{10,})(?![A-Za-z0-9])', norm_prose):
+                cand = m.group(1)
+                if '(' in cand and ')' in cand and cand != true_struct and cand not in true_struct:
+                    bad.append(f"prose dot-bracket '{cand}' differs from ViennaRNA '{true_struct}'")
+                    break
+        if true_gc is not None:
+            for m in _claims(r'GC(?:\s+content|\s*%)?[^.\n]{0,30}?(\d+(?:\.\d+)?)\s*%', norm_prose):
+                val = float(m.group(1))
+                if abs(val - true_gc) > 1.5:
+                    bad.append(f"prose stated GC {val}% vs actual {true_gc:.1f}%")
+                    break
+        if bad:
+            return (f"Your prose contradicts BioEZ's locally calculated ViennaRNA rna_fold card ({'; '.join(bad)}). "
+                    f"Rewrite the prose so every metric and structure agrees with ViennaRNA (keep the same rna_fold block): "
+                    f"length={len(seq)} nt; GC={true_gc}%; structure={true_struct}; pairs={true_pairs}; MFE={true_mfe:.2f} kcal/mol.")
+
+    # 3. Primers blocks (primer3).
+    primer_blocks = [b for b in blocks if isinstance(b, dict) and b.get('type') == 'primers' and isinstance(b.get('primers'), list)]
+    if primer_blocks:
+        pb = primer_blocks[0]
+        plist = pb['primers']
+        pair = pb.get('pair') if isinstance(pb.get('pair'), dict) else pb
+        true_gcs = [float(p['gc']) for p in plist if isinstance(p.get('gc'), (int, float))]
+        true_tms = [float(p['tm']) for p in plist if isinstance(p.get('tm'), (int, float))]
+        tm_diff = pair.get('tm_difference') if isinstance(pair, dict) else None
+        cross_dg = pair.get('cross_dimer_dg') if isinstance(pair, dict) else None
+        bad = []
+        if isinstance(tm_diff, (int, float)):
+            for m in _claims(r'(?:Tm\s+difference|Δ\s*Tm|delta\s*Tm)[^.\n]{0,30}?(\d+(?:\.\d+)?)\s*°?\s*C', norm_prose):
+                val = float(m.group(1))
+                if abs(val - float(tm_diff)) > 0.35:
+                    bad.append(f"prose stated Tm difference {val} °C vs primer3 {float(tm_diff):.1f} °C")
+                    break
+        if isinstance(cross_dg, (int, float)):
+            for m in _claims(r'(?:cross-?dimer|heterodimer)[^.\n]{0,40}?(-?\d+(?:\.\d+)?)\s*kcal/mol', norm_prose):
+                val = float(m.group(1))
+                if abs(val - float(cross_dg)) > 1.0:
+                    bad.append(f"prose stated cross-dimer {val} kcal/mol vs primer3 {float(cross_dg):.2f} kcal/mol")
+                    break
+        if true_gcs:
+            for m in _claims(r'(?:forward|reverse|primer)[^.\n]{0,35}?GC(?:\s+content)?[^.\n]{0,20}?(\d+(?:\.\d+)?)\s*%', norm_prose):
+                val = float(m.group(1))
+                if all(abs(val - g) > 1.2 for g in true_gcs):
+                    bad.append(f"prose stated primer GC {val}% vs primer3 {', '.join(f'{g:.1f}%' for g in true_gcs)}")
+                    break
+        if true_tms:
+            names = '|'.join(['forward', 'reverse', 'primer', *(re.escape(str(p['name'])) for p in plist if p.get('name'))])
+            for m in _claims(rf'(?:{names})[^.\n]{{0,35}}?Tm[^.\n]{{0,15}}?(\d{{2}}(?:\.\d+)?)\s*°?\s*C', norm_prose):
+                val = float(m.group(1))
+                if all(abs(val - t) > 0.6 for t in true_tms):
+                    bad.append(f"prose stated primer Tm {val} °C vs primer3 {', '.join(f'{t:.1f} °C' for t in true_tms)}")
+                    break
+        if bad:
+            details = '; '.join(
+                f"{p.get('name')}: len={p.get('length')} nt, GC={p.get('gc')}%, Tm={p.get('tm')} °C, hairpin={p.get('hairpin_dg')} kcal/mol, self_dimer={p.get('self_dimer_dg')} kcal/mol"
+                for p in plist
+            )
+            return (f"Your prose contradicts BioEZ's locally calculated primer3 card ({'; '.join(bad)}). "
+                    f"Rewrite the prose and diagnosis so every number matches primer3 exactly (keep the same primers block): "
+                    f"{details}; tm_difference={tm_diff} °C; cross_dimer_dg={cross_dg} kcal/mol.")
+    return None
+
 
 def error_block(text):
     return {'id':str(uuid4()), 'type':'error', 'text':clean_prose(text)}
@@ -727,7 +1203,7 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                 saved=chat_settings_store.config(1) or config
                                 chat_settings_store.save_config({**saved,'model':next_model,'fallbacks':[m for m in [saved['model'],*saved.get('fallbacks',[])] if m!=next_model][:4]},1)
                                 notices.append(f'Answered by {next_model.split("/")[-1]}; it is now your model.')
-                        async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(SYSTEM,payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else ''),switched):
+                        async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(build_system(),payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else ''),switched):
                             size += len(chunk)
                             if size > 200000:
                                 raise ProviderError('The answer exceeded the size limit. Try a narrower question.')
@@ -784,18 +1260,22 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                             prose = readable_fallback(raw)
                             blocks = ([{'id':str(uuid4()),'type':'markdown','text':prose}] if prose else [])+[error_block(str(exc))]
                             failed = True
-                        issue = command_issue(command,blocks) if command else style_issue(blocks,payload.response_style,question)
+                        blocks = filter_unmentioned_cards(blocks, question)
+                        style_or_cmd = command_issue(command,blocks) if command else style_issue(blocks,payload.response_style,question)
+                        tool_issue = tool_contradiction_issue(blocks) if not failed else None
+                        issue = style_or_cmd or tool_issue
                         raws.append(raw)
                         outcome=(blocks,failed,raw)
                         if best is None or better(outcome,best):
                             best=outcome
-                        # Stop when valid, or when a valid answer is in hand and its one style
+                        # Stop when valid, or when a valid answer is in hand and its one style/tool
                         # repair has been tried, or after the last repair round.
                         if (not failed and not issue) or (not best[1] and attempt) or attempt==MAX_REPAIRS:
                             break
                         # Repair with this round's specific problems.
                         messages = [*messages,{'role':'assistant','content':raw},{'role':'user','content':'Repair the answer JSON, biology, and selected answer mode. Return the complete answer with valid blocks. Answer only this current learner question (earlier turns are context, not the task): '+json.dumps(question)+'. Do not switch back to an earlier topic. Do not mention validation, previous answers, internal retries, or the repair request. Validation issues: '+json.dumps([b['text'] for b in blocks if b['type']=='error']+([issue] if issue else []))}]
                     blocks,failed,raw=best
+                    blocks = filter_unmentioned_cards(blocks, question)
                     if attempt and failed and all(block['type']=='error' for block in blocks):
                         recovered = task = asyncio.create_task(native_work('partial',[raws[0],raws[-1]]))
                         recovered = await recovered

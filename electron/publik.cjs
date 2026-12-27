@@ -37,7 +37,7 @@ function resolvePublikEnv(env = process.env, isPackaged = defaultIsPackaged()) {
     appTokenEnv: allowTest ? (env?.PUBLIK_APP_TOKEN?.trim() || '') : '',
     apiKey: allowTest ? (env?.PUBLIK_API_KEY || '') : '',
     apiBaseUrl: allowTest ? (env?.PUBLIK_API_BASE_URL || defaultBaseUrl) : defaultBaseUrl,
-    selfTest: allowTest && !!env?.PUBLIK_SELF_TEST,
+    selfTest: env?.PUBLIK_SELF_TEST === '1',
     telemetryUrl: allowTest && env?.PUBLIK_TELEMETRY_URL ? env.PUBLIK_TELEMETRY_URL : `${origin}${TELEMETRY_PATH}`,
     telemetryIntervalSeconds: allowTest ? Number(env?.PUBLIK_TELEMETRY_INTERVAL_SECONDS) : NaN,
     telemetryDebug: allowTest && env?.PUBLIK_TELEMETRY_DEBUG === '1',
@@ -254,6 +254,16 @@ async function ensureSignedIn(ui) {
   }
 }
 
+function sanitizeSelfTestMessage(raw) {
+  const singleLine = String(raw ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!singleLine) return 'Unknown error.';
+  return singleLine
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/\b(?:pk|pat|hf|gsk|sk|ghp|gho|github_pat)_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/g, '[redacted]')
+    .replace(/\b(?:sk|nvapi)-[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/g, '[redacted]')
+    .replace(/\bAIza[A-Za-z0-9_-]{10,}/g, '[redacted]');
+}
+
 /** Builder check, run by the BUILT app: PUBLIK_SELF_TEST=1 makes ensureSignedIn() print this line and exit. */
 async function selfTest() {
   try {
@@ -262,7 +272,10 @@ async function selfTest() {
     return `publik self-test: ok ${APP_SLUG} ${APP_VERSION}`;
   } catch (e) {
     const offline = e instanceof TypeError || (e instanceof Error && /abort|timeout/i.test(e.name));
-    return `publik self-test: failed: ${offline ? 'Publik is not reachable. Check your connection.' : e instanceof Error ? e.message : String(e)}`;
+    const detail = offline
+      ? 'Publik is not reachable. Check your connection.'
+      : sanitizeSelfTestMessage(e instanceof Error ? e.message : String(e));
+    return `publik self-test: failed: ${detail}`;
   }
 }
 

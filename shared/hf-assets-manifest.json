@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "repo": "",
+  "revision": "",
+  "models": {
+    "animal-cell": {
+      "path": "models/animal-cell.glb",
+      "size": 2026272,
+      "sha256": "357ef86d830423b85acde54ad4037bdde033d524b6dc8c0e54266457899dcc4b"
+    },
+    "bacterium": {
+      "path": "models/bacterium.glb",
+      "size": 1256656,
+      "sha256": "59f21291602af60c132922e00030495024a0f84e45a0aadca9a8d4e7c09fa114"
+    },
+    "human-body": {
+      "path": "models/human-body.glb",
+      "size": 7840964,
+      "sha256": "392b8c167555b6ead10ed0f6d84ebb7dbfb47cec1cd09d82dc0b9bda464070d4"
+    },
+    "human-body-female": {
+      "path": "models/human-body-female.glb",
+      "size": 6265520,
+      "sha256": "4f8f1b9fc5bb1e74b7b5c7a15db9a1877330b6a99bf9accc043edcfd2eced480"
+    },
+    "human-heart": {
+      "path": "models/human-heart.glb",
+      "size": 890340,
+      "sha256": "f1cbef40338cb110209195e8482604ed6b6411f9b8cf8c1e7e4d89033957f73b"
+    },
+    "human-muscles": {
+      "path": "models/human-muscles.glb",
+      "size": 14592916,
+      "sha256": "2d5fc38b7f2eabc0178eafbfd00707938755147da86320329b580fcc6201de27"
+    },
+    "human-skeleton": {
+      "path": "models/human-skeleton.glb",
+      "size": 6240748,
+      "sha256": "08b0262b098dc192f1efbe146a4f0d9a7da3af795a72620a5b82b19acd616224"
+    },
+    "organ-bladder": {
+      "path": "models/organ-bladder.glb",
+      "size": 190392,
+      "sha256": "33f6b36bd2552d32eeae58dcfb8073bf80612a8c55bb53fa33abb7014b8f4e3c"
+    },
+    "organ-blood-vessels": {
+      "path": "models/organ-blood-vessels.glb",
+      "size": 1459712,
+      "sha256": "21e4fc9ddc9e196d03bdb1cdd69e940873a027bab64e96ff95b15f380b3fded9"
+    },
+    "organ-brain": {
+      "path": "models/organ-brain.glb",
+      "size": 2115528,
+      "sha256": "9207352d4d3af294f7097aab5aede64a92cbbf74bc88133f3a753eb615102b3c"
+    },
+    "organ-breast": {
+      "path": "models/organ-breast.glb",
+      "size": 2446260,
+      "sha256": "6e79306f165d6609eab4f4a2a77a56a25f593ebcad117f5a75586c85234bc5b8"
+    },
+    "organ-ear": {
+      "path": "models/organ-ear.glb",
+      "size": 1101952,
+      "sha256": "2b2c2172ee10c11a8372a8354c2ba8a27be5d65fa6acafe1974fc60c1e414305"
+    },
+    "organ-eye": {
+      "path": "models/organ-eye.glb",
+      "size": 1156644,
+      "sha256": "3e8e5541871248155b316459516f25b7c34417d519ae7bceec99fc72cc6a696c"
+    },
+    "organ-fallopian-tube": {
+      "path": "models/organ-fallopian-tube.glb",
+      "size": 224164,
+      "sha256": "62c3d1548b83ed1e380f150af5fdd87a785dd39da700d4a0466955747209cf0d"
+    },
+    "organ-heart": {
+      "path": "models/organ-heart.glb",
+      "size": 1065828,
+      "sha256": "6c728bfc939b9872263638664d408c629f997a855298cf924026ceeab3954095"
+    },
+    "organ-kidney": {
+      "path": "models/organ-kidney.glb",
+      "size": 1084648,
+      "sha256": "4d08fc3fa929fa4e4e9a97020195dc380359312a47e46a9d6b9bc2cf9e29ca8e"
+    },
+    "organ-knee": {
+      "path": "models/organ-knee.glb",
+      "size": 429244,
+      "sha256": "4efa337477bce0470e6846c7ddfdac32606e242f52af5e6960544b20b57c263d"
+    },
+    "organ-large-intestine": {
+      "path": "models/organ-large-intestine.glb",
+      "size": 628236,
+      "sha256": "8acdab5edf38bf613d67ca460ba14fa4219f2d091c3fd94b7a5208d8edbe467e"
+    },
+    "organ-liver": {
+      "path": "models/organ-liver.glb",
+      "size": 1110468,
+      "sha256": "5e401c3361f9c0686bbcc2150665c7467ae58cf3d677b3a1a75f9c738332686f"
+    },
+    "organ-lungs": {
+      "path": "models/organ-lungs.glb",
+      "size": 1681860,
+      "sha256": "4166f90d968b4328188b9107ff4221b2b5cba7250e2946ec75a5fd330f0fef79"
+    },
+    "organ-lymph-node": {
+      "path": "models/organ-lymph-node.glb",
+      "size": 541376,
+      "sha256": "90b8adec51604a11e604c1442557b6cc0cf1f85c5010e401878fbc95b2db8d20"
+    },
+    "organ-ovary": {
+      "path": "models/organ-ovary.glb",
+      "size": 489592,
+      "sha256": "4d477fa9a1b8e47dd13f637821abe15c585f9e97e2da1bd214f0a684bb48e2d5"
+    },
+    "organ-pancreas": {
+      "path": "models/organ-pancreas.glb",
+      "size": 261716,
+      "sha256": "56afebc07abfec62eaab5ec6d0de26f30e1313907a9fe310ee9ad5ee429669dd"
+    },
+    "organ-pelvis": {
+      "path": "models/organ-pelvis.glb",
+      "size": 1087952,
+      "sha256": "b98229c0012478b7866d07816fd543809954601afc2400d62cd9411f0cef4203"
+    },
+    "organ-placenta": {
+      "path": "models/organ-placenta.glb",
+      "size": 726444,
+      "sha256": "b419c402757b2c1f71a7f64972337f0c82e892b763b273129d23b806c24476ce"
+    },
+    "organ-prostate": {
+      "path": "models/organ-prostate.glb",
+      "size": 730172,
+      "sha256": "7d9b4cfd83439f32ddc213ea75fcc5a2ce63b35397b6d43c46d3826ed57fc81d"
+    },
+    "organ-renal-pelvis-ureter": {
+      "path": "models/organ-renal-pelvis-ureter.glb",
+      "size": 550520,
+      "sha256": "93eaa2b52f60e4f1eb7ae9bf6d1e0243ef7a052d0697fee19ad44c0599f8566e"
+    },
+    "organ-small-intestine": {
+      "path": "models/organ-small-intestine.glb",
+      "size": 614544,
+      "sha256": "39de9345e7bec8ef68f6ab793c5213a5edc2f3248c38c386febdf80c7c584a43"
+    },
+    "organ-spinal-cord": {
+      "path": "models/organ-spinal-cord.glb",
+      "size": 326284,
+      "sha256": "5f7c4469d1d28e2ae779a1347ebf081c14c391e4ec4ecf30cda2d1239145e7b9"
+    },
+    "organ-spleen": {
+      "path": "models/organ-spleen.glb",
+      "size": 210948,
+      "sha256": "bfbe8cc3fc3053e8d5420ffe8a706f34b79cf6e44aec0d08d7dc900a8e4e1976"
+    },
+    "organ-thymus": {
+      "path": "models/organ-thymus.glb",
+      "size": 690040,
+      "sha256": "a3576f393f05cccb4dc74e96ee7a4d0ae12d2e82fc686ed1bb8c53188ae9e737"
+    },
+    "organ-uterus": {
+      "path": "models/organ-uterus.glb",
+      "size": 696372,
+      "sha256": "f305b5ab0c82292775fb5ac154e790dc07ff267f8bbf31a4b568d8affd144df2"
+    },
+    "plant-cell": {
+      "path": "models/plant-cell.glb",
+      "size": 1048252,
+      "sha256": "15773c9f4478164d31026e705e1bb1f989826245f9bb3b1837cfc018c28bb363"
+    }
+  },
+  "dictation": {
+    "mac-arm64": null,
+    "mac-x64": null,
+    "windows-x64": null,
+    "linux-x64": null
+  },
+  "tools": {
+    "primer3": {
+      "mac-arm64": null,
+      "mac-x64": null,
+      "windows-x64": null,
+      "linux-x64": null
+    }
+  }
+}

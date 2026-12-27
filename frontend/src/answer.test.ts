@@ -19,3 +19,11 @@ test('copied answers keep labels from saved legacy blocks',()=>{
     {id:'r',type:'resonance',caption:'Acetate',contributors:[{label:'Form A',svg:'<svg/>'},{label:'Form B',svg:'<svg/>'}],hybrid:{label:'Hybrid',svg:'<svg/>'}}
   ])).toBe('1. Attack\n2. Product\n\nAcetate\nForm A\nForm B\nHybrid');
 });
+test('copied answers format NH3 and superscript ion charges cleanly',()=>{
+  expect(answerText([
+    {id:'1',type:'molecule',molecule_id:'ammonia',name:'Ammonia',formula:'NH3',svg:'<svg/>'},
+    {id:'2',type:'molecule',molecule_id:'citrate',name:'Citrate',formula:'C6H5O7-3',svg:'<svg/>'},
+    {id:'3',type:'molecule',molecule_id:'malate',name:'L-Malate',formula:'C4H4O5-2',svg:'<svg/>'},
+    {id:'4',type:'molecule',molecule_id:'acetylcholine',name:'Acetylcholine',formula:'C7H16NO2+',svg:'<svg/>'},
+  ])).toBe('Ammonia (NH₃)\n\nCitrate (C₆H₅O₇³⁻)\n\nL-Malate (C₄H₄O₅²⁻)\n\nAcetylcholine (C₇H₁₆NO₂⁺)');
+});

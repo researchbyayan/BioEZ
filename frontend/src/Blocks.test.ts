@@ -59,6 +59,24 @@ describe('molecule blocks',()=>{
     expect(html).toContain('Cl<sub>2</sub>');
     expect(html).not.toContain('molecule-name">Cl2');
   });
+
+  it('formats ammonia as NH3 and charged formulas with proper superscripts rather than raw -3/-2',()=>{
+    const ammoniaHtml=render({id:'nh3',type:'molecule',name:'Ammonia',formula:'NH3',iupac_name:'azane',svg});
+    expect(ammoniaHtml).toContain('NH<sub>3</sub>');
+    expect(ammoniaHtml).not.toContain('H<sub>3</sub>N');
+
+    const citrateHtml=render({id:'cit',type:'molecule',name:'Citrate',formula:'C6H5O7-3',iupac_name:'2-hydroxypropane-1,2,3-tricarboxylate',svg});
+    expect(citrateHtml).toContain('C<sub>6</sub>H<sub>5</sub>O<sub>7</sub><sup>3\u2212</sup>');
+    expect(citrateHtml).not.toContain('-3');
+    expect(citrateHtml).not.toContain('<sup>\u22123</sup>');
+
+    const malateHtml=render({id:'mal',type:'molecule',name:'L-Malate',formula:'C4H4O5-2',svg});
+    expect(malateHtml).toContain('C<sub>4</sub>H<sub>4</sub>O<sub>5</sub><sup>2\u2212</sup>');
+    expect(malateHtml).not.toContain('-2');
+
+    const achHtml=render({id:'ach',type:'molecule',name:'Acetylcholine',formula:'C7H16NO2+',svg});
+    expect(achHtml).toContain('C<sub>7</sub>H<sub>16</sub>NO<sub>2</sub><sup>+</sup>');
+  });
 });
 
 describe('read-only fallback for saved legacy blocks',()=>{
@@ -109,4 +127,14 @@ it('shows Click Here for both bare URLs and named Markdown links',()=>{
 it('renders a collapsed table as a table rather than raw pipes',()=>{
   const html=render({type:'markdown',text:'| Ion | Formula ||---|---|| Carbonate | CO3 |'});
   expect(html).toContain('<table>');expect(html).toContain('<th>');expect(html).toContain('Carbonate');expect(html).not.toContain('||---');
+});
+
+it('does not corrupt mutation or protein names in clarification prompts and options',()=>{
+  const html=render({id:'c1',type:'clarification',question:'Which BRAF V600E or K48 pathway do you mean?',options:['BRAF V600E inhibitor','K48-linked ubiquitin','SH2 domain']});
+  expect(html).toContain('V600E');
+  expect(html).toContain('K48-linked');
+  expect(html).toContain('SH2 domain');
+  expect(html).not.toContain('V<sub>600</sub>');
+  expect(html).not.toContain('K<sub>48</sub>');
+  expect(html).not.toContain('H<sub>2</sub>');
 });

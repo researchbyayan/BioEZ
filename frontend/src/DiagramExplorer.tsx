@@ -3,7 +3,8 @@ import {createPortal} from 'react-dom';
 import {Dialog} from './Dialog';
 import {createExploder} from './explodeModel';
 import {DiagramThumb} from './DiagramThumb';
-import {DIAGRAMS,GROUP_ORDER,ORGANISMS,shortTitle,viewName,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
+import {DIAGRAMS,DIAGRAM_BY_ID,GROUP_ORDER,ORGANISMS,ModelLoadError,shortTitle,viewName,loadModel,loadSection,type DiagramEntry,type Part} from './diagramCatalog';
+import type {ModelDownloadStatus} from './types';
 
 let webglOk:boolean|null=null;
 export const webgl=()=>{if(webglOk!==null)return webglOk;try{const c=document.createElement('canvas');const gl=c.getContext('webgl2')||c.getContext('webgl');gl?.getExtension('WEBGL_lose_context')?.loseContext();return webglOk=!!gl;}catch{return webglOk=false;}};
@@ -56,7 +57,7 @@ function Info({part,onDetail}:{part:Part|undefined;onDetail?:(id:string)=>void})
 
 export type Cut={mode:'off'|'ts'|'ls';t:number};
 export interface QuizFeedback{partId:string;status:'correct'|'wrong'|'reveal';partIds?:string[]}
-interface ViewerProps {expand?:number;setExpand?:(value:number)=>void;cut?:Cut;toolsTarget?:HTMLElement|null;entry:DiagramEntry;focus?:string;compact?:boolean;hologram:boolean;onParts?:(parts:Part[])=>void;active:string|null;setActive:(id:string|null)=>void;zoomTo:{id:string;n:number}|null;hidden?:Set<string>;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null}
+interface ViewerProps {expand?:number;setExpand?:(value:number)=>void;cut?:Cut;toolsTarget?:HTMLElement|null;entry:DiagramEntry;focus?:string;compact?:boolean;hologram:boolean;onParts?:(parts:Part[])=>void;active:string|null;setActive:(id:string|null)=>void;zoomTo:{id:string;n:number}|null;hidden?:Set<string>;quizMode?:boolean;onPartClick?:(partId:string,hitPartIds?:string[])=>void;quizFeedback?:QuizFeedback|null;onFallbackChange?:(fallback:boolean)=>void}
 
 /* ---------- 2D sections (T.S. / L.S. / V.S.) ---------- */
 function SectionViewer({entry,focus,compact,hologram,onParts,active,setActive,zoomTo,toolsTarget,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
@@ -193,7 +194,14 @@ const idleRenderers:PooledRenderer[]=[];
 
 function loadModelOnce(id:string){
   let p=inFlightRaw.get(id);
-  if(!p){p=loadModel(id);inFlightRaw.set(id,p);p.finally(()=>{if(inFlightRaw.get(id)===p)inFlightRaw.delete(id);}).catch(()=>{});}
+  if(!p){
+    p=loadModel(id).catch(err=>{
+      if(inFlightRaw.get(id)===p)inFlightRaw.delete(id);
+      throw err;
+    });
+    inFlightRaw.set(id,p);
+    p.finally(()=>{if(inFlightRaw.get(id)===p)inFlightRaw.delete(id);}).catch(()=>{});
+  }
   return p;
 }
 
@@ -244,7 +252,10 @@ async function acquireParsedModel(THREE:ThreeMod,GLTFLoader:GltfLoaderCtor,id:st
       });
       const box=new THREE.Box3().setFromObject(template);
       return {id,parts:data.parts,template,box,geometries,attributes,materials,refs:0,evicted:false};
-    })();
+    })().catch(err=>{
+      if(inFlightModels.get(id)===pending)inFlightModels.delete(id);
+      throw err;
+    });
     inFlightModels.set(id,pending);
     pending.finally(()=>{if(inFlightModels.get(id)===pending)inFlightModels.delete(id);}).catch(()=>{});
   }
@@ -346,18 +357,36 @@ function flush3dCaches(){
 if(typeof window!=='undefined'){window.addEventListener('pagehide',flush3dCaches);}
 import.meta.hot?.dispose(()=>{if(typeof window!=='undefined')window.removeEventListener('pagehide',flush3dCaches);flush3dCaches();});
 
-function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut,quizMode=false,onPartClick,quizFeedback}:ViewerProps){
+function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,active,setActive,zoomTo,hidden,toolsTarget,cut,quizMode=false,onPartClick,quizFeedback,onFallbackChange}:ViewerProps){
   const host=useRef<HTMLDivElement>(null);
   const visible=useVisible(host,!compact);
   const [state,setState]=useState<'idle'|'loading'|'ready'|'nowebgl'|'error'>('idle');
+  const [downloadStatus,setDownloadStatus]=useState<ModelDownloadStatus|null>(null);
+  const [errorMsg,setErrorMsg]=useState('');
+  const [retryCount,setRetryCount]=useState(0);
   const api=useRef<ModelApi|null>(null);
   const quizModeRef=useRef(quizMode);quizModeRef.current=quizMode;
   const onPartClickRef=useRef(onPartClick);onPartClickRef.current=onPartClick;
   const tip=useRef<HTMLDivElement>(null);
   const [detail,setDetail]=useState<''|'loading'|'error'>('');
   useEffect(()=>{
+    setDownloadStatus(null);
+    return window.bioez?.onModelStatus?.(next=>{
+      if(next.id===entry.id)setDownloadStatus(next);
+    });
+  },[entry.id]);
+  const retry=()=>{
+    inFlightRaw.delete(entry.id);
+    inFlightModels.delete(entry.id);
+    setErrorMsg('');
+    setDownloadStatus(null);
+    setState('loading');
+    setRetryCount(c=>c+1);
+  };
+  useEffect(()=>{
     if(!visible)return;
     if(!webgl()){setState('nowebgl');return;}
+    setErrorMsg('');
     setState('loading');
     let live=true,dispose=()=>{};
     (async()=>{try{
@@ -443,7 +472,7 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
         tween={from:camera.position.clone(),to:c.clone().add(dir.multiplyScalar(distance)),tFrom:controls!.target.clone(),tTo:c,t:performance.now()};controls!.autoRotate=false;
       };
       // Expanding: pieces and camera glide to their places; touching the view hands the camera to the learner.
-      let exploder:ReturnType<typeof createExploder>|null=null,follow=false,detailed=entry.id!=='human-body',selected:string|null=null;
+      let exploder:ReturnType<typeof createExploder>|null=null,follow=false,detailed=entry.id!=='human-body',detailFailed=false,selected:string|null=null;
       const home=direction.clone();
       controls.addEventListener('start',()=>{follow=false;});
       const startExpanding=()=>{
@@ -515,7 +544,9 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
           if(exploder!.amount)follow=true;
           announce();setDetail('');
         }catch(error){
-          console.error('Detailed body failed',error);if(live)setDetail('error');
+          detailFailed=true;
+          if(!(error instanceof ModelLoadError))console.error('Detailed body failed',error);
+          if(live)setDetail('error');
         }
       };
       const steer=()=>{
@@ -530,6 +561,7 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
       };
       api.current={
         expand:(amount,hiddenNow)=>{
+          if(amount===0&&detailFailed){detailed=false;detailFailed=false;setDetail('');}
           if(!exploder){if(!amount)return;startExpanding();}
           const changed=amount!==exploder!.amount;
           if(changed&&!exploder!.amount)home.copy(camera.position).sub(controls!.target).normalize();
@@ -658,9 +690,17 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
         
         holoMaterial.uniforms.strength.value=0.42+Math.sin(time/700)*0.08;controls!.update();renderer.render(scene,camera);};tick();
       setState('ready');showFrame=requestAnimationFrame(()=>{if(live)renderer.domElement.classList.add('shown');});
-    }catch(error){dispose();console.error('3D model failed',error);if(live)setState('error');}})();
+    }catch(error){
+      dispose();
+      if(!(error instanceof ModelLoadError))console.error('3D model failed',error);
+      if(live){
+        const msg=error instanceof ModelLoadError&&error.message?error.message:'Could not download this 3D model.';
+        setErrorMsg(msg);
+        setState('error');
+      }
+    }})();
     return()=>{live=false;dispose();api.current=null;};
-  },[entry.id,visible]);
+  },[entry.id,visible,retryCount]);
   useEffect(()=>{if(!quizMode)api.current?.highlight(active);},[active,quizMode]);
   useEffect(()=>{if(quizMode)api.current?.highlightQuiz(quizFeedback??null);},[quizFeedback,quizMode,state]);
   useEffect(()=>{api.current?.hologram(hologram);},[hologram]);
@@ -672,12 +712,63 @@ function ModelViewer({expand=0,setExpand,entry,focus,compact,hologram,onParts,ac
     hidden.forEach(id=>{if(!shown.current.has(id))api.current?.visible(id,false);});
     shown.current.forEach(id=>{if(!hidden.has(id))api.current?.visible(id,true);});
     shown.current=new Set(hidden);},[hidden]);
+  useEffect(()=>{onFallbackChange?.(state==='error');return()=>onFallbackChange?.(false);},[state,onFallbackChange]);
+  const twinEntry=entry.twin?DIAGRAM_BY_ID[entry.twin]:undefined;
+  const sectionFallback=twinEntry?.kind==='section'?twinEntry:undefined;
+  if(state==='error'){
+    if(sectionFallback){
+      const fallbackFocus=focus&&!focus.startsWith('part-')?`part-${focus}`:focus;
+      const notice=errorMsg?`${errorMsg.replace(/\.?$/,'.')} Showing the built-in 2D diagram.`:'Could not download this 3D model. Showing the built-in 2D diagram.';
+      return <div className={'explorer-fallback-wrap'+(compact?' compact':'')}>
+        <div className="explorer-fallback-bar" role="status">
+          <span>{notice}</span>
+          <button type="button" className="compact-action" onClick={retry}>Retry 3D</button>
+        </div>
+        <SectionViewer
+          entry={sectionFallback}
+          focus={fallbackFocus}
+          compact={compact}
+          hologram={hologram}
+          onParts={onParts}
+          active={active}
+          setActive={setActive}
+          zoomTo={zoomTo}
+          toolsTarget={toolsTarget}
+          quizMode={quizMode}
+          onPartClick={onPartClick}
+          quizFeedback={quizFeedback}
+        />
+      </div>;
+    }
+    const previewNotice=errorMsg&&errorMsg!=='Could not load this 3D model.'?errorMsg:'Could not download this 3D model. Check your connection and try again.';
+    return <div className={'explorer-stage model fallback-preview'+(hologram?' hologram':'')+(compact?' compact':'')}>
+      <div className="explorer-fallback-bar" role="status">
+        <span>{previewNotice}</span>
+        <button type="button" className="compact-action" onClick={retry}>Try again</button>
+      </div>
+      <div className="explorer-fallback-media">
+        <DiagramThumb entry={entry}/>
+      </div>
+    </div>;
+  }
+  const isDownloading=downloadStatus?.state==='downloading';
+  const isChecking=downloadStatus?.state==='checking';
+  const hasPercent=isDownloading&&typeof downloadStatus?.percent==='number'&&Number.isFinite(downloadStatus.percent);
+  const loadingText=hasPercent
+    ?`Downloading 3D model... ${Math.round(downloadStatus!.percent!)}%`
+    :isDownloading
+      ?'Downloading 3D model...'
+      :'Loading 3D model...';
+  const canCancel=(isDownloading||isChecking)&&typeof window!=='undefined'&&typeof window.bioez?.cancelModel==='function';
   return <div className={'explorer-stage model'+(hologram?' hologram':'')+(compact?' compact':'')+(quizMode?' quiz-mode':'')} ref={host}>
-    {(state==='loading'||state==='idle')&&<p className="smiles-explorer-status explorer-overlay" role="status">Building the 3D model…</p>}
-    {state==='error'&&<p className="notice error explorer-overlay" role="alert">This 3D model could not be loaded.</p>}
+    {(state==='loading'||state==='idle')&&<div className="explorer-download-overlay explorer-overlay" role="status">
+      <p className="smiles-explorer-status">{loadingText}</p>
+      {hasPercent&&<div className="explorer-download-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,downloadStatus!.percent!))}%`}}/></div>}
+      {canCancel&&<button type="button" className="compact-action" onClick={()=>void window.bioez?.cancelModel?.(entry.id)}>Cancel</button>}
+    </div>}
     {state==='nowebgl'&&<p className="notice explorer-overlay">The 3D view needs graphics acceleration (WebGL), which is turned off or unavailable on this computer.</p>}
     {state==='ready'&&quizMode&&<p className="explorer-hint">Drag to rotate · scroll to zoom · right-drag to pan · click the requested structure</p>}
-    {state==='ready'&&!quizMode&&!compact&&<p className="explorer-hint">{detail==='loading'?'Loading every bone and muscle…':detail==='error'?'The bones and muscles could not be loaded one by one.':expand>.8?'Drag to move · scroll to zoom · point at a piece for its name':'Drag to rotate · scroll to zoom · right-drag to pan · click a part to zoom to it'}</p>}
+    {state==='ready'&&!quizMode&&!compact&&<p className="explorer-hint">{detail==='loading'?'Loading every bone and muscle...':detail==='error'?'Detailed muscle and bone models could not be downloaded. Showing the simplified body.':expand>.8?'Drag to move · scroll to zoom · point at a piece for its name':'Drag to rotate · scroll to zoom · right-drag to pan · click a part to zoom to it'}</p>}
     <div className="piece-tip" ref={tip} hidden/>
     {state==='ready'&&!quizMode&&!compact&&setExpand&&<div className="expand-control">
       <button type="button" onClick={()=>setExpand(expand?0:1)} aria-pressed={expand>0}>{expand?'Put Together':'Expand'}</button>
@@ -728,6 +819,7 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
   const [zoomTo,setZoomTo]=useState<{id:string;n:number}|null>(null);
   const [toolsTarget,setToolsTarget]=useState<HTMLDivElement|null>(null);
   const [hover,setHover]=useState<string|null>(null);
+  const [modelFallback,setModelFallback]=useState(false);
   if(!entry)return null;
   const select=(partId:string)=>{setActive(partId);setZoomTo(z=>({id:partId,n:(z?.n||0)+1}));};
   const toggle=(partId:string)=>setHidden(previous=>{const next=new Set(previous);next.has(partId)?next.delete(partId):next.add(partId);return next;});
@@ -741,8 +833,9 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
   };
   // Hovering a name previews it; clicking selects it, and the selection stays after the pointer leaves.
   const shownActive=quizMode?null:(hover??active);
-  const props={expand,setExpand,entry,focus:quizMode?undefined:focus,compact,hologram,onParts:handleParts,active:shownActive,setActive,zoomTo:quizMode?null:zoomTo,hidden,toolsTarget,cut,quizMode,onPartClick,quizFeedback};
-  const cutControl=entry.sectionable?<CutControl cut={cut} setCut={setCut}/>:null;
+  const props={expand,setExpand,entry,focus:quizMode?undefined:focus,compact,hologram,onParts:handleParts,active:shownActive,setActive,zoomTo:quizMode?null:zoomTo,hidden,toolsTarget,cut,quizMode,onPartClick,quizFeedback,onFallbackChange:setModelFallback};
+  const modelControlsActive=entry.kind==='model'&&!modelFallback;
+  const cutControl=entry.sectionable&&modelControlsActive?<CutControl cut={cut} setCut={setCut}/>:null;
   const viewer=entry.kind==='model'?<ModelViewer {...props}/>:<SectionViewer {...props}/>;
   if(quizMode)return <div className="explorer-layout quiz-mode">
     {viewer}
@@ -763,7 +856,7 @@ function ViewerBody({id,focus,cut:initialCut,compact=false,onExpand,switcher,onD
     <aside className="explorer-side">
       {(switcher||cutControl)&&<div className="explorer-cut">{switcher}{cutControl}</div>}
       <Info part={parts.find(p=>p.id===active)} onDetail={onDetail}/>
-      <PartList parts={parts} active={shownActive} hidden={entry.kind==='model'?hidden:undefined} onHover={setHover} onSelect={select} onToggle={entry.kind==='model'?toggle:undefined} onSetHidden={entry.kind==='model'?setHidden:undefined}/>
+      <PartList parts={parts} active={shownActive} hidden={modelControlsActive?hidden:undefined} onHover={setHover} onSelect={select} onToggle={modelControlsActive?toggle:undefined} onSetHidden={modelControlsActive?setHidden:undefined}/>
     </aside>
   </div><p className="explorer-credit">{entry.credit}</p></>;
 }

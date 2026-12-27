@@ -10,7 +10,7 @@
 .molecule-formula sub { font-size:.75em; vertical-align:sub; line-height:0; }
 .molecule-formula sup { font-size:.75em; vertical-align:super; line-height:0; }
 .molecule-iupac { font-size:11px; line-height:1.4; color:#958a9e; overflow-wrap:anywhere; }
-:root .app-shell .molecule-save,.molecule-save { flex-shrink:0; display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:4px 9px!important; border:1px solid #ffffff14!important; border-radius:7px!important; background:#c59be914!important; box-shadow:none!important; color:#d4bceb!important; font-size:11px; line-height:1; white-space:nowrap; }
+:root .app-shell .molecule-save,.molecule-save { flex-shrink:0; display:grid; place-items:center; width:30px; height:30px; padding:0!important; border:1px solid #ffffff14!important; border-radius:7px!important; background:#c59be914!important; box-shadow:none!important; color:#d4bceb!important; font-size:12px; line-height:1; }
 :root .app-shell .molecule-save:hover,.molecule-save:hover { background:#c59be928!important; color:#ece1f7!important; }
 .molecule-plain,.reaction-plain { margin:10px 0; font-size:14px; line-height:1.75; color:#dedede; }
 .molecule-plain sub,.reaction-plain sub { font-size:.75em; vertical-align:sub; line-height:0; }
@@ -315,3 +315,21 @@ dialog.diagram-explorer .explorer-tools { left:12px; bottom:12px; }
 .organism-tabs { flex-wrap:wrap; align-self:flex-start; margin:10px 0 4px; }
 
 .organism-tabs { margin-bottom:14px; }
+
+/* On-demand 3D model download progress and 2D fallback notice */
+.explorer-download-overlay { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.explorer-download-overlay .smiles-explorer-status { margin:0; }
+.explorer-download-bar { width:180px; height:4px; border-radius:999px; background:#ffffff18; overflow:hidden; }
+.explorer-download-bar > span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#b765f5,#d6b8f2); transition:width .16s ease; }
+.explorer-fallback-wrap { display:flex; flex-direction:column; gap:8px; min-height:0; height:100%; }
+.explorer-fallback-wrap .explorer-stage { flex:1; min-height:0; }
+.explorer-fallback-wrap.compact { height:auto; }
+.explorer-fallback-wrap.compact .explorer-stage { height:380px; flex:none; }
+.explorer-fallback-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-radius:10px; background:#1d1430cc; border:1px solid #c084fc38; font-size:12px; line-height:1.4; color:#ddd2eb; }
+.explorer-fallback-bar > span { min-width:0; flex:1; }
+.explorer-fallback-bar > button { flex-shrink:0; }
+.explorer-stage.fallback-preview { display:flex; flex-direction:column; padding:10px; gap:10px; box-sizing:border-box; }
+.explorer-fallback-media { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.explorer-fallback-media .diagram-thumb { width:100%; height:100%; aspect-ratio:auto; background:transparent; border-radius:10px; }
+.explorer-fallback-media .diagram-thumb img { width:100%; height:100%; object-fit:contain; }
+@media (prefers-reduced-motion:reduce) { .explorer-download-bar > span { transition:none; } }

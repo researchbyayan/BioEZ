@@ -14,7 +14,11 @@ NVIDIA_REQUEST_DEADLINE = 270
 class ProviderError(Exception):
     pass
 
-from .prompt import SYSTEM
+from .prompt import SYSTEM, build_system
+
+
+def _is_chat_system(text: str, active_system: str) -> bool:
+    return text.startswith(active_system) or text.startswith(SYSTEM)
 
 
 class Provider:
@@ -52,7 +56,11 @@ class Provider:
             else: content=text
             result.append({'role':message['role'],'content':content})
         return result
-    def request(self, messages, system=SYSTEM):
+    def request(self, messages, system=None):
+        active_system = build_system()
+        if system is None:
+            system = active_system
+        is_chat = _is_chat_system(system, active_system)
         provider, model = self.config['provider'], self.config['model']
         headers = {'Content-Type':'application/json'}
         if provider == 'ollama':
@@ -69,12 +77,12 @@ class Provider:
             if self.is_nvidia() and 'nemotron' in model.lower():
                 # NVIDIA's Nemotron models reason silently by default. Measured on Nemotron 3 Ultra, that
                 # delays the first words by ~12 s; direct answers start in ~2 s.
-                body.update(max_tokens=8192, chat_template_kwargs={'enable_thinking':False})
-            if self.is_nvidia() and 'nemotron-3.5-bolt-e4b' in model.lower() and system.startswith(SYSTEM):
+                body.update(max_tokens=16384, chat_template_kwargs={'enable_thinking':False})
+            if self.is_nvidia() and 'nemotron-3.5-bolt-e4b' in model.lower() and is_chat:
                 # NVIDIA documents constrained JSON-schema output for this endpoint.
                 # Instructions alone produced invalid JSON in the live baseline run.
                 body.update(response_format={'type':'json_schema','json_schema':{'name':'BioEZAnswer','strict':True,'schema':gemini_answer_schema()}},max_tokens=12288)
-            elif self.is_nvidia() and model=='qwen/qwen3.5-122b-a10b' and system.startswith(SYSTEM):
+            elif self.is_nvidia() and model=='qwen/qwen3.5-122b-a10b' and is_chat:
                 # NVIDIA documents vision content parts and these thinking controls
                 # for this model. Reasoning deltas remain outside the final answer.
                 body.update(max_tokens=16384,temperature=0.6,top_p=0.95,chat_template_kwargs={'enable_thinking':True})
@@ -91,12 +99,12 @@ class Provider:
                 parts=[{'text':text or 'Analyze the attached biology image.'},*({'inlineData':{'mimeType':image['mime'],'data':image['data']}} for image in images)]
                 contents.append({'role':'model' if message['role']=='assistant' else 'user','parts':parts})
             body = {'systemInstruction':{'parts':[{'text':system}]},'contents':contents}
-            if system.startswith(SYSTEM):
+            if is_chat:
                 body['generationConfig'] = {
                     'responseFormat':{'text':{'mimeType':'APPLICATION_JSON','schema':gemini_answer_schema()}},
                     'maxOutputTokens':16384,
                 }
-            if system.startswith(SYSTEM) and model.startswith('gemini-2'):
+            if is_chat and model.startswith('gemini-2'):
                 body['generationConfig'].pop('responseFormat')
                 body['generationConfig'].update(responseMimeType='application/json',responseJsonSchema=gemini_answer_schema())
             return f'https://generativelanguage.googleapis.com/v1beta/models/{quote(model,safe="")}:streamGenerateContent?alt=sse',headers,body
@@ -242,7 +250,7 @@ class Provider:
     def is_nvidia(self):
         return self.config['provider']=='compatible' and urlparse(self.config.get('endpoint','')).hostname=='integrate.api.nvidia.com'
 
-    async def stream(self, messages, system=SYSTEM):
+    async def stream(self, messages, system=None):
         # Bound total time even when reasoning tokens/heartbeats keep the socket alive.
         deadline = NVIDIA_REQUEST_DEADLINE if self.is_nvidia() else REQUEST_DEADLINE
         try:
@@ -269,7 +277,7 @@ class Provider:
             await response.aclose()
             await asyncio.sleep(delay)
 
-    async def _stream(self, messages, system=SYSTEM):
+    async def _stream(self, messages, system=None):
         if self.config['provider']=='ollama':
             installed = await self.local_models()
             if self.config['model'] not in {m['id'] for m in installed}:

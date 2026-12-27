@@ -6,7 +6,7 @@ import type {Message} from './types';
 describe('follow-up quotes',()=>{
   it('show answers as plain text',()=>{
     expect(plainQuote('There are **20 standard amino acids** in `code`, see [PubChem](https://x.org).\n\n## Notes\n- $\\ce{H2O}$ is _water_'))
-      .toBe('There are 20 standard amino acids in code, see PubChem. Notes H2O is water');
+      .toBe('There are 20 standard amino acids in code, see PubChem. Notes H₂O is water');
   });
 });
 describe('slash commands in saved questions',()=>{

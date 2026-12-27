@@ -4,8 +4,10 @@ import {existsSync} from 'node:fs';
 import {chmod,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import yaml from 'js-yaml';
 import {pyinstallerArgs,resolveBundlePython} from './bundle-backend.mjs';
 import {stageApp} from './stage-app.mjs';
+import {manifestProblems} from './check-hf-manifest.mjs';
 import {electronLicenseCandidates,electronTarget} from './electron-target.mjs';
 import {releaseTarget,requiredSigningEnv,runReleaseGate} from './release-gate.mjs';
 import {root} from './python-path.mjs';
@@ -29,6 +31,7 @@ test('backend PyInstaller args bundle molecule and diagram catalogs and omit rem
   assert.equal(hasFlagPair(args,'--hidden-import','seq_encode.smiles'),false);
   assert.equal(hasFlagPair(args,'--add-data','/repo/backend/bioez/molecules.json:bioez'),true);
   assert.equal(hasFlagPair(args,'--add-data','/repo/shared/diagrams.json:bioez'),true);
+  assert.equal(hasFlagPair(args,'--add-data','/repo/shared/hf-assets-manifest.json:bioez'),true);
   assert.equal(args.some(arg=>arg.includes('rdkit')),false);
   assert.equal(args.some(arg=>arg.includes('tqdm')),false);
   assert.equal(args.some(arg=>arg.includes('question_map.json')),false);
@@ -80,21 +83,26 @@ test('stageApp stages the tray icon and copies publik-app-token.txt only when pr
     await writeFile(path.join(dir,'assets/icon.png'),'png-bytes');
     await writeFile(path.join(dir,'electron/main.cjs'),"const u = require('electron-updater');\n");
     await writeFile(path.join(dir,'shared/util.mjs'),'export const ok = true;\n');
+    const manifestJson=JSON.stringify({schemaVersion:1,repo:'',revision:'',models:{},dictation:{},tools:{primer3:{}}});
+    await writeFile(path.join(dir,'shared/hf-assets-manifest.json'),manifestJson);
     await writeFile(path.join(dir,'node_modules/electron-updater/package.json'),JSON.stringify({name:'electron-updater',version:'6.8.11'}));
     await writeFile(path.join(dir,'package.json'),JSON.stringify({name:'bioez',version:'0.1.4',main:'electron/main.cjs',dependencies:{'electron-updater':'6.8.11'}}));
 
     const stagedWithoutToken=await stageApp(dir);
     assert.equal(await readFile(path.join(stagedWithoutToken,'assets/icon.png'),'utf8'),'png-bytes');
+    assert.equal(await readFile(path.join(stagedWithoutToken,'shared/hf-assets-manifest.json'),'utf8'),manifestJson);
     assert.equal(existsSync(path.join(stagedWithoutToken,'publik-app-token.txt')),false);
 
     await writeFile(path.join(dir,'publik-app-token.txt'),'pat_test_token_12345\n');
     const stagedWithToken=await stageApp(dir);
     assert.equal(await readFile(path.join(stagedWithToken,'publik-app-token.txt'),'utf8'),'pat_test_token_12345\n');
     assert.equal(await readFile(path.join(stagedWithToken,'assets/icon.png'),'utf8'),'png-bytes');
+    assert.equal(await readFile(path.join(stagedWithToken,'shared/hf-assets-manifest.json'),'utf8'),manifestJson);
 
     const pkg=JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
     assert.ok(pkg.build.files.includes('assets/icon.png'));
     assert.ok(pkg.build.files.includes('publik-app-token.txt'));
+    assert.ok(pkg.build.files.includes('shared/*.json'));
   }finally{
     await rm(dir,{recursive:true,force:true});
   }
@@ -186,4 +194,32 @@ test('Intel Mac builds resolve Electron 39 version and Chromium notices from ele
   assert.ok(attributionsSrc.includes('./electron-target.mjs'));
   assert.equal(attributionsSrc.includes('node_modules/electron/package.json'),false);
   assert.equal(attributionsSrc.includes('node_modules/electron/dist/LICENSES.chromium.html'),false);
+});
+
+test('GitHub Actions workflow YAML files parse cleanly',async()=>{
+  const wfDir=path.join(root,'.github/workflows');
+  const files=(await readdir(wfDir)).filter(f=>/\.ya?ml$/.test(f)).sort();
+  assert.ok(files.includes('hf-assets.yml'),'hf-assets.yml should exist');
+  for(const file of files){
+    const raw=await readFile(path.join(wfDir,file),'utf8');
+    const parsed=yaml.load(raw);
+    assert.equal(typeof parsed,'object',`${file} should parse to an object`);
+    assert.ok(parsed&&!Array.isArray(parsed),`${file} should parse to a YAML mapping`);
+    assert.equal(typeof parsed.name,'string',`${file} should define a workflow name`);
+    assert.ok(parsed.on&&typeof parsed.on==='object',`${file} should define triggers`);
+    assert.ok(parsed.jobs&&typeof parsed.jobs==='object',`${file} should define jobs`);
+  }
+  const hf=yaml.load(await readFile(path.join(wfDir,'hf-assets.yml'),'utf8'));
+  assert.deepEqual(Object.keys(hf.on),['workflow_dispatch']);
+  assert.deepEqual(hf.permissions,{contents:'read'});
+  for(const job of ['check','models','dictation','primer3','manifest']){
+    assert.ok(Object.hasOwn(hf.jobs,job),`hf-assets.yml should define job ${job}`);
+  }
+});
+
+test('releases stop until the 3D models are uploaded and pinned',async()=>{
+  const entry={path:'models/a.glb',size:1,sha256:'a'.repeat(64)};
+  assert.equal(manifestProblems({repo:'',revision:'',models:{a:entry}}).length,2);
+  assert.deepEqual(manifestProblems({repo:'owner/name',revision:'b'.repeat(40),models:{a:entry}}),[]);
+  for(const file of ['build.yml','release.yml'])assert.match(await readFile(path.join(root,'.github/workflows',file),'utf8'),/check-hf-manifest\.mjs/);
 });

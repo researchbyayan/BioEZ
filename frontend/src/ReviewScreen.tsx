@@ -16,6 +16,7 @@ import {
   type StudyQuiz,
 } from './fsrsSchedule';
 import './study.css';
+import {ScienceText} from './ScienceText';
 
 export type StudyRequestFn = (command: string, payload?: unknown) => Promise<unknown>;
 
@@ -635,11 +636,11 @@ export function ReviewScreen({
                   }}
                 >
                   <span className="study-flashcard-side">Question</span>
-                  <div className="study-flashcard-text">{currentCard.front}</div>
+                  <div className="study-flashcard-text"><ScienceText text={currentCard.front}/></div>
 
                   {!flipped && showHint && currentCard.hint && (
                     <div className="study-hint-box">
-                      <strong>Hint:</strong> {currentCard.hint}
+                      <strong>Hint:</strong> <ScienceText text={currentCard.hint}/>
                     </div>
                   )}
 
@@ -647,7 +648,7 @@ export function ReviewScreen({
                     <>
                       <div className="study-flashcard-divider" />
                       <span className="study-flashcard-side">Answer</span>
-                      <div className="study-flashcard-answer">{currentCard.back}</div>
+                      <div className="study-flashcard-answer"><ScienceText text={currentCard.back}/></div>
                     </>
                   )}
                 </div>
@@ -729,8 +730,8 @@ export function ReviewScreen({
                 return (
                   <div key={card.id} className="study-deck-row">
                     <div className="study-deck-row-main">
-                      <strong>{card.front}</strong>
-                      <p>{card.back}</p>
+                      <strong><ScienceText text={card.front}/></strong>
+                      <p><ScienceText text={card.back}/></p>
                       <div className="study-deck-row-meta">
                         <span className="study-state-tag">{card.topic}</span>
                         <span className="study-state-tag">{fsrsStateLabel(card.state)}</span>
@@ -817,8 +818,8 @@ export function ReviewScreen({
                         </span>
                         <span>{Math.round((g?.score ?? 0) * 100)}%</span>
                       </div>
-                      <p style={{ color: '#f3edf8', fontWeight: 500 }}>{q.prompt}</p>
-                      {g?.feedback && <p>{g.feedback}</p>}
+                      <p style={{ color: '#f3edf8', fontWeight: 500 }}><ScienceText text={q.prompt}/></p>
+                      {g?.feedback && <p><ScienceText text={g.feedback}/></p>}
                     </div>
                   );
                 })}
@@ -873,7 +874,7 @@ export function ReviewScreen({
                 />
               </div>
 
-              <div className="study-question-prompt">{activeQuestion.prompt}</div>
+              <div className="study-question-prompt"><ScienceText text={activeQuestion.prompt}/></div>
 
               {activeQuestion.kind === 'mcq' ? (
                 <div className="study-mcq-options" role="radiogroup" aria-label="Answer choices">
@@ -897,7 +898,7 @@ export function ReviewScreen({
                         onClick={() => void handleSelectMcq(idx)}
                       >
                         <span className="study-option-letter">{OPTION_LETTERS[idx] ?? idx + 1}</span>
-                        <span>{option}</span>
+                        <span><ScienceText text={option}/></span>
                       </button>
                     );
                   })}
@@ -959,7 +960,7 @@ export function ReviewScreen({
                       <span>{Math.round(activeGrade.score * 100)}%</span>
                     )}
                   </div>
-                  <p>{activeGrade.feedback}</p>
+                  <p><ScienceText text={activeGrade.feedback}/></p>
 
                   {activeQuestion.kind === 'short_answer' && (
                     <>
@@ -972,8 +973,8 @@ export function ReviewScreen({
                                 aria-hidden="true"
                               />
                               <span>
-                                <strong>{item.criterion}</strong>
-                                {item.note ? `: ${item.note}` : ''}
+                                <strong><ScienceText text={item.criterion}/></strong>
+                                {item.note ? <>: <ScienceText text={item.note}/></> : null}
                               </span>
                             </li>
                           ))}
@@ -996,7 +997,7 @@ export function ReviewScreen({
                                     }
                                     aria-hidden="true"
                                   />
-                                  <span>{criterion}</span>
+                                  <span><ScienceText text={criterion}/></span>
                                 </li>
                               );
                             })}
@@ -1005,7 +1006,7 @@ export function ReviewScreen({
                       )}
 
                       <p style={{ marginTop: 10 }}>
-                        <strong>Model answer:</strong> {activeQuestion.model_answer}
+                        <strong>Model answer:</strong> <ScienceText text={activeQuestion.model_answer}/>
                       </p>
 
                       {activeGrade.grading_failed && (

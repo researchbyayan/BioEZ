@@ -1,0 +1,205 @@
+name: Build and upload Hugging Face assets
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Upload 3D .glb models, licenses, and Hugging Face repo card
+        type: boolean
+        default: true
+      dictation:
+        description: Build, test, and upload offline dictation (whisper.cpp) archives
+        type: boolean
+        default: true
+      primer3:
+        description: Build, test, and upload primer3 (oligotm and ntthal) archives and source tarball
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-assets-upload
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.guard.outputs.ready }}
+      repo: ${{ steps.guard.outputs.repo }}
+    steps:
+      - name: Validate branch and Hugging Face configuration
+        id: guard
+        shell: bash
+        env:
+          HF_ASSETS_REPO: ${{ vars.HF_ASSETS_REPO }}
+          HAS_TOKEN: ${{ secrets.HF_TOKEN != '' }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::notice::Skipped: Hugging Face asset uploads only run from main (current ref: $GITHUB_REF)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$HF_ASSETS_REPO" ] || [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::Skipped: set HF_ASSETS_REPO variable and HF_TOKEN secret to build and upload Hugging Face assets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$HF_ASSETS_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::HF_ASSETS_REPO must be a Hugging Face model repo written as owner/name."
+            exit 1
+          fi
+          OWNER="${HF_ASSETS_REPO%%/*}"
+          NAME="${HF_ASSETS_REPO#*/}"
+          if [ "$OWNER" = "." ] || [ "$OWNER" = ".." ] || [ "$NAME" = "." ] || [ "$NAME" = ".." ]; then
+            echo "::error::HF_ASSETS_REPO must be a valid owner/name repository identifier."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "repo=$HF_ASSETS_REPO" >> "$GITHUB_OUTPUT"
+
+  models:
+    needs: check
+    if: needs.check.outputs.ready == 'true' && inputs.models
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet huggingface_hub==0.36.0
+      - name: Upload 3D models, licenses, and repo card
+        run: python scripts/build-hf-assets.py models --upload
+        env:
+          HF_ASSETS_REPO: ${{ needs.check.outputs.repo }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
+  dictation:
+    needs: check
+    if: needs.check.outputs.ready == 'true' && inputs.dictation
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Builds both Mac targets on macos-15-intel so arm64 cross-compiles reliably.
+          - os: macos-15-intel
+            targets: mac-x64 mac-arm64
+            artifact: mac
+          - os: windows-latest
+            targets: windows-x64
+            artifact: windows
+          - os: ubuntu-22.04
+            targets: linux-x64
+            artifact: linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet huggingface_hub==0.36.0
+      - name: Build, test, and upload dictation archives
+        shell: bash
+        run: |
+          for target in ${{ matrix.targets }}; do
+            python scripts/build-hf-assets.py dictation "$target" --upload || exit 1
+          done
+        env:
+          HF_ASSETS_REPO: ${{ needs.check.outputs.repo }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Save dictation metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-meta-dictation-${{ matrix.artifact }}
+          path: build/hf-assets/dictation-*.json
+          if-no-files-found: error
+
+  primer3:
+    needs: check
+    if: needs.check.outputs.ready == 'true' && inputs.primer3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            targets: mac-x64 mac-arm64
+            artifact: mac
+          - os: windows-latest
+            targets: windows-x64
+            artifact: windows
+          - os: ubuntu-22.04
+            targets: linux-x64
+            artifact: linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Set up MinGW-w64 UCRT64 toolchain
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: mingw-w64-ucrt-x86_64-gcc
+          path-type: inherit
+      - name: Expose UCRT64 gcc on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:/msys64/ucrt64/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install --quiet huggingface_hub==0.36.0
+      - name: Build, test, and upload primer3 archives and source tarball
+        shell: bash
+        run: |
+          for target in ${{ matrix.targets }}; do
+            python scripts/build-hf-assets.py primer3 "$target" --upload || exit 1
+          done
+        env:
+          HF_ASSETS_REPO: ${{ needs.check.outputs.repo }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Save primer3 metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-meta-primer3-${{ matrix.artifact }}
+          path: build/hf-assets/primer3-*.json
+          if-no-files-found: error
+
+  manifest:
+    needs: [check, models, dictation, primer3]
+    if: >-
+      always() &&
+      needs.check.outputs.ready == 'true' &&
+      needs.models.result != 'failure' && needs.models.result != 'cancelled' &&
+      needs.dictation.result != 'failure' && needs.dictation.result != 'cancelled' &&
+      needs.primer3.result != 'failure' && needs.primer3.result != 'cancelled'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet huggingface_hub==0.36.0
+      - name: Download build metadata artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: hf-meta-*
+          path: build/hf-assets
+          merge-multiple: true
+      - name: Generate pinned hf-assets-manifest.json
+        run: python scripts/build-hf-assets.py manifest --input-dir build/hf-assets --from-hf --out shared/hf-assets-manifest.json
+        env:
+          HF_ASSETS_REPO: ${{ needs.check.outputs.repo }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Upload updated manifest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-assets-manifest
+          path: shared/hf-assets-manifest.json
+          if-no-files-found: error

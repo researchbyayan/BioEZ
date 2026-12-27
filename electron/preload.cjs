@@ -39,7 +39,21 @@ contextBridge.exposeInMainWorld('bioez', {
   openLink: url => ipcRenderer.invoke('bioez:open-link', url),
   zoom: action => ipcRenderer.invoke('bioez:zoom', action),
   whisperStatus: () => ipcRenderer.invoke('bioez:whisper-status'),
+  whisperDownload: () => ipcRenderer.invoke('bioez:whisper-download'),
+  whisperCancel: () => ipcRenderer.invoke('bioez:whisper-cancel'),
+  onWhisperStatus: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('bioez:whisper-status-event', listener);
+    return () => ipcRenderer.removeListener('bioez:whisper-status-event', listener);
+  },
   transcribe: wavBase64 => ipcRenderer.invoke('bioez:transcribe', wavBase64),
+  loadModel: id => ipcRenderer.invoke('bioez:load-model', id),
+  cancelModel: id => ipcRenderer.invoke('bioez:cancel-model', id),
+  onModelStatus: (callback) => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('bioez:model-status', listener);
+    return () => ipcRenderer.removeListener('bioez:model-status', listener);
+  },
   onShellAction: (callback) => {
     const listener = (_event, value) => callback(value);
     ipcRenderer.on('bioez:shell-action', listener);

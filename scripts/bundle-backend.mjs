@@ -19,9 +19,10 @@ export function pyinstallerArgs(rootDir=root,env=process.env){
   args.push('--hidden-import','bioez.biology');
   if(env.BIOEZ_CLEAN_BUILD==='1')args.push('--clean');
   for(const dependency of ['fastapi','starlette','uvicorn','httpx','pydantic','biopython','Pillow','numpy','pint','molmass','flexcache','flexparser','platformdirs']) args.push('--recursive-copy-metadata',dependency);
-  // The built-in molecule catalog is read at run time, so it ships beside the bioez package.
+  // The built-in molecule catalog, diagram catalog, and HF asset manifest are read at run time, so they ship beside the bioez package.
   args.push('--add-data',rootDir+'/backend/bioez/molecules.json:bioez');
   args.push('--add-data',rootDir+'/shared/diagrams.json:bioez');
+  args.push('--add-data',rootDir+'/shared/hf-assets-manifest.json:bioez');
   args.push('backend/run.py');
   for(const module of ['matplotlib','pytest','tkinter','IPython','unittest','pydoc','doctest','pdb','numpy.tests','numpy.f2py'])args.push('--exclude-module',module);
   return args;

@@ -50,8 +50,8 @@ function allowTestSignInOverride(env = process.env, isPackaged = false) {
   return !isPackaged && !!env?.BIOEZ_TEST_SIGN_IN;
 }
 
-function allowPublikSelfTest(env = process.env, isPackaged = false) {
-  return !isPackaged && !!env?.PUBLIK_SELF_TEST;
+function allowPublikSelfTest(env = process.env, _isPackaged = false) {
+  return env?.PUBLIK_SELF_TEST === '1';
 }
 
 function resolveCloudHistoryEndpoint(env = process.env, isPackaged = false) {
@@ -65,7 +65,13 @@ function buildBackendEnv(baseEnv, { isPackaged, token, dataDir, cloudHistoryEndp
   return {
     ...baseEnv,
     ...(isPackaged
-      ? { BIOEZ_EVAL_CAPTURE: '', BIOEZ_CREDENTIALS_FILE: '', BIOEZ_MODEL_DECISIONS: '' }
+      ? {
+          BIOEZ_EVAL_CAPTURE: '',
+          BIOEZ_CREDENTIALS_FILE: '',
+          BIOEZ_MODEL_DECISIONS: '',
+          BIOEZ_PRIMER3_DIR: '',
+          BIOEZ_ASSETS_MANIFEST: '',
+        }
       : (baseEnv?.BIOEZ_PROFILE ? {} : { BIOEZ_EVAL_CAPTURE: '' })),
     BIOEZ_CLOUD_HISTORY_URL: cloudHistoryEndpoint,
     BIOEZ_TOKEN: token,

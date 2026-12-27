@@ -11,7 +11,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from .answer_format import normalize_json_strings
+from .answer_format import latex_escapes, normalize_json_strings
 from .answer_policy import prose as clean_prose
 from .mastery import record_quiz_result
 from .providers import ProviderError
@@ -556,7 +556,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
     """Extract a single JSON object from raw model text, stripping code fences if present."""
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError('Model returned an empty response.')
-    text = raw.strip().lstrip('\ufeff')
+    text = latex_escapes(raw.strip().lstrip('\ufeff'))
     fence = re.match(r'^```(?:json)?\s*([\s\S]*?)\s*```$', text, re.I)
     if fence:
         text = fence.group(1).strip()

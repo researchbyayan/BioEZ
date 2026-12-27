@@ -1,6 +1,7 @@
 import {useState,Children,type ReactNode} from 'react';
 import ReactMarkdown from 'react-markdown';
-import {chemScripts} from './scripts';
+import {chemScripts,KATEX} from './scripts';
+import {ScienceText} from './ScienceText';
 import {sourceURL} from './sourceLinks';
 import {markdownTables} from './markdownTables';
 import {prosePunctuation} from './prosePunctuation';
@@ -21,7 +22,7 @@ export function Markdown({text}:{text:string}) {
   return <MarkdownBase text={markdownTables(text)}/>;
 }
 function MarkdownBase({text}:{text:string}) {
-  return <div className="markdown"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,strict:'ignore',throwOnError:false,maxExpand:1000,maxSize:20}],rehypeHighlight]} skipHtml components={{a:({children,href})=>sourceURL(href||'')?<AnswerLink url={href!}/>:<span>{children}</span>,table:({children})=><div className="markdown-table-scroll"><table>{children}</table></div>,td:({children,style})=><td style={style}>{Children.toArray(children).every(child=>typeof child==='string'&&/^[,;，\s]*$/.test(child))?'–':children}</td>}}>{chemScripts(prosePunctuation(text))}</ReactMarkdown></div>;
+  return <div className="markdown"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,KATEX],rehypeHighlight]} skipHtml components={{a:({children,href})=>sourceURL(href||'')?<AnswerLink url={href!}/>:<span>{children}</span>,table:({children})=><div className="markdown-table-scroll"><table>{children}</table></div>,td:({children,style})=><td style={style}>{Children.toArray(children).every(child=>typeof child==='string'&&/^[,;，\s]*$/.test(child))?'–':children}</td>}}>{chemScripts(prosePunctuation(text))}</ReactMarkdown></div>;
 }
 function AnswerLink({url}:{url:string}){
   const [error,setError]=useState('');
@@ -41,12 +42,7 @@ export {displayName};
 
 // Inline formula/arrow formatting for clarification options and legacy saved reaction details.
 function ChemText({text}:{text:string}){
-  if(/[$\\]/.test(text))text=chemScripts(text);
-  if(/[$\\]/.test(text))return <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,strict:'ignore',throwOnError:false,maxExpand:1000,maxSize:20}]]} skipHtml components={{p:({children})=><>{children}</>}}>{text}</ReactMarkdown>;
-  text=chemArrows(text);
-  return <>{text.split(/((?:[A-Z][a-z]?|\))\d+|(?<=[A-Za-z\d)\]])[+\u2212-](?=$|[\s;,)]))/).map((part,index)=>{
-    if(/^[+\u2212-]$/.test(part))return <sup key={index}>{part==='+'?'+':'\u2212'}</sup>;
-    const match=part.match(/^((?:[A-Z][a-z]?|\)))(\d+)$/);return match&&!(match[1]==='E'&&/^[12]$/.test(match[2]))?<span key={index}>{match[1]}<sub>{match[2]}</sub></span>:part;})}</>;
+  return <ScienceText text={chemArrows(text)}/>;
 }
 
 export async function savePNG(svg:string){
@@ -92,7 +88,7 @@ function MoleculeView({molecule:m}:{molecule:Molecule}){
         {m.formula&&<span className="molecule-formula"><Formula value={m.formula}/></span>}
         {iupac&&<span className="molecule-iupac">{academic(iupac)}</span>}
       </div>
-      <button type="button" className="molecule-save" aria-label="Save PNG" onClick={()=>void savePNG(m.svg!).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/> Save PNG</button>
+      <button type="button" className="molecule-save" aria-label="Save PNG" title="Save PNG" onClick={()=>void savePNG(m.svg!).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/></button>
     </figcaption>
     {error&&<p className="notice error" role="alert">{error}</p>}
   </figure>;
@@ -117,7 +113,7 @@ function SavedReactionView({block:b}:{block:Extract<Block,{type:'reaction'}>}){
           {b.caption&&<strong>{academic(b.caption)}</strong>}
           {details&&<span className="saved-reaction-details"><ChemText text={details}/></span>}
         </div>
-        <button type="button" className="molecule-save" aria-label="Save PNG" onClick={()=>void savePNG(b.svg!).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/> Save PNG</button>
+        <button type="button" className="molecule-save" aria-label="Save PNG" title="Save PNG" onClick={()=>void savePNG(b.svg!).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/></button>
       </figcaption>
       <div className="saved-reaction-figure"><img src={svgURL(b.svg)} alt={alt}/></div>
       {error&&<p className="notice error" role="alert">{error}</p>}

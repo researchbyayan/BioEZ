@@ -112,7 +112,7 @@
       "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
       "group": "data",
       "license": "CC-BY-4.0",
-      "note": "3D human body, skeleton and heart models, simplified for BioEZ. (c) The Database Center for Life Science.",
+      "note": "3D human body, skeleton, muscles, and heart .glb models, simplified for BioEZ, hosted in BioEZ's public Hugging Face assets repository and downloaded on first open. (c) The Database Center for Life Science.",
       "licenseFiles": []
     },
     {
@@ -121,7 +121,7 @@
       "url": "https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html",
       "group": "data",
       "license": "CC-BY-4.0",
-      "note": "3D organ models (CCF 3D Reference Object Library v1.2), simplified for BioEZ.",
+      "note": "3D organ and female body .glb models (CCF 3D Reference Object Library v1.2), simplified for BioEZ, hosted in BioEZ's public Hugging Face assets repository and downloaded on first open.",
       "licenseFiles": []
     },
     {
@@ -130,9 +130,42 @@
       "url": "https://www.openanatomy.org/atlas-pages/atlas-spl-inner-ear.html",
       "group": "data",
       "license": "LicenseRef-3D-Slicer",
-      "note": "3D middle and inner ear model, simplified for BioEZ. The Brigham and Women's Hospital, Inc.",
+      "note": "3D middle and inner ear .glb model, simplified for BioEZ, hosted in BioEZ's public Hugging Face assets repository and downloaded on first open. The Brigham and Women's Hospital, Inc.",
       "licenseFiles": [
         "licenses/3d-slicer-license.txt"
+      ]
+    },
+    {
+      "id": "whisper-cpp",
+      "name": "whisper.cpp",
+      "url": "https://github.com/ggml-org/whisper.cpp",
+      "group": "software",
+      "license": "MIT",
+      "note": "Offline dictation binary (whisper-cli, pinned v1.9.6 commit 96ec4d9823e9d0211944172da35f9f29134af990), downloaded on first use of dictation from BioEZ's public Hugging Face assets repository.",
+      "licenseFiles": [
+        "licenses/whisper.cpp-LICENSE.txt"
+      ]
+    },
+    {
+      "id": "openai-whisper-model",
+      "name": "OpenAI Whisper (tiny.en)",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp",
+      "group": "data",
+      "license": "MIT",
+      "note": "Quantized speech recognition model (ggml-tiny.en-q5_1.bin), downloaded on first use of dictation from BioEZ's public Hugging Face assets repository.",
+      "licenseFiles": [
+        "licenses/openai-whisper-LICENSE.txt"
+      ]
+    },
+    {
+      "id": "primer3",
+      "name": "primer3 (oligotm and ntthal)",
+      "url": "https://github.com/primer3-org/primer3",
+      "group": "software",
+      "license": "GPL-2.0-or-later",
+      "note": "Standalone CLI binaries (oligotm and ntthal, pinned v2.6.1) downloaded on first use of primer analysis from BioEZ's public Hugging Face assets repository and invoked as separate processes; complete corresponding source tarball (sources/primer3-v2.6.1.tar.gz) is hosted in the same Hugging Face assets repository.",
+      "licenseFiles": [
+        "licenses/primer3-LICENSE.txt"
       ]
     }
   ]

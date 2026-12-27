@@ -282,11 +282,16 @@ test('packaged app restricts test-only env vars while allowing isolated temporar
   assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_SESSION_ONLY: '1', BIOEZ_PROFILE: escapedLink }, true, tmpBase), false);
   assert.equal(allowSkipSignIn({ BIOEZ_TEST_SKIP_PUBLIK: '1', BIOEZ_SESSION_ONLY: '1', BIOEZ_PROFILE: isolatedProfile }, true, tmpBase), true);
 
-  // BIOEZ_TEST_SIGN_IN and PUBLIK_SELF_TEST never work when packaged.
+  // BIOEZ_TEST_SIGN_IN never works when packaged; PUBLIK_SELF_TEST=1 is allowed in both dev and packaged builds.
   assert.equal(allowTestSignInOverride({ BIOEZ_TEST_SIGN_IN: '1' }, false), true);
   assert.equal(allowTestSignInOverride({ BIOEZ_TEST_SIGN_IN: '1' }, true), false);
   assert.equal(allowPublikSelfTest({ PUBLIK_SELF_TEST: '1' }, false), true);
-  assert.equal(allowPublikSelfTest({ PUBLIK_SELF_TEST: '1' }, true), false);
+  assert.equal(allowPublikSelfTest({ PUBLIK_SELF_TEST: '1' }, true), true);
+  for (const val of ['0', '', 'true', undefined]) {
+    const env = val === undefined ? {} : { PUBLIK_SELF_TEST: val };
+    assert.equal(allowPublikSelfTest(env, false), false);
+    assert.equal(allowPublikSelfTest(env, true), false);
+  }
 
   // BIOEZ_CLOUD_HISTORY_URL allows empty local-only opt-out in packaged mode, but ignores non-empty redirects.
   assert.equal(resolveCloudHistoryEndpoint({ BIOEZ_CLOUD_HISTORY_URL: '' }, true), '');
@@ -300,16 +305,22 @@ test('packaged app restricts test-only env vars while allowing isolated temporar
     BIOEZ_EVAL_CAPTURE: '/tmp/dump',
     BIOEZ_CREDENTIALS_FILE: '/tmp/stolen.json',
     BIOEZ_MODEL_DECISIONS: '0',
+    BIOEZ_PRIMER3_DIR: '/tmp/untrusted-primer3',
+    BIOEZ_ASSETS_MANIFEST: '/tmp/untrusted-manifest.json',
   };
   const pkgEnv = buildBackendEnv(rawEnv, { isPackaged: true, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: DEFAULT_CLOUD_HISTORY_URL });
   assert.equal(pkgEnv.BIOEZ_EVAL_CAPTURE, '');
   assert.equal(pkgEnv.BIOEZ_CREDENTIALS_FILE, '');
   assert.equal(pkgEnv.BIOEZ_MODEL_DECISIONS, '');
+  assert.equal(pkgEnv.BIOEZ_PRIMER3_DIR, '');
+  assert.equal(pkgEnv.BIOEZ_ASSETS_MANIFEST, '');
   assert.equal(pkgEnv.BIOEZ_CLOUD_HISTORY_URL, DEFAULT_CLOUD_HISTORY_URL);
 
   const devEnv = buildBackendEnv(rawEnv, { isPackaged: false, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: '' });
   assert.equal(devEnv.BIOEZ_EVAL_CAPTURE, '/tmp/dump');
   assert.equal(devEnv.BIOEZ_CREDENTIALS_FILE, '/tmp/stolen.json');
+  assert.equal(devEnv.BIOEZ_PRIMER3_DIR, '/tmp/untrusted-primer3');
+  assert.equal(devEnv.BIOEZ_ASSETS_MANIFEST, '/tmp/untrusted-manifest.json');
   const devDefaultEnv = buildBackendEnv({ BIOEZ_EVAL_CAPTURE: '/tmp/dump' }, { isPackaged: false, token: 'tok', dataDir: isolatedProfile, cloudHistoryEndpoint: '' });
   assert.equal(devDefaultEnv.BIOEZ_EVAL_CAPTURE, '');
 });

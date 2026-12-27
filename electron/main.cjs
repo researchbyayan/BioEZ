@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, nativeImage, Notification, safeStorage, screen, shell, Tray } = require('electron');
 const { readWindowState, attachWindowState, createAppTray } = require('./shell-ux.cjs');
 const whisper = require('./whisper.cjs');
+const { createModelLoader } = require('./hf-assets.cjs');
 const { spawn } = require('node:child_process');
 const { randomBytes, createHash } = require('node:crypto');
 const http = require('node:http');
@@ -477,14 +478,45 @@ ipcMain.handle('bioez:zoom', (event, action) => {
   if (action === 'reset') return windowStateController.setZoom(1);
   return current;
 });
+const hfManifestPath = path.join(root, 'shared', 'hf-assets-manifest.json');
+const repoModelsDir = path.join(root, 'frontend', 'src', 'diagrams', 'models');
+const dictation = whisper.createDictation({
+  userDataDir: app.getPath('userData'),
+  resourcesPath: process.resourcesPath,
+  manifestPath: hfManifestPath,
+  sendStatus: value => sendToWindow(window, 'bioez:whisper-status-event', value),
+});
+const modelLoader = createModelLoader({
+  userDataDir: app.getPath('userData'),
+  repoModelsDir,
+  isPackaged: app.isPackaged,
+  manifestPath: hfManifestPath,
+  sendStatus: value => sendToWindow(window, 'bioez:model-status', value),
+});
 ipcMain.handle('bioez:whisper-status', (event) => {
   trusted(event);
-  return whisper.whisperStatus({ userDataDir: app.getPath('userData'), resourcesPath: process.resourcesPath });
+  return dictation.status();
+});
+ipcMain.handle('bioez:whisper-download', (event) => {
+  trusted(event);
+  return dictation.download();
+});
+ipcMain.handle('bioez:whisper-cancel', (event) => {
+  trusted(event);
+  return dictation.cancel();
 });
 ipcMain.handle('bioez:transcribe', async (event, wavBase64) => {
   trusted(event);
-  const text = await whisper.transcribeWav({ wavBase64, userDataDir: app.getPath('userData'), resourcesPath: process.resourcesPath });
+  const text = await dictation.transcribe(wavBase64);
   return { text };
+});
+ipcMain.handle('bioez:load-model', (event, id) => {
+  trusted(event);
+  return modelLoader.load(id);
+});
+ipcMain.handle('bioez:cancel-model', (event, id) => {
+  trusted(event);
+  return modelLoader.cancel(id);
 });
 function createWindow() {
   pageLoaded = false;
@@ -890,6 +922,8 @@ const handleFatalError = createFatalErrorHandler({
   onCleanup: () => {
     stopping = true;
     activeRequest?.abort();
+    dictation.dispose();
+    modelLoader.dispose();
     try { child?.kill(); } catch {}
     try { if (appTray) { appTray.destroy(); appTray = null; } } catch {}
   },
@@ -899,7 +933,11 @@ const handleFatalError = createFatalErrorHandler({
 const handleUnhandledRejection = createUnhandledRejectionHandler();
 process.on('uncaughtException', handleFatalError);
 process.on('unhandledRejection', handleUnhandledRejection);
-if (!app.requestSingleInstanceLock()) app.quit();
+if (allowPublikSelfTest(process.env, app.isPackaged)) {
+  // Builder self-test: run Publik provisioning and wallet check and exit immediately
+  // without opening windows, starting the backend, or reading saved account or chats.
+  void publik.ensureSignedIn(publikUI).then(() => process.exit(1), () => process.exit(1));
+} else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance',() => {if(window&&!window.isDestroyed()){window.restore();window.focus();}});
   app.whenReady().then(() => {
@@ -913,13 +951,12 @@ else {
     const savedAccount=readAccount();
     const savedMethod=savedAccount?.method;
     const skipGate=isSkipGateActive();
-    const selfTest=allowPublikSelfTest(process.env,app.isPackaged);
     let gate=Promise.resolve();
-    if(!skipGate&&(savedMethod==='publik'||selfTest)){
+    if(!skipGate&&savedMethod==='publik'){
       gate=restoreReturningPublikAccount({
         savedAccount,
         hasAppToken:publik.hasAppToken(),
-        allowSelfTest:selfTest,
+        allowSelfTest:false,
         ensureSignedIn:()=>publik.ensureSignedIn(publikUI),
         toHistorySession:publikHistorySession,
         waitForBackend:()=>backendReady,
@@ -950,5 +987,5 @@ else {
     app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0){createWindow();loadApp();}});
   }).catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
   app.on('window-all-closed',() => app.quit());
-  app.on('before-quit',() => {stopping=true;activeRequest?.abort();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
+  app.on('before-quit',() => {stopping=true;activeRequest?.abort();dictation.dispose();modelLoader.dispose();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
 }

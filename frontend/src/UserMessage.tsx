@@ -1,11 +1,12 @@
 import {useState} from 'react';
 import {COMMAND_NAMES} from './commands';
+import {plainMath} from './scripts';
 import type {ImageAttachment,Message,UserContent} from './types';
 
 // A follow-up carries the quoted answer for the model; people see it as a one-line quote.
 // Quoted answers are shown as plain text: markdown markers, links and math delimiters are dropped.
 export function plainQuote(text:string){
-  return text.replace(/\bS\\?_\{?N\}?(1|2|Ar|i)\b/g,'SN$1').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\\ce\{([^}]*)\}/g,'$1').replace(/\$+/g,'').replace(/(\*\*|__|\*|`+|~~)/g,'').replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g,'$1$2').replace(/^\s*(#{1,6}|>|[-+]|\d+\.)\s+/gm,'').replace(/\s+/g,' ').trim();
+  return plainMath(text).replace(/\bS\\?_\{?N\}?(1|2|Ar|i)\b/g,'SN$1').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\\ce\{([^}]*)\}/g,'$1').replace(/\$+/g,'').replace(/(\*\*|__|\*|`+|~~)/g,'').replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g,'$1$2').replace(/^\s*(#{1,6}|>|[-+]|\d+\.)\s+/gm,'').replace(/\s+/g,' ').trim();
 }
 
 export function splitReply(full:string){

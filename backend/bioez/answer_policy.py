@@ -9,7 +9,10 @@ def prose(value, key=''):
         return [prose(v,key) for v in value]
     if isinstance(value,str) and key not in ('smiles','svg','svg_changes','url','molblock','inchi','inchikey'):
         # A model that double-escapes JSON leaves "\\u00b7"-style text behind; show the character.
-        return re.sub(r'\s*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)\s*', ', ', re.sub(r'\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1),16)),value), flags=re.I)
+        decoded = re.sub(r'\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1),16)),value)
+        # Standalone em dashes in Markdown table cells become an en dash rather than a comma placeholder.
+        decoded = re.sub(r'(?<=\|)[ \t]*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)[ \t]*(?=\|)', ' \u2013 ', decoded, flags=re.I)
+        return re.sub(r'\s*(?:\u2014|&(?:mdash|#0*8212|#x0*2014);)\s*', ', ', decoded, flags=re.I)
     return value
 
 def references(items):

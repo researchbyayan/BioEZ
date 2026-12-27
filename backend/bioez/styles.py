@@ -42,11 +42,20 @@ def command_issue(command, blocks):
     if any(b.get('type') in ('clarification', 'error') for b in blocks):
         return None
     prose = ' '.join(b.get('text', '') for b in blocks if b.get('type') == 'markdown')
-    last = prose.strip().split('\n')[-1] if prose.strip() else ''
+    lines = [line.strip() for line in prose.strip().splitlines() if line.strip()]
+    last = lines[-1] if lines else ''
     if command == 'stepbystep' and not re.search(r'answer\W*:|^\W*(?:result|therefore)\b', last, re.I) and not (re.search(r'=', last) and re.search(r'\d', last)):
         return '/stepbystep must end with the final result on its own line, written as "**Answer:** ...".'
-    if command == 'calc' and not (re.search(r'answer|result|therefore|=', last, re.I) and re.search(r'\d', last) and not re.match(r'\s*\d+\.\s+\D*$', last)):
-        return f'/{command} must end with the final result on its own line.'
+    if command == 'calc':
+        tail = lines[-6:]
+        has_calc_result = any(
+            re.search(r'answer|result|therefore|=', line, re.I)
+            and re.search(r'\d', line)
+            and not re.match(r'\s*\d+\.\s+\D*$', line)
+            for line in tail
+        )
+        if not has_calc_result:
+            return f'/{command} must end with the final result on its own line.'
     return None
 
 

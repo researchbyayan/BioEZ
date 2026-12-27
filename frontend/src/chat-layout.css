@@ -7,7 +7,7 @@
 :root .app-shell .new-chat:hover,:root .app-shell .navigation-action:hover,:root .app-shell .appearance-trigger:hover{ background:#ffffff08!important; }
 :root .app-shell .new-chat-label{ font-size:14px; font-weight:450; }
 :root .app-shell .new-chat i,:root .app-shell .navigation-action i,:root .app-shell .appearance-trigger i{ font-size:14px; width:18px; flex-basis:18px; color:#c3b9cb; }
-.history{ margin-top:24px; padding:0 2px; }
+.history{ margin-top:24px; margin-bottom:8px; padding:0 2px 8px; min-height:0; border-bottom:1px solid #ffffff0d; }
 .history h2{ padding:0 10px; margin:18px 0 8px; font-size:11px; color:#918996; font-weight:500; }
 .history h2:first-child{ margin-top:0; }
 :root .app-shell .history-item{ border:0; margin-bottom:2px; border-radius:9px; }
@@ -1020,7 +1020,19 @@ textarea::selection,input::selection{background:#672f8fb3;color:#ffffff}
   background:linear-gradient(145deg,#ff8e8e,#e05858)!important;border-color:#ff9e9e!important;color:#230909!important;
   box-shadow:inset 0 1px #ffffff45!important;
 }
+:root .app-shell .voice-circle-btn.downloading{
+  border-color:#c49aef66!important;color:#c99ef5!important;
+}
 :root .app-shell .voice-circle-btn:disabled{opacity:.38!important}
+.whisper-status-bar{
+  display:flex;align-items:center;gap:10px;margin:0 auto 8px;padding:7px 12px;border-radius:999px;
+  background:#191224e6;border:1px solid #c084fc38;color:#e2d8ee;font-size:12px;line-height:1.35;
+  max-width:100%;width:fit-content;
+}
+.whisper-status-bar.is-error{border-color:#ff928545;background:#221218e6;color:#f7d8d4}
+.whisper-status-bar>span{min-width:0}
+.whisper-status-actions{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+:root .app-shell .whisper-status-bar .compact-action{min-height:24px;padding:2px 9px!important;border-radius:999px!important;font-size:11.5px}
 .sign-in-dialog .level-blurb{font-size:11.5px;line-height:1.45}
 .sign-in-dialog .publik-mark{width:20px;height:24px;vertical-align:middle}
 .sign-in-dialog .google-mark{grid-row:1 / span 2;width:25px;height:25px;justify-self:center}

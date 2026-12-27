@@ -31,6 +31,7 @@ def test_catalog_loads_all_111_verified_molecules():
     ('D-Glucose', 'glucose', 'C6H12O6'),
     ('ATP', 'atp', 'C10H16N5O13P3'),
     ('Water', 'water', 'H2O'),
+    ('Ammonia', 'ammonia', 'NH3'),
     ('L-Alanine', 'alanine', 'C3H7NO2'),
     ('L-Malate', 'malate', 'C4H4O5-2'),
 ])
@@ -56,9 +57,16 @@ def test_known_molecule_by_name_returns_verified_svg(name, expected_id, expected
     ('G6P', 'glucose_6_phosphate'),
     ('vitamin C', 'vitamin_c'),
     ('H₂O', 'water'),
+    ('NH₃', 'ammonia'),
     ('NAD⁺', 'nad_plus'),
     ('α-ketoglutarate', 'alpha_ketoglutarate'),
     ('17β-estradiol', 'estradiol'),
+    ('β-D-ribofuranose', 'ribose'),
+    ('2-deoxy-β-D-ribofuranose', 'deoxyribose'),
+    ('β-D-fructofuranose', 'fructose'),
+    ('9H-adenine', 'adenine'),
+    ('9H-guanine', 'guanine'),
+    ('1H-cytosine', 'cytosine'),
 ])
 def test_alias_matching(alias, expected_id):
     entry = lookup_molecule(name=alias)
@@ -69,6 +77,26 @@ def test_alias_matching(alias, expected_id):
     ('CCO', 'ethanol'),
     ('C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O', 'glucose'),
     ('C[C@@H](C(=O)O)N', 'alanine'),
+    # Previous catalog SMILES for the 6 updated textbook-form molecules must stay accepted.
+    ('C1[C@H]([C@H]([C@H](C(O1)O)O)O)O', 'ribose'),
+    ('OC1OC[C@@H](O)[C@@H](O)[C@H]1O', 'ribose'),
+    ('C(C=O)[C@@H]([C@@H](CO)O)O', 'deoxyribose'),
+    ('O=CC[C@H](O)[C@H](O)CO', 'deoxyribose'),
+    ('C1[C@H]([C@H]([C@@H](C(O1)(CO)O)O)O)O', 'fructose'),
+    ('OCC1(O)OC[C@@H](O)[C@@H](O)[C@@H]1O', 'fructose'),
+    ('C1=NC2=NC=NC(=C2N1)N', 'adenine'),
+    ('Nc1ncnc2nc[nH]c12', 'adenine'),
+    ('C1=NC2=C(N1)C(=O)NC(=N2)N', 'guanine'),
+    ('Nc1nc2nc[nH]c2c(=O)[nH]1', 'guanine'),
+    ('C1=C(NC(=O)N=C1)N', 'cytosine'),
+    ('Nc1ccnc(=O)[nH]1', 'cytosine'),
+    # New textbook-form SMILES also match.
+    ('OC[C@H]1O[C@@H](O)[C@H](O)[C@@H]1O', 'ribose'),
+    ('OC[C@H]1O[C@@H](O)C[C@@H]1O', 'deoxyribose'),
+    ('OC[C@H]1O[C@](O)(CO)[C@@H](O)[C@@H]1O', 'fructose'),
+    ('Nc1ncnc2[nH]cnc12', 'adenine'),
+    ('Nc1nc2[nH]cnc2c(=O)[nH]1', 'guanine'),
+    ('Nc1cc[nH]c(=O)n1', 'cytosine'),
 ])
 def test_old_smiles_matching(smiles, expected_id):
     entry = lookup_molecule(smiles=smiles)
@@ -76,6 +104,48 @@ def test_old_smiles_matching(smiles, expected_id):
     rendered = render_block(MoleculeBlock(type='molecule', smiles=smiles))
     assert rendered['molecule_id'] == expected_id
     assert ET.fromstring(rendered['svg']).tag.endswith('svg')
+
+
+def test_textbook_forms_for_sugars_nucleobases_and_ammonia():
+    by_id = {item['id']: item for item in catalog()}
+
+    # Five-membered beta-D-furanose sugars (as in RNA, DNA, sucrose / F6P).
+    ribose = by_id['ribose']
+    assert ribose['formula'] == 'C5H10O5'
+    assert ribose['iupac_name'] == '(2R,3R,4S,5R)-5-(hydroxymethyl)oxolane-2,3,4-triol'
+    assert 'OC[C@H]1O[C@@H](O)[C@H](O)[C@@H]1O' in ribose['smiles']
+
+    deoxyribose = by_id['deoxyribose']
+    assert deoxyribose['formula'] == 'C5H10O4'
+    assert deoxyribose['iupac_name'] == '(2R,4S,5R)-5-(hydroxymethyl)oxolane-2,4-diol'
+    assert 'OC[C@H]1O[C@@H](O)C[C@@H]1O' in deoxyribose['smiles']
+
+    fructose = by_id['fructose']
+    assert fructose['formula'] == 'C6H12O6'
+    assert fructose['iupac_name'] == '(2R,3S,4S,5R)-2,5-bis(hydroxymethyl)oxolane-2,3,4-triol'
+    assert 'OC[C@H]1O[C@](O)(CO)[C@@H](O)[C@@H]1O' in fructose['smiles']
+
+    # Nucleobase tautomers with H on the glycosidic nitrogen (9H purines, 1H cytosine).
+    adenine = by_id['adenine']
+    assert adenine['formula'] == 'C5H5N5'
+    assert adenine['iupac_name'] == '9H-purin-6-amine'
+    assert adenine['smiles'][1] == 'Nc1ncnc2[nH]cnc12'
+
+    guanine = by_id['guanine']
+    assert guanine['formula'] == 'C5H5N5O'
+    assert guanine['iupac_name'] == '2-amino-1,9-dihydropurin-6-one'
+    assert guanine['smiles'][1] == 'Nc1nc2[nH]cnc2c(=O)[nH]1'
+
+    cytosine = by_id['cytosine']
+    assert cytosine['formula'] == 'C4H5N3O'
+    assert cytosine['iupac_name'] == '4-amino-1H-pyrimidin-2-one'
+    assert cytosine['smiles'][1] == 'Nc1cc[nH]c(=O)n1'
+
+    # Shown formula for ammonia is NH3, never Hill-order H3N.
+    ammonia = by_id['ammonia']
+    assert ammonia['formula'] == 'NH3'
+    assert all(item['formula'] != 'H3N' for item in catalog())
+    assert lookup_molecule(name='Ammonia', formula='H3N')['id'] == 'ammonia'
 
 
 @pytest.mark.parametrize('kwargs', [

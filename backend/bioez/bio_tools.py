@@ -6,7 +6,10 @@ not from the model. Heavy or optional libraries load only when a block needs the
 """
 import io
 import math
+import os
 import re
+
+from . import cli_tools
 
 TIMEOUT = 12
 HEADERS = {'User-Agent': 'BioEZ/0.1 (https://github.com/researchbyayan/BioEZ)'}
@@ -73,6 +76,12 @@ def sequence_result(kind, text):
                 result['translation'] = _limited(protein, 3000)
                 stopped = len(protein) < len(coding) // 3
                 facts.append(['Open reading frame', f'From position {start + 1}: {len(protein)} amino acids' + ('' if stopped else ' (no stop codon in this stretch)')])
+        if len(sequence) >= 6 and len(sequence) % 3 == 0 and start != 0:
+            frame1 = str(seq.translate(to_stop=False))
+            if frame1:
+                facts.append(['Frame +1 translation', _limited(frame1, 3000)])
+                if 'translation' not in result:
+                    result['translation'] = _limited(frame1, 3000)
     else:
         from Bio.SeqUtils.ProtParam import ProteinAnalysis
         standard = sequence.replace('*', '')
@@ -109,34 +118,63 @@ INK = '#ece6f2'
 MUTED = '#a79bb5'
 
 
+def _point_to_segment_dist(px, py, x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    denom = dx * dx + dy * dy
+    if denom <= 1e-9:
+        return math.hypot(px - x1, py - y1)
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / denom))
+    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
 def _rna_svg(sequence, structure, RNA):
     """Transparent, dark-theme drawing of the fold from ViennaRNA's own layout coordinates."""
     from xml.sax.saxutils import escape
     layout = RNA.get_xy_coordinates(structure)
     points = [(layout.get(i).X, layout.get(i).Y) for i in range(len(sequence))]
     xs, ys = [p[0] for p in points], [p[1] for p in points]
-    pad = 18
+    pad = 28
     scale = 2.6
     width, height = (max(xs) - min(xs)) * scale + 2 * pad, (max(ys) - min(ys)) * scale + 2 * pad
     at = lambda i: ((points[i][0] - min(xs)) * scale + pad, (points[i][1] - min(ys)) * scale + pad)
+    coords = [at(i) for i in range(len(sequence))]
     table = RNA.ptable(structure)
     colour = {frozenset('GC'): '#b765f5', frozenset('AU'): '#7dd3fc', frozenset('GU'): '#fbbf24'}
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.1f} {height:.1f}" width="{width:.0f}" height="{height:.0f}">']
-    parts.append('<polyline fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round" points="%s"/>' % (MUTED, ' '.join('%.1f,%.1f' % at(i) for i in range(len(sequence)))))
+    parts.append('<polyline fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round" points="%s"/>' % (MUTED, ' '.join('%.1f,%.1f' % c for c in coords)))
+    segments = [(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]) for i in range(len(coords) - 1)]
     for i in range(len(sequence)):
         j = table[i + 1] - 1
         if j > i:
-            (x1, y1), (x2, y2) = at(i), at(j)
+            (x1, y1), (x2, y2) = coords[i], coords[j]
+            segments.append((x1, y1, x2, y2))
             pair = frozenset(sequence[i] + sequence[j])
             dash = ' stroke-dasharray="3 3"' if pair == frozenset('GU') else ''
             parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{colour.get(pair, MUTED)}" stroke-width="3.2" stroke-linecap="round"{dash}/>')
     for i, base in enumerate(sequence):
-        x, y = at(i)
+        x, y = coords[i]
         parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8.5" fill="#1d1427" stroke="{MUTED}" stroke-width="1"/>')
         parts.append(f'<text x="{x:.1f}" y="{y + 4:.1f}" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="{INK}">{escape(base)}</text>')
+    placed_labels = []
     for label, i in (("5′", 0), ("3′", len(sequence) - 1)):
-        x, y = at(i)
-        parts.append(f'<text x="{x - 22:.1f}" y="{y + 4:.1f}" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="{MUTED}">{label}</text>')
+        x, y = coords[i]
+        best_pos = (max(10.0, x - 20.0), y)
+        best_score = -1.0
+        for step in range(16):
+            angle = step * (2.0 * math.pi / 16.0)
+            cx = x + 20.0 * math.cos(angle)
+            cy = y + 20.0 * math.sin(angle)
+            if not (10.0 <= cx <= width - 10.0 and 12.0 <= cy <= height - 8.0):
+                continue
+            min_node = min(math.hypot(cx - ox, cy - oy) for ox, oy in coords)
+            min_seg = min((_point_to_segment_dist(cx, cy, x1, y1, x2, y2) for x1, y1, x2, y2 in segments), default=min_node)
+            min_lbl = min((math.hypot(cx - lx, cy - ly) for lx, ly in placed_labels), default=999.0)
+            score = min(min_node, min_seg + 2.0, min_lbl)
+            if score > best_score:
+                best_score = score
+                best_pos = (cx, cy)
+        placed_labels.append(best_pos)
+        parts.append(f'<text x="{best_pos[0]:.1f}" y="{best_pos[1] + 4:.1f}" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="{MUTED}">{label}</text>')
     parts.append('</svg>')
     return ''.join(parts)
 
@@ -299,12 +337,13 @@ def _gene_map_svg(length, features):
 
 
 def gene_map_result(block):
-    if block.get('accession'):
+    explicit_features = [dict(f) for f in (block.get('features') or [])[:40]]
+    if block.get('accession') and not explicit_features:
         accession, title, length, features = _features_from_genbank(block['accession'].strip())
         source = f'Features from NCBI GenBank record {accession}; drawn locally by BioEZ.'
     else:
         length = int(block.get('length') or 0)
-        features = [dict(f) for f in (block.get('features') or [])[:40]]
+        features = explicit_features
         if not features:
             raise ValueError('A gene map needs either an NCBI accession or a list of features.')
         length = max(length, max(f['end'] for f in features))
@@ -318,31 +357,37 @@ def gene_map_result(block):
 
 
 def primers_result(primers):
+    cleaned = cli_tools.validate_primers_input(primers)
+    if os.environ.get('BIOEZ_PRIMER3_DIR', '').strip():
+        return cli_tools.primers_via_cli(primers)
     try:
         import primer3
-    except ImportError as exc:
-        raise ValueError('Primer analysis (primer3) is not installed in this build of BioEZ.') from exc
+    except ImportError:
+        return cli_tools.primers_via_cli(primers)
     from Bio.SeqUtils import gc_fraction
     rows = []
     sequences = []
-    for primer in primers:
-        sequence = clean_sequence(primer['sequence'], 'dna')
-        if not 8 <= len(sequence) <= 60:
-            raise ValueError(f'Primer "{primer.get("name") or sequence}" must be 8–60 nucleotides long.')
+    for name, sequence in cleaned:
         sequences.append(sequence)
-        hairpin = primer3.calc_hairpin(sequence)
-        dimer = primer3.calc_homodimer(sequence)
-        rows.append({'name': primer.get('name') or f'Primer {len(rows) + 1}', 'sequence': sequence, 'length': len(sequence),
-                     'tm': round(primer3.calc_tm(sequence), 1), 'gc': round(gc_fraction(sequence) * 100, 1),
+        try:
+            hairpin = primer3.calc_hairpin(sequence)
+            dimer = primer3.calc_homodimer(sequence)
+            tm = round(primer3.calc_tm(sequence), 1)
+        except Exception as exc:
+            raise ValueError('Primer analysis tool failed.') from exc
+        rows.append({'name': name, 'sequence': sequence, 'length': len(sequence),
+                     'tm': tm, 'gc': round(gc_fraction(sequence) * 100, 1),
                      'hairpin_dg': round(hairpin.dg / 1000, 2) if hairpin.structure_found else None,
                      'self_dimer_dg': round(dimer.dg / 1000, 2) if dimer.structure_found else None})
     pair = None
     if len(sequences) == 2:
-        hetero = primer3.calc_heterodimer(*sequences)
+        try:
+            hetero = primer3.calc_heterodimer(*sequences)
+        except Exception as exc:
+            raise ValueError('Primer analysis tool failed.') from exc
         pair = {'tm_difference': round(abs(rows[0]['tm'] - rows[1]['tm']), 1),
                 'cross_dimer_dg': round(hetero.dg / 1000, 2) if hetero.structure_found else None}
-    return {'primers': rows, 'pair': pair,
-            'source': 'Calculated locally with primer3 (SantaLucia nearest-neighbour model, 50 mM Na⁺, 50 nM primer). ΔG values in kcal/mol; below about −9 is a concern.'}
+    return {'primers': rows, 'pair': pair, 'source': cli_tools.PRIMERS_SOURCE}
 
 
 def protein_result(block):

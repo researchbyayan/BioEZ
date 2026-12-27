@@ -4,6 +4,7 @@ The model may propose some ("follow_ups" beside "blocks"); otherwise they are bu
 what the answer showed, so small models still get useful, specific next steps.
 """
 import re
+from .molecules import lookup_molecule
 
 
 def _name(item):
@@ -26,8 +27,9 @@ def suggest_followups(blocks, proposed=None, limit=3):
     local = []
     for block in blocks:
         kind = block.get('type')
-        if kind == 'molecule' and _name(block):
-            local += [f'What role does {_name(block)} play in cells?', f'How is {_name(block)} synthesized or broken down?']
+        name = _name(block)
+        if kind == 'molecule' and name and (block.get('svg') or lookup_molecule(name=name)):
+            local += [f'What role does {name} play in cells?', f'How is {name} synthesized or broken down?']
     for item in local:
         cleaned = _clean(item)
         if cleaned and len(options) < limit and cleaned.lower() not in {o.lower() for o in options}:

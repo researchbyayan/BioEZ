@@ -18,11 +18,22 @@ const ANATOMY='BodyParts3D, © The Database Center for Life Science, licensed un
 const EAR='SPL Inner Ear Atlas (Bartling, Jakab, Kikinis), Open Anatomy Project, 3D Slicer License. Simplified for BioEZ.';
 const HRA='HuBMAP Human Reference Atlas (CCF 3D Reference Object Library v1.2), CC BY 4.0. Simplified for BioEZ.';
 export const DIAGRAMS:DiagramEntry[]=(catalog as Omit<DiagramEntry,'credit'>[]).map(d=>({...d,credit:d.id==='organ-ear'?EAR:d.id==='human-body-female'?HRA+' Skin reshaped and hair added for BioEZ.':d.id.startsWith('organ-')?HRA:d.id==='human-body'?ANATOMY+' Hair added for BioEZ.':d.id.startsWith('human-')?ANATOMY:ORIGINAL}));
+export const DIAGRAM_BY_ID:Record<string,DiagramEntry>=Object.fromEntries(DIAGRAMS.map(d=>[d.id,d]));
 
-// Assets are bundled into lazily loaded chunks: the packaged app loads from file://, where fetch is unavailable.
+// 2D section SVGs and 3D part metadata stay built in; 3D .glb meshes are fetched on demand via Electron IPC (or dev server).
 const sections=import.meta.glob<string>('./diagrams/sections/*.svg',{query:'?raw',import:'default'});
-const models=import.meta.glob<string>('./diagrams/models/*.glb',{query:'?inline',import:'default'});
 const modelParts=import.meta.glob<{parts:Part[]}>('./diagrams/models/*.json',{import:'default'});
+
+export class ModelLoadError extends Error{
+  code:'cancelled'|'load_failed';
+  cancelled:boolean;
+  constructor(message:string,cancelled=false){
+    super(message);
+    this.name='ModelLoadError';
+    this.cancelled=cancelled;
+    this.code=cancelled?'cancelled':'load_failed';
+  }
+}
 
 export async function loadSection(id:string){
   const load=sections[`./diagrams/sections/${id}.svg`];
@@ -30,22 +41,42 @@ export async function loadSection(id:string){
   return load();
 }
 
-type Uint8ArrayWithBase64=Uint8ArrayConstructor&{fromBase64?:(value:string)=>Uint8Array<ArrayBuffer>};
-function decodeBase64(b64:string):ArrayBuffer{
-  const ctor=Uint8Array as Uint8ArrayWithBase64;
-  if(typeof ctor.fromBase64==='function'){
-    try{
-      const bytes=ctor.fromBase64(b64);
-      return bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-    }catch{/* fall back to atob */}
+function toArrayBuffer(data:Uint8Array|ArrayBuffer):ArrayBuffer{
+  if(data instanceof ArrayBuffer)return data;
+  if(data.buffer instanceof ArrayBuffer){
+    return data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
   }
-  const binary=atob(b64),bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  return bytes.buffer;
+  const copy=new Uint8Array(data.byteLength);
+  copy.set(data);
+  return copy.buffer;
 }
 
-export async function loadModel(id:string){
-  const [url,meta]=await Promise.all([models[`./diagrams/models/${id}.glb`]?.(),modelParts[`./diagrams/models/${id}.json`]?.()]);
-  if(!url||!meta)throw new Error('Unknown model.');
-  return {glb:decodeBase64(url.slice(url.indexOf(',')+1)),parts:meta.parts};
+export async function loadModel(id:string):Promise<{glb:ArrayBuffer;parts:Part[]}>{
+  const loadMeta=modelParts[`./diagrams/models/${id}.json`];
+  if(!loadMeta)throw new ModelLoadError('Unknown model.',false);
+  const bridgeLoad=typeof window!=='undefined'?window.bioez?.loadModel:undefined;
+  if(typeof bridgeLoad==='function'){
+    const [meta,res]=await Promise.all([
+      loadMeta(),
+      bridgeLoad(id).catch((err:unknown)=>{
+        const msg=err instanceof Error?err.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''):'';
+        throw new ModelLoadError(msg||'Could not load this 3D model.',false);
+      }),
+    ]);
+    if(!res?.ok||!res.data){
+      throw new ModelLoadError(
+        res?.message||(res?.cancelled?'3D model download cancelled.':'Could not load this 3D model.'),
+        !!res?.cancelled,
+      );
+    }
+    return {glb:toArrayBuffer(res.data as Uint8Array|ArrayBuffer),parts:meta.parts};
+  }
+  const [meta,resp]=await Promise.all([
+    loadMeta(),
+    fetch(`/src/diagrams/models/${id}.glb`).catch(()=>{
+      throw new ModelLoadError('Could not load this 3D model.',false);
+    }),
+  ]);
+  if(!resp.ok)throw new ModelLoadError('Could not load this 3D model.',false);
+  return {glb:await resp.arrayBuffer(),parts:meta.parts};
 }

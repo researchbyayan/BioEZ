@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const MB = 1024 * 1024;
 const BUDGETS = {
-  dist: 120 * MB, // BioEZ ships ~55 MiB of 3D diagram models (frontend/src/diagrams/models/*.glb) on purpose
+  dist: 32 * MB, // About 16 MiB of this is licence text. 3D diagram models (.glb) are fetched on demand from Hugging Face instead of bundled in dist/
   backend: 350 * MB,
   installer: 250_000_000,
 };

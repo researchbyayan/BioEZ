@@ -40,7 +40,7 @@ async function mockDesktop(page:import('@playwright/test').Page){
           {id:'m2',type:'molecule',molecule_id:'atp',name:'ATP',formula:'C10H16N5O13P3',svg},
           {id:'seq1',type:'sequence',kind:'dna',label:'INS coding region',sequence:'ATGGCCCTGTGGATGCGCCTCCTGCCCCTGCTGGCGCTGCTGGCCCTCTGG',length:51,facts:[['Length','51 nt'],['GC content','70.6%']],source:'Local sequence analysis',references:[{title:'UniProt P01308',url:'https://www.uniprot.org/uniprotkb/P01308',provenance:'database'}]},
         ];
-        const reply=text==='simulate provider failure'?[{id:'failure',type:'error',text:'Provider returned HTTP 503.'}]:text==='biology cards'?bioAnswer:blocks;
+        const reply=text==='simulate provider failure'?[{id:'failure',type:'error',text:'Provider returned HTTP 503.'}]:text==='biology cards'?bioAnswer:(window as unknown as {testReply?:unknown[]}).testReply||blocks;
         messages=[...messages,{id:userID,role:'user',content:{text,images,command}},{id:assistantID,role:'assistant',content:reply,...(reply===blocks?{follow_ups:['How does D-Glucose enter glycolysis?']}:{})}];
         listener({type:'start',conversation_id:activeID,user_id:userID});
         listener({type:'status',message:'Checking biology…'});
@@ -194,7 +194,9 @@ test('answer styles reach the provider request and built-in molecule cards show 
   expect(await page.evaluate(()=>(window as unknown as {lastResponseStyle:string}).lastResponseStyle)).toBe('concise');
   await expect(page.locator('.molecule-card')).toContainText('D-Glucose');
   await expect(page.locator('.molecule-card .molecule-formula')).toHaveText('C6H12O6');
-  await expect(page.getByRole('button',{name:'Save PNG'})).toBeVisible();
+  const save=page.getByRole('button',{name:'Save PNG'});
+  await expect(save).toBeVisible();await expect(save).toHaveText('');await expect(save).toHaveAttribute('title','Save PNG');
+  await page.locator('.molecule-card').screenshot({path:'test-results/molecule-card.png'});
   await expect(page.locator('.structure-popover')).toHaveCount(0);
 });
 for(const variant of ['default','reduced-motion','reduced-transparency']){
@@ -637,4 +639,16 @@ test('answer references popup lists lookup sources and handles no sources',async
   await input.fill('Explain D-Glucose');await input.press('Enter');
   await page.getByRole('button',{name:'References',exact:true}).last().click();
   await expect(page.getByText('No external references were attached to this answer.',{exact:false})).toBeVisible();
+});
+test('messy scripts and LaTeX from a model are typeset, and biology names stay plain',async({page})=>{
+  await mockDesktop(page);await page.goto('/');
+  const text=['## Kinetics of Ca2+ transport','The Na+/K+-ATPase moves 3 Na+ out and 2 K+ in; **V_max** is 1.5 × 10^-3 mol L^-1 s^-1 and K_m = 5 \\(\\mu\\)M at 37 °C.','\\[v = \\frac{V_{\\max}[S]}{K_m + [S]}\\]','Respiration: $\\ce{C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O}$, with \\Delta G = -2870 kJ/mol, HCO3-, PO43- and NAD+.','Names: H3K27me3, NOS2, H5N1, Th1 cells, CD4+ T cells. A kit costs $50 and refills cost $60.','| Ion | Outside | Exponent |\n|---|---|---|\n| K+ | 5 mM | 10^{-3} |\n| Cl- | 110 mM | R^2 = 0.98 |','- H<sub>2</sub>O and CO2\n- t_1/2 = 20 min, k_cat = 10^3 s^{-1}'].join('\n\n');
+  await page.evaluate(value=>{(window as unknown as {testReply:unknown[]}).testReply=[{id:'m1',type:'markdown',text:value}];},text);
+  await page.getByRole('textbox',{name:'Biology question'}).fill('Explain transport');await page.keyboard.press('Enter');
+  const answer=page.locator('.markdown').last();
+  await expect(answer).toContainText('Names:');
+  await expect(answer.locator('.katex-error')).toHaveCount(0);
+  const seen=await answer.evaluate(node=>{const copy=node.cloneNode(true) as HTMLElement;copy.querySelectorAll('.katex').forEach(k=>k.replaceWith('•'));return copy.textContent||'';});
+  expect(seen).not.toMatch(/[\\^_]|<su[bp]>/);expect(seen).toContain('H3K27me3, NOS2, H5N1, Th1 cells, CD4+ T cells');expect(seen).toContain('costs $50 and refills cost $60');
+  await answer.screenshot({path:'test-results/scripts-latex.png'});
 });

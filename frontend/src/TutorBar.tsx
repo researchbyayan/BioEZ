@@ -1,8 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { Markdown } from './Blocks';
+import { ScienceText } from './ScienceText';
 import {
   MAX_WRONG_TRIES,
   classificationLabel,
@@ -360,7 +358,7 @@ export function GuideMePanel({
       <div className="tutor-session-header">
         <div className="tutor-session-topic">
           <span className="eyebrow">{session.topic}</span>
-          <p className="tutor-session-question">{session.question}</p>
+          <p className="tutor-session-question"><ScienceText text={session.question} /></p>
         </div>
         <button
           type="button"
@@ -388,24 +386,7 @@ export function GuideMePanel({
               <div className="tutor-turn-bubble">
                 {turn.role === 'tutor' ? (
                   <div className="tutor-markdown">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm, remarkMath]}
-                      rehypePlugins={[
-                        [
-                          rehypeKatex,
-                          {
-                            trust: false,
-                            strict: 'ignore',
-                            throwOnError: false,
-                            maxExpand: 1000,
-                            maxSize: 20,
-                          },
-                        ],
-                      ]}
-                      skipHtml
-                    >
-                      {cleanText}
-                    </ReactMarkdown>
+                    <Markdown text={cleanText} />
                   </div>
                 ) : (
                   cleanText.split('\n\n').map((para, idx) => <p key={idx}>{para}</p>)

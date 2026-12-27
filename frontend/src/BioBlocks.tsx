@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {Block} from './types';
 import {Dialog} from './Dialog';
 import {savePNG} from './Blocks';
+import {ScienceText} from './ScienceText';
 import {DIAGRAMS} from './diagramCatalog';
 import {lazy,Suspense} from 'react';
 const Explorer=lazy(()=>import('./DiagramExplorer').then(m=>({default:m.DiagramExplorer})));
@@ -22,17 +23,17 @@ function SequenceText({label,value}:{label:string;value:string}){
 }
 
 function Card({eyebrow,title,source,children}:{eyebrow:string;title:string;source:string;children:React.ReactNode}){
-  return <figure className="chem-card bio-card"><figcaption><span className="eyebrow">{eyebrow}</span>{title&&<strong>{title}</strong>}</figcaption><div className="bio-body">{children}</div><p className="bio-source">{source}</p></figure>;
+  return <figure className="chem-card bio-card"><figcaption><span className="eyebrow">{eyebrow}</span>{title&&<strong><ScienceText text={title}/></strong>}</figcaption><div className="bio-body">{children}</div><p className="bio-source">{source}</p></figure>;
 }
 
 function Facts({rows}:{rows:[string,string][]}){
-  return <table className="bio-facts"><tbody>{rows.map(([label,value])=><tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody></table>;
+  return <table className="bio-facts"><tbody>{rows.map(([label,value])=><tr key={label}><th scope="row">{label}</th><td><ScienceText text={value}/></td></tr>)}</tbody></table>;
 }
 
 function Figure({svg,label}:{svg:string;label:string}){
   const [error,setError]=useState(''),[zoom,setZoom]=useState(false);
   return <div className="bio-figure"><button type="button" className="bio-figure-open" aria-label={`Explore ${label}`} onClick={()=>setZoom(true)}><img src={svgSrc(svg)} alt={label}/></button>
-    <div className="bio-figure-actions"><button type="button" className="bio-save" onClick={()=>setZoom(true)}><i className="fas fa-search-plus" aria-hidden="true"/> Explore</button><button type="button" className="bio-save" onClick={()=>void savePNG(svg).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/> Save PNG</button></div>
+    <div className="bio-figure-actions"><button type="button" className="bio-save" onClick={()=>setZoom(true)}><i className="fas fa-search-plus" aria-hidden="true"/> Explore</button><button type="button" className="bio-save" aria-label="Save PNG" title="Save PNG" onClick={()=>void savePNG(svg).catch(e=>setError(String(e)))}><i className="fas fa-download" aria-hidden="true"/></button></div>
     {error&&<p role="alert">{error}</p>}{zoom&&<Suspense fallback={null}><Zoom svg={svg} title={label} onClose={()=>setZoom(false)}/></Suspense>}</div>;
 }
 
@@ -45,7 +46,7 @@ export function DiagramView({block:b}:{block:Of<'diagram'>}){
   return <figure className="diagram-float">
     <figcaption className="diagram-float-head"><span className="eyebrow">{shownEntry?.kind==='model'?'3D model':shownEntry?.section||'Diagram'}</span><strong>{shownEntry?.title||b.title}</strong></figcaption>
     {open?<div className="diagram-inline paused" aria-hidden="true"/>:<Suspense fallback={<div className="diagram-inline loading"/>}><Viewer id={b.name} focus={b.focus||undefined} cut={b.cut||''} compact onExpand={()=>setOpen(true)} view={view} onView={setView}/></Suspense>}
-    {b.caption&&<p className="diagram-float-caption">{b.caption}</p>}
+    {b.caption&&<p className="diagram-float-caption"><ScienceText text={b.caption}/></p>}
     {open&&<Suspense fallback={null}><Explorer id={b.name} focus={b.focus||undefined} cut={b.cut||''} onClose={()=>setOpen(false)} view={view} onView={setView}/></Suspense>}
   </figure>;
 }
@@ -154,7 +155,7 @@ export function ProteinView({block:b}:{block:Of<'protein'>}){
         <button type="button" className="holo-toggle expand" onClick={()=>setOpen(true)}><i className="fas fa-expand" aria-hidden="true"/> Full View</button></div>
     </div>}
     <Facts rows={rows}/>
-    {b.function&&<p className="bio-function"><strong>Function.</strong> {b.function}</p>}
+    {b.function&&<p className="bio-function"><strong>Function.</strong> <ScienceText text={b.function}/></p>}
     {open&&b.pdb&&<Dialog title={`${b.name||b.label} · PDB ${b.pdb}`} onClose={()=>setOpen(false)} className="diagram-explorer protein-viewer">
       <div className="protein-full"><ProteinCanvas pdb={b.pdb} style={style} colour={colour}/><div className="protein-full-tools">{controls}</div></div>
       <p className="explorer-credit">Structure {b.pdb} from the RCSB Protein Data Bank; drawn with 3Dmol.js. {style!=='sticks'&&colour==='spectrum'?'Rainbow runs from the N-terminus (blue) to the C-terminus (red).':''}</p>

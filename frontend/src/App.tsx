@@ -2,6 +2,7 @@ import {References} from './References';
 import {sharedRead} from './sharedRead';
 import {TypedText} from './TypedText';
 import {composerSuggestion,cleanSuggestion} from './suggest';
+import {plainMath} from './scripts';
 import {Fragment,lazy,Suspense,useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
 const DiagramLibrary=lazy(()=>import('./DiagramExplorer').then(m=>({default:m.DiagramLibrary})));
 import {createPortal} from 'react-dom';
@@ -35,7 +36,7 @@ import {UpdateCard} from './UpdateCard';
 import {ChatScrollbar} from './ChatScrollbar';
 import {HeroWord} from './HeroWord';
 import {errorMessage} from './errors';
-import type {Block,ConfigState,Conversation,ImageAttachment,Message,UserContent,UserProfile} from './types';
+import type {Block,ConfigState,Conversation,ImageAttachment,Message,UserContent,UserProfile,WhisperStatus} from './types';
 
 const userContent=(message:Message):UserContent=>typeof message.content==='string'?{text:message.content,images:[]}:message.content as UserContent;
 const historyGroup=(chat:Conversation)=>chat.archived?'Archived':chat.pinned?'Pinned':new Date(chat.updated).toDateString()===new Date().toDateString()?'Today':Date.now()-new Date(chat.updated).getTime()<7*86400000?'Previous 7 days':'Earlier';
@@ -217,16 +218,81 @@ export default function App(){
   const addFolder=(rawName:string)=>{const clean=rawName.trim().slice(0,32);if(!clean)return;if(!folders.includes(clean))setFolders(prev=>[...prev,clean]);setFoldersOpen(true);setNewFolderName('');setFolderDialogOpen(false);};
   const removeFolder=(name:string)=>{setFolders(prev=>prev.filter(f=>f!==name));setChatFolders(prev=>{const next={...prev};for(const [k,v] of Object.entries(next))if(v===name)delete next[k];return next;});if(activeFolder===name)setActiveFolder('');};
   const assignFolder=(chatId:string,folder:string)=>{setChatFolders(prev=>{const next={...prev};if(folder)next[chatId]=folder;else delete next[chatId];return next;});setChatMenu(null);};
-  const [whisperAvailable,setWhisperAvailable]=useState(false);
+  const [whisperState,setWhisperState]=useState<WhisperStatus|null>(null);
+  const [whisperBannerDismissed,setWhisperBannerDismissed]=useState(false);
+  const whisperAutoRecord=useRef(false);
   useEffect(()=>{
     let active=true;
-    void window.bioez?.whisperStatus?.().then(s=>{if(active)setWhisperAvailable(!!s?.available);},()=>{if(active)setWhisperAvailable(false);});
-    return()=>{active=false;};
+    void window.bioez?.whisperStatus?.().then(s=>{if(active)setWhisperState(s??null);},()=>{if(active)setWhisperState(null);});
+    const unsubscribe=window.bioez?.onWhisperStatus?.(next=>{
+      if(!active)return;
+      setWhisperState(next);
+      if(next.state==='downloading'||next.state==='checking'||next.state==='unpacking'||next.state==='error'){
+        setWhisperBannerDismissed(false);
+      }
+    });
+    return()=>{active=false;unsubscribe?.();};
   },[]);
+  const whisperAvailable=!!whisperState?.available;
+  const whisperPhase:NonNullable<WhisperStatus['state']>=whisperState?(whisperState.state??(whisperState.available?'ready':'unavailable')):'unavailable';
+  const whisperBusy=whisperPhase==='downloading'||whisperPhase==='checking'||whisperPhase==='unpacking';
   const [voiceState,setVoiceState]=useState<'idle'|'recording'|'transcribing'>('idle');
   const recorderRef=useRef<VoiceRecorder|null>(null);
+  const busyRef=useRef(false);
+  busyRef.current=busy;
+  const startRecording=async()=>{
+    if(busyRef.current)return;
+    try{
+      recorderRef.current=await startVoiceRecording();
+      setVoiceState('recording');
+    }catch(e){
+      setVoiceState('idle');
+      setToast({text:errorMessage(e)});
+    }
+  };
+  const startWhisperDownload=async()=>{
+    if(!window.bioez?.whisperDownload){
+      setToast({text:'Restart BioEZ to download offline dictation.'});
+      return;
+    }
+    setWhisperBannerDismissed(false);
+    whisperAutoRecord.current=true;
+    setWhisperState(prev=>({available:true,model:prev?.model??null,state:'checking'}));
+    try{
+      const result=await window.bioez.whisperDownload();
+      if(result)setWhisperState(result);
+      const nextPhase=result?(result.state??(result.available?'ready':'unavailable')):'error';
+      if(nextPhase==='ready'&&whisperAutoRecord.current){
+        whisperAutoRecord.current=false;
+        await startRecording();
+      }else if(nextPhase!=='ready'){
+        whisperAutoRecord.current=false;
+      }
+    }catch(e){
+      whisperAutoRecord.current=false;
+      setWhisperState(prev=>({available:prev?.available??true,model:prev?.model??null,state:'error',message:errorMessage(e)}));
+    }
+  };
+  const cancelWhisperDownload=async()=>{
+    whisperAutoRecord.current=false;
+    try{
+      const result=await window.bioez?.whisperCancel?.();
+      if(result)setWhisperState(result);
+      else setWhisperState(prev=>prev?{...prev,state:'missing',percent:undefined,message:undefined}:prev);
+    }catch(e){
+      setToast({text:errorMessage(e)});
+    }
+  };
   const toggleVoice=async()=>{
     if(!whisperAvailable||voiceState==='transcribing')return;
+    if(whisperBusy){
+      await cancelWhisperDownload();
+      return;
+    }
+    if(whisperPhase==='missing'||whisperPhase==='error'){
+      await startWhisperDownload();
+      return;
+    }
     if(voiceState==='recording'){
       const active=recorderRef.current;recorderRef.current=null;
       if(!active){setVoiceState('idle');return;}
@@ -244,13 +310,7 @@ export default function App(){
       }
       return;
     }
-    try{
-      recorderRef.current=await startVoiceRecording();
-      setVoiceState('recording');
-    }catch(e){
-      setVoiceState('idle');
-      setToast({text:errorMessage(e)});
-    }
+    await startRecording();
   };
   useEffect(()=>()=>{recorderRef.current?.cancel();},[]);
   const visibleChats=conversations.filter(chat=>!!chat.archived===archived&&(!activeFolder||chatFolders[chat.id]===activeFolder));
@@ -462,7 +522,9 @@ export default function App(){
   },[liveKey,busy,followupHints]);
   // True when the answer being generated belongs to the chat on screen.
   const here=busy&&(runCid!==null?runCid===cid:activity.current===runActivity.current);
-  const suggestion=followupHints&&!busy&&last?.role==='assistant'?(live?.key===liveKey?live.question:composerSuggestion(messages,answerStyle,slash)):undefined;
+  const hint=followupHints&&!busy&&last?.role==='assistant'?(live?.key===liveKey?live.question:composerSuggestion(messages,answerStyle,slash)):undefined;
+  // The composer is a plain text box, so symbols are written as characters: Ca²⁺, not Ca2+ or $\ce{Ca^{2+}}$.
+  const suggestion=hint&&plainMath(hint);
   const chooseSlash=(name:string)=>{if(!query)return;setSlash(name);setInput(removeCommandQuery(input,query));setMenuDismissed(true);requestAnimationFrame(()=>{composer.current?.focus();composer.current?.setSelectionRange(query.start,query.start);});};
   const slashMatches=query?SLASH_COMMANDS.filter(([name])=>name.slice(1).startsWith(query.query)):[];
   const choose=(text:string)=>{setInput(text);composer.current?.focus();};
@@ -558,6 +620,22 @@ export default function App(){
 
           {!composerDocked&&composerCompact&&messages.length>0&&<button type="button" className="composer-resting-trigger" aria-label="Open message box" onPointerEnter={()=>{composerNear.current=true;clearTimeout(composerCollapseTimer.current);clearTimeout(pillHoverTimer.current);composerArea.current?.classList.add('composer-charging');pillHoverTimer.current=setTimeout(()=>{composerArea.current?.classList.remove('composer-charging');setComposerCompact(false);},650);}} onPointerLeave={()=>{clearTimeout(pillHoverTimer.current);composerArea.current?.classList.remove('composer-charging');}} onPointerDown={event=>{event.preventDefault();clearTimeout(pillHoverTimer.current);composerNear.current=true;focusOnOpen.current=true;setComposerCompact(false);}} onClick={()=>{focusOnOpen.current=true;setComposerCompact(false);composer.current?.focus({preventScroll:true});}}/>}
           {error&&<div className="notice error" role="alert">{error}</div>}
+          {(whisperBusy||(whisperPhase==='error'&&!whisperBannerDismissed))&&<div className={'whisper-status-bar'+(whisperPhase==='error'?' is-error':'')} role={whisperPhase==='error'?'alert':'status'}>
+            <span>{whisperPhase==='downloading'
+              ?(typeof whisperState?.percent==='number'&&Number.isFinite(whisperState.percent)?`Downloading speech model (${Math.round(whisperState.percent)}%)`:'Downloading speech model...')
+              :whisperPhase==='unpacking'
+                ?'Preparing speech model...'
+                :whisperPhase==='checking'
+                  ?'Checking speech model...'
+                  :(whisperState?.message||'Could not download the speech model. Check your connection and try again.')}</span>
+            <span className="whisper-status-actions">
+              {whisperBusy&&<button type="button" className="compact-action" onClick={()=>void cancelWhisperDownload()}>Cancel</button>}
+              {whisperPhase==='error'&&<>
+                <button type="button" className="compact-action" onClick={()=>void startWhisperDownload()}>Retry</button>
+                <button type="button" className="compact-action" onClick={()=>setWhisperBannerDismissed(true)}>Dismiss</button>
+              </>}
+            </span>
+          </div>}
           <form onClick={event=>{if(!(event.target as HTMLElement).closest('button,select,input,textarea,a,[role="menu"]'))composer.current?.focus({preventScroll:true});}} className={'composer'+(editing||replyTarget?' composer-context':'')} onDragOver={event=>{if(event.dataTransfer.types.includes('Files'))event.preventDefault();}} onDrop={event=>{event.preventDefault();void intakeFiles(Array.from(event.dataTransfer.files));}} onPaste={event=>{const files=Array.from(event.clipboardData.files);if(files.length){event.preventDefault();void intakeFiles(files);}}} onSubmit={event=>{event.preventDefault();void send();}}>
             {composerMenu&&<div className={'slash-menu composer-mini-menu'+(toolsPlacement.below?' tools-below':'')} style={{...(toolsPlacement.below?{top:'calc(100% + 6px)',bottom:'auto'}:{}),maxHeight:toolsPlacement.room}} role="menu" aria-label="Chat tools">{toolsPlacement.below&&imageToolsAction}{SLASH_COMMANDS.map(([name,about])=><button type="button" role="menuitem" className="slash-command" key={name} onMouseDown={event=>event.preventDefault()} onClick={()=>{setSlash(name);setComposerMenu(false);composer.current?.focus();}}><b>{name}</b><span>{about}</span></button>)}{!toolsPlacement.below&&imageToolsAction}</div>}
             {(editing||replyTarget)&&<div className="composer-context-header"><i className={'fas '+(editing?'fa-pen':'fa-reply')} aria-hidden="true"/><span>{editing?'Editing an earlier question. Sending replaces it and the answers after it.':'Follow-up on: '+plainQuote(replyTarget!.text)}</span><button className="context-close" type="button" aria-label={editing?'Cancel editing':'Clear reply context'} title={editing?'Cancel editing':'Exit follow-up'} onClick={()=>{if(editing){setEditing(null);setInput('');setImages([]);}else setReplyTarget(null);}}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>}
@@ -579,7 +657,7 @@ export default function App(){
               if(!next.trim())setReplyTarget(null);setInput(next);setCaret(event.target.selectionStart);setMenuDismissed(false);}} onSelect={event=>{const next=event.currentTarget.selectionStart;if(next!==caret){setCaret(next);setMenuDismissed(false);}}} onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&(event.metaKey||event.ctrlKey||!event.shiftKey)){event.preventDefault();void send();}if(event.key==='ArrowUp'&&!input&&!busy){const previous=messages.slice().reverse().find(message=>message.role==='user');if(previous){event.preventDefault();editQuestion(previous);}}if(event.key==='Escape'&&slashMatches.length){event.preventDefault();setMenuDismissed(true);}if(event.key==='Backspace'&&!input&&slash){event.preventDefault();setSlash('');}if((event.key==='Tab'||event.key==='ArrowRight')&&!input&&suggestion){event.preventDefault();setInput(suggestion);}}} placeholder={busy?'Draft your next question while the answer finishes…':suggestion?suggestion+'   ⇥ Tab':slash?(COMMAND_PLACEHOLDERS[slash]||'Enter your biology question…'):'Ask anything about biology…'} aria-description={suggestion?'Suggested next question: '+suggestion+'. Press Tab to use it.':undefined} rows={2}/>
             <div className="composer-footer">
               <div className="composer-tools"><button className="attach-button" type="button" disabled={busy||images.length>=4} onClick={()=>{const r=composerArea.current?.getBoundingClientRect();if(r){const above=r.top-16,below=window.innerHeight-r.bottom-16;const down=above<360&&below>above;setToolsPlacement({below:down,room:Math.max(80,Math.min(380,down?below:above))});}setComposerMenu(value=>!value);}} aria-label="Chat tools" aria-expanded={composerMenu} title="Commands and images"><i className="fas fa-plus" aria-hidden="true"/></button><select className="answer-style" aria-label="Answer style" title="Choose how the next answer is explained" disabled={busy} value={answerStyle} onChange={event=>setAnswerStyle(event.target.value as typeof answerStyle)}><option value="concise">Quick Answer</option><option value="balanced">Explain</option></select></div>
-              <span className="send-stack">{whisperAvailable&&<button className={'voice-circle-btn'+(voiceState==='recording'?' recording':'')} type="button" disabled={busy||voiceState==='transcribing'} onClick={()=>void toggleVoice()} aria-label={voiceState==='recording'?'Stop recording':voiceState==='transcribing'?'Transcribing…':'Voice dictation'} aria-pressed={voiceState==='recording'} title="Offline voice dictation (Whisper tiny.en)"><i className={voiceState==='recording'?'fas fa-stop':voiceState==='transcribing'?'fas fa-circle-notch fa-spin':'fas fa-microphone'} aria-hidden="true"/></button>}{busy&&!here?<button className="send-button" type="button" disabled title="Another chat is still answering. You can send when it finishes." aria-label="Send question (waiting for the other chat)"><i className="fas fa-arrow-up" aria-hidden="true"/></button>:busy?<button className="send-button stop" type="button" onClick={()=>void window.bioez.cancel()} aria-label="Stop generation"><i className="fas fa-stop" aria-hidden="true"/></button>:<button className="send-button" type="submit" disabled={!input.trim()&&!images.length} aria-label="Send question"><i className="fas fa-arrow-up" aria-hidden="true"/></button>}</span>
+              <span className="send-stack">{whisperAvailable&&<button className={'voice-circle-btn'+(voiceState==='recording'?' recording':'')+(whisperBusy?' downloading':'')} type="button" disabled={(busy&&voiceState!=='recording')||voiceState==='transcribing'} onClick={()=>void toggleVoice()} aria-label={whisperBusy?'Cancel speech model download':voiceState==='recording'?'Stop recording':voiceState==='transcribing'?'Transcribing...':'Voice dictation'} aria-pressed={voiceState==='recording'} title={whisperBusy?'Cancel speech model download':whisperPhase==='missing'?'Offline voice dictation (downloads speech model on first use)':'Offline voice dictation (Whisper tiny.en)'}><i className={voiceState==='recording'?'fas fa-stop':voiceState==='transcribing'||whisperBusy?'fas fa-circle-notch fa-spin':'fas fa-microphone'} aria-hidden="true"/></button>}{busy&&!here?<button className="send-button" type="button" disabled title="Another chat is still answering. You can send when it finishes." aria-label="Send question (waiting for the other chat)"><i className="fas fa-arrow-up" aria-hidden="true"/></button>:busy?<button className="send-button stop" type="button" onClick={()=>void window.bioez.cancel()} aria-label="Stop generation"><i className="fas fa-stop" aria-hidden="true"/></button>:<button className="send-button" type="submit" disabled={!input.trim()&&!images.length} aria-label="Send question"><i className="fas fa-arrow-up" aria-hidden="true"/></button>}</span>
             </div>
           </form>
           <div className="composer-caption"><span title={config.config?.model}>{config.config?.model||'Choose a model to begin'}</span><span>AI biology can be wrong. Check important details.</span></div>

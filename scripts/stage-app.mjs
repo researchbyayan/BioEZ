@@ -15,9 +15,15 @@ export async function stageApp(rootDir=root){
  catch(error){if(error.code!=='ENOENT')throw error;}
  for(const dir of ['electron','shared']){
   await mkdir(path.join(stage,dir),{recursive:true});
-  for(const file of await readdir(path.join(rootDir,dir))){if(/\.(test|spec)\./.test(file)||!(/\.(cjs|mjs)$/.test(file)))continue;
-   const text=await readFile(path.join(rootDir,dir,file),'utf8');
-   for(const match of text.matchAll(/require\(['"]([^'"]+)['"]\)/g))if(!match[1].startsWith('.')&&!match[1].startsWith('node:')&&match[1]!=='electron'&&!RUNTIME.includes(match[1]))throw new Error('Register the main-process runtime dependency before staging: '+match[1]);
+  for(const file of await readdir(path.join(rootDir,dir))){
+   if(/\.(test|spec)\./.test(file))continue;
+   const isCode=/\.(cjs|mjs)$/.test(file);
+   const isSharedJson=dir==='shared'&&/\.json$/.test(file);
+   if(!isCode&&!isSharedJson)continue;
+   if(isCode){
+    const text=await readFile(path.join(rootDir,dir,file),'utf8');
+    for(const match of text.matchAll(/require\(['"]([^'"]+)['"]\)/g))if(!match[1].startsWith('.')&&!match[1].startsWith('node:')&&match[1]!=='electron'&&!RUNTIME.includes(match[1]))throw new Error('Register the main-process runtime dependency before staging: '+match[1]);
+   }
    await cp(path.join(rootDir,dir,file),path.join(stage,dir,file));
   }
  }
