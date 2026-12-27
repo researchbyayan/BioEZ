@@ -124,16 +124,15 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
     <form className="sign-in-email-form" onSubmit={onSubmit} noValidate>
       <input className="sign-in-pill-input" type="email" name="email" aria-label="Email address" autoComplete="email" placeholder="Email address" value={email} onChange={e=>setEmail(e.target.value)} disabled={!!busy} required/>
       <input className="sign-in-pill-input" type="password" name="password" aria-label="Password" autoComplete={mode==='login'?'current-password':'new-password'} placeholder="Password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!!busy} required/>
-      <button type="submit" className="sign-in-submit" disabled={!!busy}>
+      <button type="submit" className="sign-in-pill-primary" disabled={!!busy}>
         {busy==='login'?'Logging in…':busy==='signup'?'Creating account…':mode==='login'?'Log In':'Sign Up'}
       </button>
     </form>
     <p className="sign-in-switch">
       {mode==='login'
-        ?<>Don’t have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('signup');setMessage('');setErrorCode('');}}>Sign Up</button></>
+        ?<>Don’t have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('signup');setMessage('');setErrorCode('');}}>Sign Up</button> · <button type="button" disabled={!!busy} onClick={()=>void handleReset()}>{busy==='reset'?'Sending…':'Forgot or Set Password?'}</button></>
         :<>Already have an account? <button type="button" disabled={!!busy} onClick={()=>{setMode('login');setMessage('');setErrorCode('');}}>Log In</button></>}
     </p>
-    {mode==='login'&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void handleReset()}>{busy==='reset'?'Sending…':'Forgot or Set Password?'}</button></p>}
     {(errorCode==='EMAIL_NOT_VERIFIED'||errorCode==='VERIFY_EMAIL')&&<p className="sign-in-switch"><button type="button" disabled={!!busy} onClick={()=>void handleResendVerify()}>{busy==='verify'?'Sending…':'Resend Confirmation Email'}</button></p>}
     <p className="level-note sign-in-status" role="status" aria-live="polite">{message||initialError}</p>
     {onOpenLegal&&<p className="sign-in-legal">By continuing you agree to the <button type="button" onClick={()=>onOpenLegal('terms')}>Terms</button> and <button type="button" onClick={()=>onOpenLegal('privacy')}>Privacy Policy</button>.</p>}
