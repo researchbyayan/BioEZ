@@ -28,7 +28,7 @@ SETTINGS = (
     'TRIAL_IMAGE_MODELS',
     'TRIAL_USES',
     'TRIAL_DAILY_MAX',
-) + tuple(f'TRIAL_CHAT_{i}' for i in range(1, 11)) + tuple(f'TRIAL_IMAGE_{i}' for i in range(1, 11))
+) + tuple(f'TRIAL_CHAT_{i}' for i in range(1, 31)) + tuple(f'TRIAL_IMAGE_{i}' for i in range(1, 31))
 SECRET_FILE = '/etc/secrets/trial.env'  # where Render puts an uploaded secret file
 CONFIG = {'provider': 'openai', 'model': 'Free Trial', 'api_key': 'trial'}
 CALLS_PER_QUESTION = 2  # the answer, and one repair if its drawing was wrong
@@ -40,15 +40,52 @@ USED_UP = 'You have used your free questions. Sign in and connect your own AI se
 DAY_OVER = 'Today’s free questions are used up. Sign in and connect your own AI service, or come back tomorrow.'
 
 
+NVIDIA_URL = 'https://integrate.api.nvidia.com/v1'
+_MODEL_HEADING = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$')
+_NUMBERED_KEY = re.compile(r'^\d+[.)]\s*(\S+)\s*$')
+_VISION_HINT = re.compile(r'(?:^|[-/_])(?:vl|vision|multimodal)(?:[-/_]|$)', re.IGNORECASE)
+
+
 def read_settings(environ=os.environ) -> dict:
-    """From the environment, or from an uploaded trial.env file."""
+    """From the environment, or from an uploaded trial.env file (supports model headings + numbered keys)."""
     values, path = {}, Path(environ.get('TRIAL_ENV_FILE') or SECRET_FILE)
+    chat_numbered, image_numbered = [], []
     if os.access(path, os.R_OK):
-        for line in path.read_text().splitlines():
-            name, found, value = line.partition('=')
-            if found and not name.strip().startswith('#'):
-                values[name.strip()] = value.strip().strip('"\'')
-    return {name: environ.get(name) or values.get(name, '') for name in SETTINGS}
+        current_model = ''
+        for raw_line in path.read_text().splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith('#'):
+                continue
+            numbered = _NUMBERED_KEY.match(line)
+            if numbered and current_model:
+                key = numbered.group(1).strip().strip('"\'')
+                url = NVIDIA_URL if key.startswith('nvapi-') else ''
+                if url:
+                    entry = f'{url}|{current_model}|{key}'
+                    if _VISION_HINT.search(current_model):
+                        image_numbered.append(entry)
+                    else:
+                        chat_numbered.append(entry)
+                continue
+            if '=' in line:
+                name, _, value = line.partition('=')
+                key_name = name.strip()
+                if re.fullmatch(r'[A-Z0-9_]+', key_name):
+                    values[key_name] = value.strip().strip('"\'')
+                    current_model = ''
+                    continue
+            if _MODEL_HEADING.match(line):
+                current_model = line
+    result = {name: environ.get(name) or values.get(name, '') for name in SETTINGS}
+    for prefix, entries in (('TRIAL_CHAT_', chat_numbered), ('TRIAL_IMAGE_', image_numbered)):
+        idx = 1
+        for entry in entries:
+            while idx <= 30 and result.get(f'{prefix}{idx}'):
+                idx += 1
+            if idx <= 30:
+                result[f'{prefix}{idx}'] = entry
+                idx += 1
+    return result
 
 
 def _allow_model(url: str, model: str) -> bool:
@@ -104,7 +141,7 @@ class Trial:
 
     def _slots(self, settings, prefix, models, shared_keys):
         slots = []
-        for i in range(1, 11):
+        for i in range(1, 31):
             parsed = _parse_slot(settings.get(f'{prefix}{i}', ''))
             if parsed:
                 slots.append(parsed)
@@ -117,7 +154,7 @@ class Trial:
     @classmethod
     def from_environment(cls):
         settings = read_settings()
-        has_any = bool(settings.get('TRIAL_API_KEY') or settings.get('TRIAL_API_KEYS') or any(settings.get(f'TRIAL_CHAT_{i}') for i in range(1, 11)))
+        has_any = bool(settings.get('TRIAL_API_KEY') or settings.get('TRIAL_API_KEYS') or any(settings.get(f'TRIAL_CHAT_{i}') for i in range(1, 31)))
         return cls(settings) if has_any else None
 
     def _next_slots(self, pictures: bool):
