@@ -51,6 +51,9 @@ NVIDIA_CHAT_FALLBACKS = (
 )
 NVIDIA_IMAGE_FALLBACKS = (
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'google/gemma-3-12b-it',
+    'google/gemma-3-4b-it',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
 )
 _MODEL_HEADING = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$')
 _NUMBERED_KEY = re.compile(r'^\d+[.)]\s*(\S+)\s*$')
