@@ -193,6 +193,8 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   const live=state.config&&(state.ready??state.has_key);
   // A service is in use only once it can answer. The default service has no key yet, so it is not.
   const isLive=(id:Service)=>!!live&&id===serviceOf(state.config);
+  // Until something is connected, point to the service that needs no key copied and has free models.
+  const suggested:Service|null=!live&&!vision?'openrouter':null;
   const publikActive=active==='publik';
   return <dialog ref={dialog} className="settings api-settings" aria-labelledby="connect-title" onCancel={e=>{if(busy){e.preventDefault();return;}onClose();}}>
     <div className="settings-header"><h2 id="connect-title">Model &amp; API</h2><button aria-label="Close settings" disabled={busy} onClick={onClose}><i className="fas fa-times" aria-hidden="true"/></button></div>
@@ -203,7 +205,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
     <form onSubmit={e=>{e.preventDefault();void connect();}}>
       <div className="service-grid" role="radiogroup" aria-label="Service" onKeyDown={cardKeys}>{order.map(id=><button key={id} type="button" role="radio" data-service={id} aria-checked={service===id} tabIndex={service===id?0:-1} disabled={busy} className="service-card" onClick={()=>choose(id)}>
         <i className={services[id].icon} aria-hidden="true"/><span className="service-name">{services[id].name}</span><span className="service-blurb">{services[id].blurb}</span>
-        {(isLive(id)||state.saved_keys?.[id])&&<span className="service-badge">{isLive(id)?'Active':'Key saved'}</span>}
+        {(isLive(id)||state.saved_keys?.[id]||id===suggested)&&<span className="service-badge">{isLive(id)?'Active':state.saved_keys?.[id]?'Key saved':'Suggested'}</span>}
       </button>)}</div>
       <p className="storage-note">{info.note}</p>
       {service==='publik'&&<div className="field-help">

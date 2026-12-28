@@ -13,7 +13,7 @@ test('only a service that can answer is called active, and a sign-in key is show
   await page.goto('/');
   await page.getByRole('button',{name:/Model settings/}).click();
   await expect(page.locator('[data-service="gemini"]')).toBeVisible();
-  await expect(page.locator('.service-badge')).toHaveCount(0);
+  await expect(page.locator('.service-badge')).toHaveText(['Suggested']);
   await page.getByRole('radio',{name:/OpenRouter/}).click();
   await page.getByRole('button',{name:'Sign in with OpenRouter'}).click();
   await expect(page.locator('[data-service="openrouter"] .service-badge')).toHaveText('Key saved');
