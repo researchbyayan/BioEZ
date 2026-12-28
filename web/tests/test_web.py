@@ -481,3 +481,22 @@ def test_reads_model_heading_and_numbered_nvidia_keys(tmp_path):
     assert len(trial.chat_slots) == 3
     assert trial.chat_slots[0] == ('https://integrate.api.nvidia.com/v1', 'nvidia/nemotron-3-ultra-550b-a55b', 'nvapi-fake-1')
     assert trial.chat_slots[2] == ('https://integrate.api.nvidia.com/v1', 'qwen/qwen4-35b-a3b', 'nvapi-fake-3')
+
+
+def test_openrouter_key_and_nvidia_keys_are_all_used(tmp_path):
+    env_file = tmp_path / 'trial.env'
+    env_file.write_text(
+        'TRIAL_API_KEY=sk-or-fake-shared\n'
+        'TRIAL_API_URL=https://openrouter.ai/api/v1\n'
+        'TRIAL_CHAT_MODELS=z-ai/glm-5.3:free\n'
+        'TRIAL_IMAGE_MODELS=google/gemma-4-31b-it:free\n'
+        '\n'
+        'nvidia/nemotron-3-ultra-550b-a55b\n'
+        '1. nvapi-fake-1\n'
+    )
+    trial = Trial(read_settings({'TRIAL_ENV_FILE': str(env_file)}), TrialAnswers)
+    assert trial.chat_slots == [
+        ('https://integrate.api.nvidia.com/v1', 'nvidia/nemotron-3-ultra-550b-a55b', 'nvapi-fake-1'),
+        ('https://openrouter.ai/api/v1', 'z-ai/glm-5.3:free', 'sk-or-fake-shared'),
+    ]
+    assert trial.image_slots == [('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it:free', 'sk-or-fake-shared')]

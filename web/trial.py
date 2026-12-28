@@ -41,6 +41,7 @@ DAY_OVER = 'Today’s free questions are used up. Sign in and connect your own A
 
 
 NVIDIA_URL = 'https://integrate.api.nvidia.com/v1'
+OPENROUTER_URL = 'https://openrouter.ai/api/v1'
 _MODEL_HEADING = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$')
 _NUMBERED_KEY = re.compile(r'^\d+[.)]\s*(\S+)\s*$')
 _VISION_HINT = re.compile(r'(?:^|[-/_])(?:vl|vision|multimodal)(?:[-/_]|$)', re.IGNORECASE)
@@ -49,7 +50,7 @@ _VISION_HINT = re.compile(r'(?:^|[-/_])(?:vl|vision|multimodal)(?:[-/_]|$)', re.
 def read_settings(environ=os.environ) -> dict:
     """From the environment, or from an uploaded trial.env file (supports model headings + numbered keys)."""
     values, path = {}, Path(environ.get('TRIAL_ENV_FILE') or SECRET_FILE)
-    chat_numbered, image_numbered = [], []
+    chat_numbered, image_numbered, pairs = [], [], []
     if os.access(path, os.R_OK):
         current_model = ''
         for raw_line in path.read_text().splitlines():
@@ -58,14 +59,7 @@ def read_settings(environ=os.environ) -> dict:
                 continue
             numbered = _NUMBERED_KEY.match(line)
             if numbered and current_model:
-                key = numbered.group(1).strip().strip('"\'')
-                url = NVIDIA_URL if key.startswith('nvapi-') else ''
-                if url:
-                    entry = f'{url}|{current_model}|{key}'
-                    if _VISION_HINT.search(current_model):
-                        image_numbered.append(entry)
-                    else:
-                        chat_numbered.append(entry)
+                pairs.append((current_model, numbered.group(1).strip().strip('"\'')))
                 continue
             if '=' in line:
                 name, _, value = line.partition('=')
@@ -77,6 +71,13 @@ def read_settings(environ=os.environ) -> dict:
             if _MODEL_HEADING.match(line):
                 current_model = line
     result = {name: environ.get(name) or values.get(name, '') for name in SETTINGS}
+    # A key's own prefix says where it works; anything else uses TRIAL_API_URL.
+    fallback = (result.get('TRIAL_API_URL') or '').rstrip('/')
+    for model, key in pairs:
+        url = NVIDIA_URL if key.startswith('nvapi-') else OPENROUTER_URL if key.startswith('sk-or-') else fallback
+        if not url:
+            continue
+        (image_numbered if _VISION_HINT.search(model) else chat_numbered).append(f'{url}|{model}|{key}')
     for prefix, entries in (('TRIAL_CHAT_', chat_numbered), ('TRIAL_IMAGE_', image_numbered)):
         idx = 1
         for entry in entries:
@@ -126,7 +127,7 @@ class Trial:
         self.chat_slots = self._slots(settings, 'TRIAL_CHAT_', self.chat_models, shared_keys)
         self.image_slots = self._slots(settings, 'TRIAL_IMAGE_', self.image_models, shared_keys)
         if not self.chat_slots:
-            raise RuntimeError('TRIAL_CHAT_MODELS / TRIAL_CHAT_1..10 has no free model in it.')
+            raise RuntimeError('TRIAL_CHAT_MODELS / TRIAL_CHAT_1..30 has no free model in it.')
         self.key = self.chat_slots[0][2]
         self._chat_cursor = 0
         self._image_cursor = 0
@@ -145,11 +146,11 @@ class Trial:
             parsed = _parse_slot(settings.get(f'{prefix}{i}', ''))
             if parsed:
                 slots.append(parsed)
-        if not slots and models and shared_keys:
-            for model in models:
-                for key in shared_keys:
-                    slots.append((self.url, model, key))
-        return slots
+        # Every key counts: numbered slots first, then the shared key (OpenRouter by default) with its models.
+        for model in models:
+            for key in shared_keys:
+                slots.append((self.url, model, key))
+        return list(dict.fromkeys(slots))
 
     @classmethod
     def from_environment(cls):
