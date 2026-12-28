@@ -1012,7 +1012,8 @@ else {
       })();
     }
     gate.then(()=>{if(window&&!window.isDestroyed())loadApp();}).catch(()=>{});
-    captureBridge.start();
+    // The browser extension is not released yet, so installed copies do not listen for it.
+    if(!app.isPackaged)captureBridge.start();
     appTray = createAppTray({
       Tray, Menu, nativeImage, root,
       onShow: () => focusApp('show'),
