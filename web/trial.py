@@ -50,10 +50,11 @@ NVIDIA_CHAT_FALLBACKS = (
     'google/gemma-3-4b-it',
 )
 NVIDIA_IMAGE_FALLBACKS = (
-    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    'nvidia/cosmos-reason2-8b',
+    'moonshotai/kimi-k3.1-pro',
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     'qwen/qwen4-35b-a3b',
-    'nvidia/ising-calibration-1.5-31b',
 )
 _MODEL_HEADING = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$')
 _NUMBERED_KEY = re.compile(r'^\d+[.)]\s*(\S+)\s*$')
@@ -307,7 +308,7 @@ class Trial:
             source = self.provider(config, key, transport=PublicOnlyTransport()).stream(messages, system=system).__aiter__()
             said = []
             try:
-                said.append(await asyncio.wait_for(source.__anext__(), 40 if pictures else FIRST_WORD_SECONDS))
+                said.append(await asyncio.wait_for(source.__anext__(), 20 if pictures else FIRST_WORD_SECONDS))
                 yield said[0]
                 async for chunk in source:
                     said.append(chunk)
