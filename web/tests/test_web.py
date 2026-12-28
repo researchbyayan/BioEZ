@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import time
 
 import httpx
@@ -168,6 +169,20 @@ def test_signing_out_removes_the_working_copy(web):
     client.post('sign-out').raise_for_status()
     assert not session.directory.exists() and not web.app.state.sessions.open_sessions
     assert session.token not in web.backup.devices
+
+
+@pytest.mark.asyncio
+async def test_a_closed_copy_leaves_no_database_open():
+    # Windows cannot delete an open file, and elsewhere an open one would quietly pile up.
+    session = sessions_module.Session('token')
+    await session.open(None)
+    stores = [session.first_store, session.app.state.store]
+    assert stores[0] is not stores[1]
+    await session.close()
+    for store in stores:
+        with pytest.raises(sqlite3.ProgrammingError, match='closed'):
+            store.db.execute('SELECT 1')
+    assert not session.directory.exists()
 
 
 def test_nothing_is_backed_up_before_the_policy_is_accepted(web):

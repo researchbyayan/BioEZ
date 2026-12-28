@@ -55,6 +55,7 @@ class Session:
         self.directory = Path(tempfile.mkdtemp(prefix='bioez-web-'))
         self.secret, self.subject = secrets.token_hex(32), str(uuid4())
         self.app = create_app(self.directory, self.secret, MemoryKeys(), provider_factory)
+        self.first_store = self.app.state.store  # from before the account's own one opens
         self.used, self.active, self.profile, self.backing_up = time.monotonic(), 0, None, False
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url='http://bioez', timeout=None,
                                         headers={'Authorization': 'Bearer ' + self.secret})
@@ -106,10 +107,11 @@ class Session:
         if self.cloud:
             await self.cloud.close()
         await self.client.aclose()
-        try:
-            self.app.state.store.db.close()
-        except Exception:
-            pass
+        for store in (self.app.state.store, self.first_store):
+            try:
+                store.db.close()
+            except Exception:
+                pass
         shutil.rmtree(self.directory, ignore_errors=True)
 
 
