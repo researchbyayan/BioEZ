@@ -685,3 +685,15 @@ test('the home screen holds still behind an open window, so its blur is not redr
   await expect(picture).toBeVisible();
   await expect.poll(()=>word.textContent()).not.toBe(held);
 });
+
+test('double-tapping or double-clicking the empty message box uses the suggested question, as Tab does',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:390,height:760},hasTouch:true,isMobile:true});const page=await context.newPage();
+ await mockDesktop(page);await page.goto('/');
+ const input=page.getByRole('textbox',{name:'Biology question'});await input.fill('Draw glucose');await input.press('Enter');
+ await expect.poll(()=>input.getAttribute('placeholder')).toContain('How does D-Glucose enter glycolysis?');
+ const tapTwice=async()=>{const box=(await input.boundingBox())!;for(let i=0;i<2;i++)await page.touchscreen.tap(box.x+40,box.y+box.height/2);};
+ await tapTwice();await expect(input).toHaveValue('How does D-Glucose enter glycolysis?');
+ await input.fill('my own words');await tapTwice();await expect(input).toHaveValue('my own words');
+ await input.fill('');await input.dblclick();await expect(input).toHaveValue('How does D-Glucose enter glycolysis?');
+ await context.close();
+});

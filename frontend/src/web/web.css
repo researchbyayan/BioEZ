@@ -15,7 +15,6 @@ html.web{background:#0b0910}
   html.web .sidebar .account-entry span{display:inline}
   html.web .topbar{gap:8px}
   html.web .settings-trigger{max-width:none!important}
-  html.web .message.user .message-body{max-width:92%}
   html.web .messages{width:100%}
   html.web .home-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
   html.web .home-start{padding-inline:16px}
@@ -25,3 +24,27 @@ html.web{background:#0b0910}
 .publik-frame::backdrop{background:#0a0a148c}
 .publik-frame iframe{display:block;width:100%;height:100%;border:0}
 .publik-frame button{position:absolute;top:8px;right:10px;width:32px;height:32px;padding:0;border:0;border-radius:16px;background:#0000000f;color:#111;font:400 22px/32px system-ui,sans-serif;cursor:pointer}
+
+/* Phones and tablets: sizes a thumb can hit, and text large enough that iPhones do not zoom in on a tapped field. */
+@media(pointer:coarse){
+  html.web textarea,html.web input:not([type=checkbox],[type=radio],[type=range]),html.web select{font-size:16px!important}
+  html.web button,html.web textarea,html.web select,html.web a{touch-action:manipulation}
+  html.web:root .app-shell .topbar button,html.web .answer-actions button,html.web .reuse-question,html.web .utility-dialog-header .icon-action,html.web .chat-menu-trigger,html.web .sidebar-folders-add{min-width:40px!important;min-height:40px!important}
+  html.web .organism-tabs button,html.web .cut-mode,html.web .holo-toggle{min-height:38px!important}
+  html.web .sign-in-switch button,html.web .sign-in-legal button{padding-block:8px}
+}
+@media(max-width:720px){
+  html.web body{overscroll-behavior:none}
+  html.web:root .app-shell .topbar{padding-top:max(8px,env(safe-area-inset-top))}
+  html.web:root .app-shell .sidebar{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  html.web:root main:not(:has(.welcome)) .composer-area,html.web:root main:not(:has(.welcome)) .composer-area.composer-reply{padding-inline:12px!important}
+  html.web:root main .messages{padding-inline:4px}
+  /* room for Copy and Edit beside the question */
+  html.web .message.user .message-body{max-width:calc(100% - 92px)}
+  html.web .answer-actions>*{white-space:nowrap}
+  html.web .composer-area{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  html.web dialog.utility-dialog{max-height:calc(100dvh - 24px)!important}
+  html.web dialog.study-window[open],html.web dialog.diagram-library[open]{width:calc(100vw - 16px)!important;max-width:none!important;height:calc(100dvh - 24px)!important}
+  /* No keyboard, no shortcuts */
+  html.web .shortcuts-row{display:none}
+}
