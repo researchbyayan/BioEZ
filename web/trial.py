@@ -43,6 +43,15 @@ DAY_OVER = 'Today’s free questions are used up. Sign in and connect your own A
 
 NVIDIA_URL = 'https://integrate.api.nvidia.com/v1'
 OPENROUTER_URL = 'https://openrouter.ai/api/v1'
+NVIDIA_CHAT_FALLBACKS = (
+    'nvidia/nemotron-3.5-lightning-30b-a3b',
+    'z-ai/glm-5.3-flash',
+    'google/gemma-3-12b-it',
+    'google/gemma-3-4b-it',
+)
+NVIDIA_IMAGE_FALLBACKS = (
+    'nvidia/nemotron-3.5-super-vl-120b-a12b',
+)
 _MODEL_HEADING = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$')
 _NUMBERED_KEY = re.compile(r'^\d+[.)]\s*(\S+)\s*$')
 _VISION_HINT = re.compile(r'(?:^|[-/_])(?:vl|vision|multimodal)(?:[-/_]|$)', re.IGNORECASE)
@@ -151,6 +160,8 @@ class Trial:
         self.key = self.chat_slots[0][2]
         self._chat_cursor = 0
         self._image_cursor = 0
+        self._known_good_chat = []
+        self._known_good_image = []
         self.provider = provider
         self.secret = hmac.new(self.key.encode(), b'bioez trial cookie', hashlib.sha256).digest()
         self.guests: collections.OrderedDict[str, Guest] = collections.OrderedDict()
@@ -180,15 +191,28 @@ class Trial:
 
     def _next_slots(self, pictures: bool):
         pool = self.image_slots if pictures else self.chat_slots
+        if pictures and not pool:
+            nv_keys = list(dict.fromkeys(key for url, _, key in self.chat_slots if url == NVIDIA_URL and key.startswith('nvapi-')))
+            pool = [(NVIDIA_URL, model, key) for model in NVIDIA_IMAGE_FALLBACKS for key in nv_keys]
         if not pool:
             return []
         if pictures:
             start = self._image_cursor % len(pool)
             self._image_cursor = (start + 1) % len(pool)
+            rotated = pool[start:] + pool[:start]
+            good = self._known_good_image
         else:
             start = self._chat_cursor % len(pool)
             self._chat_cursor = (start + 1) % len(pool)
-        return pool[start:] + pool[:start]
+            rotated = pool[start:] + pool[:start]
+            nv_keys = list(dict.fromkeys(key for url, _, key in pool if url == NVIDIA_URL and key.startswith('nvapi-')))
+            extra = _interleave_by_model([(NVIDIA_URL, model, key) for model in NVIDIA_CHAT_FALLBACKS for key in nv_keys])
+            seen = set(rotated)
+            rotated = rotated + [slot for slot in extra if slot not in seen]
+            good = self._known_good_chat
+        if good:
+            return [s for s in rotated if s[1] in good] + [s for s in rotated if s[1] not in good]
+        return rotated
 
     def _sign(self, text):
         return hmac.new(self.secret, text.encode(), hashlib.sha256).hexdigest()[:32]
@@ -269,7 +293,7 @@ class Trial:
         for url, model, key in self._next_slots(pictures):
             if model in skip_models:
                 continue
-            if tries >= MAX_TRIES_PER_CALL:
+            if tries >= 8:
                 break
             self._today()
             if self.calls >= self.daily:
@@ -295,6 +319,9 @@ class Trial:
             finally:
                 await source.aclose()
             guest.answer = ''.join(said)
+            target = self._known_good_image if pictures else self._known_good_chat
+            if model not in target:
+                target.insert(0, model)
             return
         if guest.answer:
             yield guest.answer
