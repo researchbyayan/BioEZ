@@ -95,6 +95,25 @@ def _allow_model(url: str, model: str) -> bool:
     return bool(model) and (urlparse(url).hostname != 'openrouter.ai' or model.endswith(':free'))
 
 
+def _interleave_by_model(slots):
+    groups = {}
+    for slot in slots:
+        groups.setdefault(slot[1], []).append(slot)
+    ordered = []
+    while any(groups.values()):
+        for model in list(groups):
+            if groups[model]:
+                ordered.append(groups[model].pop(0))
+            if not groups[model]:
+                del groups[model]
+    return ordered
+
+
+def _model_perm_error(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return 'not found' in text or 'access denied' in text
+
+
 def _parse_slot(raw: str) -> tuple[str, str, str] | None:
     """Parse 'url|model|key' or 'provider|url|model|key'."""
     parts = [part.strip() for part in (raw or '').split('|')]
@@ -151,7 +170,7 @@ class Trial:
         for model in models:
             for key in shared_keys:
                 slots.append((self.url, model, key))
-        return list(dict.fromkeys(slots))
+        return _interleave_by_model(list(dict.fromkeys(slots)))
 
     @classmethod
     def from_environment(cls):
@@ -246,7 +265,10 @@ class Trial:
         pictures = any(isinstance(m['content'], dict) and m['content'].get('images') for m in messages)
         guest.calls += 1
         tries = 0
+        skip_models = set()
         for url, model, key in self._next_slots(pictures):
+            if model in skip_models:
+                continue
             if tries >= MAX_TRIES_PER_CALL:
                 break
             self._today()
@@ -265,6 +287,8 @@ class Trial:
                     yield chunk
             except (ProviderError, asyncio.TimeoutError, StopAsyncIteration) as exc:
                 print(f'[trial] slot failed model={model} err={type(exc).__name__}: {str(exc)[:140]}', flush=True)
+                if _model_perm_error(exc):
+                    skip_models.add(model)
                 if said:
                     break  # part of an answer is already on its way, so another model cannot take over
                 continue
