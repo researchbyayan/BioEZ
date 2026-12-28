@@ -23,6 +23,7 @@ from bioez.providers import Provider
 from bioez.storage import Credentials
 
 from .net import PublicOnlyTransport
+from .trial import CONFIG, MAX_GUESTS
 
 BACKUP_POLICY = '2026-12-23'  # the first policy that describes the online copy; the same date as the desktop app
 IDLE_SECONDS = 20 * 60
@@ -157,6 +158,31 @@ class Sessions:
             if session.cloud and session.cloud.signed_out:
                 await self.drop(token)
                 raise SignedOut
+            session.used = time.monotonic()
+            return session
+
+    async def guest(self, trial, person) -> Session:
+        """A copy for someone trying BioEZ without an account. Nothing in it is saved online."""
+        token = 'guest:' + person.name
+        name = self.name(token)
+        async with self.locks.setdefault(name, asyncio.Lock()):
+            session = self.open_sessions.get(name)
+            if session is None:
+                guests = [item for item in self.open_sessions.values() if item.token.startswith('guest:')]
+                if len(guests) >= MAX_GUESTS:
+                    oldest = min(guests, key=lambda item: item.used)
+                    if time.monotonic() - oldest.used < 60 or not await self._retire(oldest):
+                        self.locks.pop(name, None)
+                        raise Busy
+                await self.make_room()
+                session = Session(token, trial.provider_for(person))
+                try:
+                    await session.open(None)
+                    (await session.client.put('/config', json=CONFIG)).raise_for_status()
+                except BaseException:
+                    await session.close()
+                    raise
+                self.open_sessions[name] = session
             session.used = time.monotonic()
             return session
 

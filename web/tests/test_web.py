@@ -11,6 +11,7 @@ from web import accounts, sessions as sessions_module
 from web.net import PublicOnlyTransport, is_public
 from web.server import create_web_app
 from web.sessions import Sessions, web_provider
+from web.trial import Trial, read_settings
 from web.tests.fakes import PASSWORD, Backup, FakeProvider, fake_auth, serve
 
 PROFILE = {'name': 'Ana', 'birth_year': 2000, 'country': 'Canada', 'level': 'undergraduate', 'consent_version': '2026-12-23', 'consent_at': '2026-12-27T00:00:00Z', 'updates_opt_in': False}
@@ -294,3 +295,143 @@ async def test_a_full_server_says_so_instead_of_dropping_work(monkeypatch):
     with pytest.raises(sessions_module.Busy):
         await pool.make_room()
     await pool.close()
+
+
+# Free questions before signing in.
+
+class TrialAnswers:
+    """Stands in for OpenRouter: remembers what was asked of which model."""
+    asked, broken = [], set()
+
+    def __init__(self, config, key, transport=None):
+        self.model, self.key = config['model'], key
+
+    async def stream(self, messages, system=None):
+        TrialAnswers.asked.append((self.model, self.key))
+        if self.model in TrialAnswers.broken:
+            raise ProviderError('busy')
+        yield json.dumps({'blocks': [{'type': 'markdown', 'text': '**The heart** pumps blood around the body.'}]})
+
+
+TRIAL = {'TRIAL_API_KEY': 'pretend-very-secret', 'TRIAL_CHAT_MODELS': 'a/big:free, b/backup:free, c/paid', 'TRIAL_IMAGE_MODELS': 'd/eyes:free', 'TRIAL_USES': '2', 'TRIAL_DAILY_MAX': '50'}
+PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+
+@pytest.fixture
+def free(web, tmp_path):
+    TrialAnswers.asked, TrialAnswers.broken = [], set()
+
+    def start(**changes):
+        web.server.finish()
+        web.trial = Trial({**TRIAL, **changes}, TrialAnswers)
+        web.app = create_web_app('http://127.0.0.1/bioez', tmp_path, Sessions(FakeProvider), trial=web.trial)
+        web.server = serve(web.app)
+        for client in web.clients:
+            client.base_url = web.server.address + '/bioez/api/'
+    web.free = start
+    start()
+    return web
+
+
+def left(client):
+    return client.get('account').json()['trial']['left']
+
+
+def test_a_guest_gets_a_few_answers_and_is_then_asked_to_sign_in(free):
+    client = free.browser()
+    assert client.get('account').json()['trial'] == {'left': 2, 'started': False}
+    assert not free.app.state.sessions.open_sessions, 'looking around costs no working copy'
+    for remaining in (1, 0):
+        events = [event for _, event in ask(client)]
+        assert any(event['type'] == 'block' and 'heart' in event['block'].get('text', '') for event in events), events
+        assert left(client) == remaining
+    refused = client.post('backend/chat', json={'text': 'And the lungs?', 'images': [], 'conversation_id': None})
+    assert refused.status_code == 402 and 'Sign in' in refused.json()['detail']
+    assert len(client.get('backend/conversations').json()) == 2, 'their chats stay readable'
+    assert not free.backup.accounts, 'nothing of a guest is saved online'
+
+
+def test_the_key_never_leaves_the_trial(free):
+    client = free.browser()
+    left(client)
+    ask(client)
+    assert {key for _, key in TrialAnswers.asked} == {'pretend-very-secret'}
+    session = next(iter(free.app.state.sessions.open_sessions.values()))
+    seen = client.get('backend/config').text + client.get('account').text + client.cookies['bioez_trial'] + str(vars(session.app.state.vault))
+    assert 'very-secret' not in seen
+    for method, path in (('PUT', 'backend/config'), ('POST', 'backend/config/test'), ('DELETE', 'backend/credentials'), ('POST', 'backend/study/flashcards/generate'), ('POST', 'backend/tutor/sessions'), ('PUT', 'backend/config/vision')):
+        assert client.request(method, path, **({} if method == 'DELETE' else {'json': {}})).status_code == 403, path
+    assert client.get('profile').status_code == 401
+
+
+def test_only_free_models_are_used_with_a_backup_and_pictures_go_to_the_picture_model(free):
+    client = free.browser()
+    left(client)
+    TrialAnswers.broken = {'a/big:free'}
+    ask(client)
+    assert [model for model, _ in TrialAnswers.asked][:2] == ['a/big:free', 'b/backup:free']
+    assert len(TrialAnswers.asked) <= 4, 'one question asks for one repair at most'
+    TrialAnswers.asked = []
+    picture = {'text': 'What is this?', 'images': [{'name': 'a.png', 'mime': 'image/png', 'data': PICTURE}], 'conversation_id': None}
+    client.post('backend/chat', json=picture).raise_for_status()
+    assert {model for model, _ in TrialAnswers.asked} == {'d/eyes:free'}
+
+
+def test_a_failed_answer_is_not_counted(free):
+    client = free.browser()
+    left(client)
+    TrialAnswers.broken = {'a/big:free', 'b/backup:free'}
+    assert any(event['type'] == 'error' or event.get('block', {}).get('type') == 'error' for _, event in ask(client))
+    assert left(client) == 2
+
+
+def test_used_questions_survive_a_restart_and_cannot_be_edited(free):
+    client = free.browser()
+    left(client)
+    ask(client)
+    assert left(client) == 1
+    free.free()
+    assert left(client) == 1
+    name, _, sign = client.cookies['bioez_trial'].split('.')
+    forged = httpx.Client(base_url=client.base_url, headers={'x-bioez': '1'}, cookies={'bioez_trial': f'{name}.0.{sign}'})
+    forged.get('account')
+    assert free.trial.guests[name].used == 1
+    forged.close()
+
+
+def test_clearing_cookies_does_not_give_endless_questions(free):
+    free.free(TRIAL_USES='1')
+    codes = []
+    for _ in range(5):
+        client = free.browser()
+        left(client)
+        codes.append(client.post('backend/chat', json={'text': 'How does the heart work?', 'images': [], 'conversation_id': None}).status_code)
+    assert codes == [200, 200, 200, 200, 402]
+
+
+def test_the_day_has_a_limit_and_a_new_day_starts_again(free):
+    free.free(TRIAL_DAILY_MAX='1')
+    client = free.browser()
+    left(client)
+    ask(client)
+    refused = client.post('backend/chat', json={'text': 'And the lungs?', 'images': [], 'conversation_id': None})
+    assert refused.status_code == 402 and 'Today' in refused.json()['detail']
+    free.trial.day = 'yesterday'
+    ask(client)
+
+
+def test_signing_in_ends_the_trial(free):
+    client = free.browser()
+    left(client)
+    ask(client)
+    assert client.post('sign-in', json={'email': 'a@example.com', 'password': PASSWORD, 'mode': 'login'}).json() == {'ok': True}
+    assert 'trial' not in client.get('account').json()
+    assert client.get('backend/conversations').json() == [] and client.get('backend/config').json()['config'] is None
+
+
+def test_trial_settings_come_from_an_uploaded_file(tmp_path):
+    (tmp_path / 'trial.env').write_text('# note\nTRIAL_API_KEY=abc\nTRIAL_CHAT_MODELS=a/b:free\n')
+    settings = read_settings({'TRIAL_ENV_FILE': str(tmp_path / 'trial.env'), 'TRIAL_USES': '3'})
+    assert (settings['TRIAL_API_KEY'], settings['TRIAL_CHAT_MODELS'], settings['TRIAL_USES']) == ('abc', 'a/b:free', '3')
+    with pytest.raises(RuntimeError):
+        Trial({'TRIAL_API_KEY': 'abc', 'TRIAL_CHAT_MODELS': 'a/paid-model'})

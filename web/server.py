@@ -22,12 +22,15 @@ from bioez import cloud_history
 
 from . import accounts
 from .sessions import Busy, Sessions, SignedOut
+from .trial import Trial
 
 BASE = '/bioez'
 API = BASE + '/api/'
 BACKEND = API + 'backend'
 # Exactly what the screens use. Switching accounts and health checks stay inside the server.
 ALLOWED = re.compile(r'^/(?:config(?:/(?:vision(?:/test)?|models|test))?|credentials|references/resolve|protein/structure|conversations(?:/[^/]+(?:/(?:rewind|suggest))?)?|chat|study/.+|tutor/.+|mastery(?:/.+)?)$')
+# What someone may use before signing in: chats, diagrams and quizzes that need no AI. Everything else asks them to sign in.
+GUEST = re.compile(r'^(?:(?:GET|POST|PATCH|DELETE) /conversations(?:/[^/]+(?:/rewind)?)?|POST /(?:chat|protein/structure|references/resolve)|GET /(?:config|study/.+|tutor/.+)|(?:GET|POST|DELETE) /mastery(?:/.+)?)$')
 MAX_BODY = 24 * 1024 * 1024
 COOKIE_DAYS = 90
 OPENROUTER = 'https://openrouter.ai/api/v1'
@@ -64,7 +67,7 @@ def decode(value) -> dict:
         return {}
 
 
-def create_web_app(public_url: str, files: Path, sessions: Sessions | None = None, auth_client=None, google_ready=True) -> FastAPI:
+def create_web_app(public_url: str, files: Path, sessions: Sessions | None = None, auth_client=None, google_ready=True, trial: Trial | None = None) -> FastAPI:
     if not cloud_history.ENDPOINT:
         raise RuntimeError('BIOEZ_CLOUD_HISTORY_URL is required: the web version keeps chats in the online backup only.')
     public_url = public_url.rstrip('/')
@@ -150,16 +153,25 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
     async def health():
         return {'ok': True}
 
+    def signed_out_account(request, **more):
+        if not trial:
+            return JSONResponse({'method': None, 'google_ready': google_ready, **more})
+        guest = trial.guest(request.cookies.get('bioez_trial'))
+        started = sessions.name('guest:' + guest.name) in sessions.open_sessions
+        response = JSONResponse({'method': None, 'google_ready': google_ready, 'trial': {'left': trial.left(guest), 'started': started}, **more})
+        keep(response, 'bioez_trial', trial.cookie(guest))
+        return response
+
     @app.get(API + 'account')
     async def account(request: Request):
         if not token_of(request):
-            return {'method': None, 'google_ready': google_ready}
+            return signed_out_account(request)
         try:
             session = await session_of(request)
         except HTTPException as exc:
             if exc.status_code != 401:
                 raise
-            response = JSONResponse({'method': None, 'google_ready': google_ready, 'expired': True})
+            response = signed_out_account(request, expired=True)
             forget(response, 'bioez_session', 'bioez_who')
             return response
         who, profile = decode(request.cookies.get('bioez_who')), session.profile
@@ -366,7 +378,28 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
                     raise HTTPException(413, 'These images are too large to send together. Attach fewer, or smaller ones.')
             if '..' in path or not ALLOWED.match(path):
                 raise HTTPException(404, 'Not found.')
-            session = await session_of(request)
+            guest = None if token_of(request) or not trial else trial.guest(request.cookies.get('bioez_trial'))
+            asking = guest and path == '/chat'
+            if guest:
+                if not GUEST.match(scope['method'] + ' ' + path):
+                    raise HTTPException(403, 'Sign in and connect your own AI service to use this.')
+                if asking and guest.asking:
+                    raise HTTPException(409, 'An answer is already being generated.')
+                refusal = asking and trial.refusal(guest, visitor(request))
+                if refusal:
+                    raise HTTPException(402, refusal)
+                if asking:
+                    trial.begin(guest)
+                try:
+                    session = await sessions.guest(trial, guest)
+                except BaseException as exc:
+                    if asking:
+                        trial.finish(guest, '')
+                    if isinstance(exc, Busy):
+                        raise HTTPException(503, 'BioEZ is full right now. Try again in a few minutes.') from None
+                    raise
+            else:
+                session = await session_of(request)
         except HTTPException as exc:
             await JSONResponse({'detail': exc.detail}, exc.status_code, {'Cache-Control': 'no-store'})(scope, receive, send)
             return
@@ -377,12 +410,16 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
             if message['type'] == 'http.response.start':
                 # x-accel-buffering and no-transform ask proxies to pass each word on at once.
                 message = {**message, 'headers': [*message.get('headers', []), (b'cache-control', b'no-store, no-transform'), (b'x-accel-buffering', b'no'), (b'x-content-type-options', b'nosniff')]}
+            elif asking and guest.asking and not message.get('more_body'):
+                trial.finish(guest, visitor(request))  # before the last byte, so the next question sees the new count
             await send(message)
         session.active += 1
         try:
             await session.app(inner, receive, reply)
         finally:
             session.active -= 1
+            if asking and guest.asking:
+                trial.finish(guest, visitor(request))
             session.used = time.monotonic()
 
     inner_app = app.build_middleware_stack
@@ -405,7 +442,7 @@ def main():
     public_url = os.environ.get('BIOEZ_WEB_URL') or f'http://127.0.0.1:{port}{BASE}'
     files = Path(os.environ.get('BIOEZ_WEB_FILES') or Path(__file__).resolve().parents[1] / 'dist-web')
     # One process: sessions are kept in memory. No access log: addresses can contain search words.
-    uvicorn.run(create_web_app(public_url, files, google_ready=os.environ.get('BIOEZ_WEB_GOOGLE') == '1'), host=os.environ.get('HOST', '0.0.0.0'), port=port, log_level='warning', access_log=False, timeout_graceful_shutdown=25)
+    uvicorn.run(create_web_app(public_url, files, google_ready=os.environ.get('BIOEZ_WEB_GOOGLE') == '1', trial=Trial.from_environment()), host=os.environ.get('HOST', '0.0.0.0'), port=port, log_level='warning', access_log=False, timeout_graceful_shutdown=25)
 
 
 if __name__ == '__main__':

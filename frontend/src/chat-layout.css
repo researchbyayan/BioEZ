@@ -1103,3 +1103,8 @@ main .composer-area:has(.slash-menu) { z-index:20; }
 :root:has(dialog[open]) .home-picture>picture { visibility:hidden; }
 :root:has(dialog[open]) .home-still { display:block; }
 @media(prefers-reduced-motion:reduce) { .home-picture * { animation:none!important; } .home-steps i { background:#7c3aed; color:#fff; } }
+
+/* Free questions before signing in */
+.trial-note b{ font-weight:600; color:#d9cfe2; }
+:root .app-shell .trial-note button{ display:inline!important; min-height:0!important; padding:0!important; margin:0!important; background:none!important; border:0!important; box-shadow:none!important; color:#d3adff!important; font:inherit; font-weight:600; cursor:pointer; }
+:root .app-shell .trial-note button:hover{ text-decoration:underline; }

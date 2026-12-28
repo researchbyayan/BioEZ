@@ -90,7 +90,7 @@ export interface Bridge {
   cancelModel?(id:string):Promise<{ok:boolean}>;
   onModelStatus?(callback:(status:ModelDownloadStatus)=>void):()=>void;
   onShellAction?(listener:(action:'new-chat')=>void):()=>void;
-  account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean}>;
+  account?():Promise<{method:'google'|'email'|'publik'|'test'|null;account_key?:string;google_ready:boolean;publik_ready?:boolean;profile_complete?:boolean;name?:string;email?:string;expired?:boolean;trial?:{left:number;started:boolean}}>;
   cancelSignIn?():Promise<void>;
   signIn?(method:'google'|'email'|'publik',credentials?:{email:string;password:string;mode:'login'|'signup'}):Promise<{ok:boolean;code?:string;message?:string;config?:ConfigState}>;
   resetPassword?(email:string):Promise<{ok:boolean;message?:string}>;

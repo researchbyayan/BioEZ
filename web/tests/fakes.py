@@ -204,4 +204,11 @@ if __name__ == '__main__':
     from web.sessions import Sessions
     port = int(os.environ.get('PORT', '4310'))
     page = f'http://127.0.0.1:{port}/bioez'
-    uvicorn.run(create_web_app(page, Path(__file__).resolve().parents[2] / 'dist-web', Sessions(FakeProvider)), host='127.0.0.1', port=port, log_level='warning')
+    from web.trial import Trial
+
+    class FreeModel(FakeProvider):
+        def __init__(self, config, key, transport=None):
+            super().__init__(config, key)
+
+    trial = Trial({'TRIAL_API_KEY': 'pretend', 'TRIAL_CHAT_MODELS': 'pretend/chat:free', 'TRIAL_IMAGE_MODELS': 'pretend/eyes:free', 'TRIAL_USES': os.environ.get('TRIAL_USES')}, FreeModel) if os.environ.get('TRIAL_USES') else None
+    uvicorn.run(create_web_app(page, Path(__file__).resolve().parents[2] / 'dist-web', Sessions(FakeProvider), trial=trial), host='127.0.0.1', port=port, log_level='warning')

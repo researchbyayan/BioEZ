@@ -24,6 +24,7 @@ async function call(method:string,path:string,body?:unknown,signal?:AbortSignal)
 let leaving=false;
 function signedOut(){if(leaving||!signedIn)return;leaving=true;location.reload();}
 let signedIn=false;
+let guest:{left:number;started:boolean}|null=null;  // free questions before signing in
 
 const listeners=new Set<(event:ChatEvent)=>void>();
 const send=(event:ChatEvent)=>listeners.forEach(listener=>listener(event));
@@ -126,9 +127,15 @@ type Credits={entries:(import('../About').Credit)[]};
 const post=async(path:string,body:unknown={})=>(await call('POST',path,body)).json();
 const request=async(command:string,payload?:unknown)=>{
   // Before anyone signs in there is nothing to show, and the sign-in window is about to open.
-  if(!signedIn&&!(await account()).method){
+  if(!signedIn&&!guest&&!(await account()).method&&!guest){
     if(command==='getConfig')return {config:null,has_key:false,warning:''} satisfies ConfigState;
     if(command==='listConversations')return [];
+  }
+  if(!signedIn&&guest){
+    if(command==='getConfig')return {config:{provider:'openai',model:'Free Trial',endpoint:''},has_key:true,ready:true,warning:''} satisfies ConfigState;
+    if(command==='suggestQuestion')return {question:''};
+    // Looking around costs the server nothing until the first question.
+    if(command==='listConversations'&&!guest.started)return [];
   }
   const [method,route]=protocol.resolveRoute(command,payload as never);
   return (await call(method,'backend'+route,protocol.requestBody(command,payload as never))).json();
@@ -137,7 +144,7 @@ type Account=Awaited<ReturnType<NonNullable<Bridge['account']>>>;
 // Several screens ask at once while the app opens; one question to the server is enough.
 let asking:Promise<Account>|null=null;
 function account():Promise<Account>{
-  return asking??=call('GET','account').then(response=>response.json() as Promise<Account>).then(value=>{signedIn=!!value.method;return value;}).finally(()=>{asking=null;});
+  return asking??=call('GET','account').then(response=>response.json() as Promise<Account>).then(value=>{signedIn=!!value.method;guest=value.trial??null;return value;}).finally(()=>{asking=null;});
 }
 
 export function createWebBridge():Bridge{
@@ -174,6 +181,7 @@ export function createWebBridge():Bridge{
       const controller=answer=new AbortController();
       try{
         const response=await call('POST','backend/chat',payload,controller.signal);
+        if(guest)guest.started=true;
         await readEvents(response.body!,send);
       }catch(error){
         if(!controller.signal.aborted)send({type:'error',message:error instanceof Error&&error.name!=='TypeError'?error.message:'The connection was lost before the answer finished. Try again.'});
