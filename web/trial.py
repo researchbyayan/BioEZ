@@ -20,7 +20,15 @@ from bioez.providers import Provider, ProviderError
 
 from .net import PublicOnlyTransport
 
-SETTINGS = ('TRIAL_API_KEY', 'TRIAL_API_URL', 'TRIAL_CHAT_MODELS', 'TRIAL_IMAGE_MODELS', 'TRIAL_USES', 'TRIAL_DAILY_MAX')
+SETTINGS = (
+    'TRIAL_API_KEY',
+    'TRIAL_API_KEYS',
+    'TRIAL_API_URL',
+    'TRIAL_CHAT_MODELS',
+    'TRIAL_IMAGE_MODELS',
+    'TRIAL_USES',
+    'TRIAL_DAILY_MAX',
+) + tuple(f'TRIAL_CHAT_{i}' for i in range(1, 11)) + tuple(f'TRIAL_IMAGE_{i}' for i in range(1, 11))
 SECRET_FILE = '/etc/secrets/trial.env'  # where Render puts an uploaded secret file
 CONFIG = {'provider': 'openai', 'model': 'Free Trial', 'api_key': 'trial'}
 CALLS_PER_QUESTION = 2  # the answer, and one repair if its drawing was wrong
@@ -43,6 +51,26 @@ def read_settings(environ=os.environ) -> dict:
     return {name: environ.get(name) or values.get(name, '') for name in SETTINGS}
 
 
+def _allow_model(url: str, model: str) -> bool:
+    # On OpenRouter only names ending in :free cost nothing, and anything else is never called.
+    return bool(model) and (urlparse(url).hostname != 'openrouter.ai' or model.endswith(':free'))
+
+
+def _parse_slot(raw: str) -> tuple[str, str, str] | None:
+    """Parse 'url|model|key' or 'provider|url|model|key'."""
+    parts = [part.strip() for part in (raw or '').split('|')]
+    if len(parts) == 4:
+        _, url, model, key = parts
+    elif len(parts) == 3:
+        url, model, key = parts
+    else:
+        return None
+    url = url.rstrip('/')
+    if not (url.startswith(('http://', 'https://')) and model and key and _allow_model(url, model)):
+        return None
+    return url, model, key
+
+
 class Guest:
     def __init__(self, name, used):
         self.name, self.used = name, used
@@ -51,11 +79,20 @@ class Guest:
 
 class Trial:
     def __init__(self, settings, provider=Provider):
-        self.key, self.url = settings['TRIAL_API_KEY'], (settings.get('TRIAL_API_URL') or 'https://openrouter.ai/api/v1').rstrip('/')
+        self.url = (settings.get('TRIAL_API_URL') or 'https://openrouter.ai/api/v1').rstrip('/')
         self.uses, self.daily = int(settings.get('TRIAL_USES') or 5), int(settings.get('TRIAL_DAILY_MAX') or 50)
-        self.chat_models, self.image_models = self._models(settings.get('TRIAL_CHAT_MODELS')), self._models(settings.get('TRIAL_IMAGE_MODELS'))
-        if not self.chat_models:
-            raise RuntimeError('TRIAL_CHAT_MODELS has no free model in it.')
+        shared_keys = [k.strip() for k in (settings.get('TRIAL_API_KEYS') or '').split(',') if k.strip()]
+        if settings.get('TRIAL_API_KEY') and settings['TRIAL_API_KEY'] not in shared_keys:
+            shared_keys.insert(0, settings['TRIAL_API_KEY'].strip())
+        self.chat_models = self._models(settings.get('TRIAL_CHAT_MODELS'))
+        self.image_models = self._models(settings.get('TRIAL_IMAGE_MODELS'))
+        self.chat_slots = self._slots(settings, 'TRIAL_CHAT_', self.chat_models, shared_keys)
+        self.image_slots = self._slots(settings, 'TRIAL_IMAGE_', self.image_models, shared_keys)
+        if not self.chat_slots:
+            raise RuntimeError('TRIAL_CHAT_MODELS / TRIAL_CHAT_1..10 has no free model in it.')
+        self.key = self.chat_slots[0][2]
+        self._chat_cursor = 0
+        self._image_cursor = 0
         self.provider = provider
         self.secret = hmac.new(self.key.encode(), b'bioez trial cookie', hashlib.sha256).digest()
         self.guests: collections.OrderedDict[str, Guest] = collections.OrderedDict()
@@ -63,13 +100,37 @@ class Trial:
 
     def _models(self, value):
         names = [name.strip() for name in (value or '').split(',') if name.strip()]
-        # On OpenRouter only names ending in :free cost nothing, and anything else is never called.
-        return [name for name in names if name.endswith(':free')] if urlparse(self.url).hostname == 'openrouter.ai' else names
+        return [name for name in names if _allow_model(self.url, name)]
+
+    def _slots(self, settings, prefix, models, shared_keys):
+        slots = []
+        for i in range(1, 11):
+            parsed = _parse_slot(settings.get(f'{prefix}{i}', ''))
+            if parsed:
+                slots.append(parsed)
+        if not slots and models and shared_keys:
+            for model in models:
+                for key in shared_keys:
+                    slots.append((self.url, model, key))
+        return slots
 
     @classmethod
     def from_environment(cls):
         settings = read_settings()
-        return cls(settings) if settings['TRIAL_API_KEY'] else None
+        has_any = bool(settings.get('TRIAL_API_KEY') or settings.get('TRIAL_API_KEYS') or any(settings.get(f'TRIAL_CHAT_{i}') for i in range(1, 11)))
+        return cls(settings) if has_any else None
+
+    def _next_slots(self, pictures: bool):
+        pool = self.image_slots if pictures else self.chat_slots
+        if not pool:
+            return []
+        if pictures:
+            start = self._image_cursor % len(pool)
+            self._image_cursor = (start + 1) % len(pool)
+        else:
+            start = self._chat_cursor % len(pool)
+            self._chat_cursor = (start + 1) % len(pool)
+        return pool[start:] + pool[:start]
 
     def _sign(self, text):
         return hmac.new(self.secret, text.encode(), hashlib.sha256).hexdigest()[:32]
@@ -145,13 +206,13 @@ class Trial:
             return
         pictures = any(isinstance(m['content'], dict) and m['content'].get('images') for m in messages)
         guest.calls += 1
-        for model in self.image_models if pictures else self.chat_models:
+        for url, model, key in self._next_slots(pictures):
             self._today()
             if self.calls >= self.daily:
                 break
             self.calls += 1
-            config = {'provider': 'compatible', 'endpoint': self.url, 'model': model}
-            source = self.provider(config, self.key, transport=PublicOnlyTransport()).stream(messages, system=system).__aiter__()
+            config = {'provider': 'compatible', 'endpoint': url, 'model': model}
+            source = self.provider(config, key, transport=PublicOnlyTransport()).stream(messages, system=system).__aiter__()
             said = []
             try:
                 said.append(await asyncio.wait_for(source.__anext__(), FIRST_WORD_SECONDS))

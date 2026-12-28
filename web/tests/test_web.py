@@ -435,3 +435,28 @@ def test_trial_settings_come_from_an_uploaded_file(tmp_path):
     assert (settings['TRIAL_API_KEY'], settings['TRIAL_CHAT_MODELS'], settings['TRIAL_USES']) == ('abc', 'a/b:free', '3')
     with pytest.raises(RuntimeError):
         Trial({'TRIAL_API_KEY': 'abc', 'TRIAL_CHAT_MODELS': 'a/paid-model'})
+
+
+def test_trial_bank_cycles_keys_and_routes_images(free):
+    bank = {
+        'TRIAL_API_KEY': '',
+        'TRIAL_CHAT_MODELS': '',
+        'TRIAL_IMAGE_MODELS': '',
+        'TRIAL_CHAT_1': 'https://integrate.api.nvidia.com/v1|nvidia/nemotron-3|key-one',
+        'TRIAL_CHAT_2': 'https://integrate.api.nvidia.com/v1|deepseek-ai/deepseek|key-two',
+        'TRIAL_IMAGE_1': 'https://integrate.api.nvidia.com/v1|meta/vision|key-img',
+        'TRIAL_USES': '5',
+    }
+    free.free(**bank)
+    client = free.browser()
+    left(client)
+    TrialAnswers.broken = {'nvidia/nemotron-3'}
+    ask(client)
+    assert [pair for pair in TrialAnswers.asked if pair[1] in ('key-one', 'key-two')][:2] == [
+        ('nvidia/nemotron-3', 'key-one'),
+        ('deepseek-ai/deepseek', 'key-two'),
+    ]
+    TrialAnswers.asked = []
+    picture = {'text': 'What is this?', 'images': [{'name': 'a.png', 'mime': 'image/png', 'data': PICTURE}], 'conversation_id': None}
+    client.post('backend/chat', json=picture).raise_for_status()
+    assert set(TrialAnswers.asked) == {('meta/vision', 'key-img')}
