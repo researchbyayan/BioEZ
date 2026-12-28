@@ -311,8 +311,7 @@ class Trial:
                     yield chunk
             except (ProviderError, asyncio.TimeoutError, StopAsyncIteration) as exc:
                 print(f'[trial] slot failed model={model} err={type(exc).__name__}: {str(exc)[:140]}', flush=True)
-                if _model_perm_error(exc):
-                    skip_models.add(model)
+                skip_models.add(model)
                 if said:
                     break  # part of an answer is already on its way, so another model cannot take over
                 continue
