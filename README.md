@@ -23,13 +23,19 @@
 
 ## Use it in your browser
 
-Open **[BioEZ on the web](https://labezhq.onrender.com/bioez/)** and sign in. There is nothing to install. The desktop app adds offline dictation, Publik sign-in and local models.
+Open **[BioEZ on the web](https://labezhq.onrender.com/bioez/)** and sign in. There is nothing to install. The desktop app adds offline dictation and local models.
 
 ## Download
 
-> **BioEZ has no public release yet.** Installers for macOS and Windows will appear on the [releases page](https://github.com/researchbyayan/BioEZ/releases). Until then, [build it from source](#build-from-source).
+> **BioEZ 0.1.4 is out**, the first public release, as an unsigned build. It passed the automated tests on Mac (Apple Silicon and Intel) and Windows. [Read the release notes](https://github.com/researchbyayan/BioEZ/releases/tag/0.1.4).
 
-Planned installers: Mac with Apple Silicon or Intel (macOS 14+), and Windows 10 or 11 (x64). They will include the biology runtime, so you will not need Python, Node.js or a local language model. [Follow release progress](docs/RELEASE_PROGRESS.md).
+| Platform | Requirement | Direct download |
+| :--- | :--- | :--- |
+| **Mac, Apple Silicon** | macOS 14+ | [Download DMG](https://github.com/researchbyayan/BioEZ/releases/download/0.1.4/BioEZ-0.1.4-mac-arm64.dmg) |
+| **Mac, Intel** | macOS 14+ | [Download DMG](https://github.com/researchbyayan/BioEZ/releases/download/0.1.4/BioEZ-0.1.4-mac-x64.dmg) |
+| **Windows** | Windows 10 or 11 (x64) | [Download setup](https://github.com/researchbyayan/BioEZ/releases/download/0.1.4/BioEZ-0.1.4-win-x64.exe) |
+
+You do not need Python, Node.js or a local language model. BioEZ is unsigned, so macOS and Windows show a warning the first time. Follow the one-time opening steps in the [release notes](https://github.com/researchbyayan/BioEZ/releases/tag/0.1.4), and verify downloads with the [SHA256 checksums](https://github.com/researchbyayan/BioEZ/releases/download/0.1.4/SHA256SUMS.txt).
 
 BioEZ is part of [LabEZ](https://labezhq.github.io/), with its chemistry sibling [ChemEZ](https://github.com/researchbyayan/ChemEZ).
 
