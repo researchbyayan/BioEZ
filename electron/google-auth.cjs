@@ -108,7 +108,8 @@ async function finishGoogle(verifier, challenge, origin) {
 // `signal` lets the person cancel: closing the browser tab tells the app nothing.
 async function googleSignIn(open, mode = 'google', signal) {
   requireConfigured();
-  const script = await readFile(path.join(__dirname,'../dist/auth/google.js'));
+  // Only the email page runs this script; Google sign-in opens the service directly.
+  const script = mode === 'email' ? await readFile(path.join(__dirname,'../dist/auth/google.js')) : '';
   const prefix = '/'+crypto.randomBytes(32).toString('hex')+'/';
   const label = mode === 'email' ? 'Email' : 'Google';
   const styles = await readFile(path.join(__dirname,'../dist/auth/return.css'),'utf8').catch(()=>'');

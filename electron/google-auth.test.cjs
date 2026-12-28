@@ -55,7 +55,8 @@ function service(t,routes){
 const visit=url=>new Promise((resolve,reject)=>http.get(url,res=>{res.resume();res.on('end',()=>resolve(res.statusCode));}).on('error',reject));
 async function begin(signal){
   let opened;const result=auth.googleSignIn(async url=>{opened=url;},'google',signal);result.catch(()=>{});
-  while(!opened)await new Promise(resolve=>setTimeout(resolve,5));
+  // A sign-in that fails before it opens a page ends the test instead of waiting for ever.
+  while(!opened)await Promise.race([new Promise(resolve=>setTimeout(resolve,5)),result.then(()=>{throw new Error('Sign-in ended early');})]);
   return {result,back:new URL(opened).searchParams.get('back')};
 }
 

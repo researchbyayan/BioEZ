@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: npm ci
-      - run: python -m pip install --upgrade pip && python -m pip install -r backend/requirements-runtime.txt -c backend/constraints-runtime.txt cryptography==51.0.1 pytest==9.0.3
+      - run: python -m pip install --upgrade pip && python -m pip install -r backend/requirements-runtime.txt -c backend/constraints-runtime.txt cryptography==51.0.1 pytest==9.0.3 pytest-asyncio==1.4.1
       - run: npm run check
       - run: npm run test:images
       - run: python -m pytest server/tests -q
