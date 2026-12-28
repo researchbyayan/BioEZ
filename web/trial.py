@@ -32,7 +32,8 @@ SETTINGS = (
 SECRET_FILE = '/etc/secrets/trial.env'  # where Render puts an uploaded secret file
 CONFIG = {'provider': 'openai', 'model': 'Free Trial', 'api_key': 'trial'}
 CALLS_PER_QUESTION = 2  # the answer, and one repair if its drawing was wrong
-FIRST_WORD_SECONDS = 45
+FIRST_WORD_SECONDS = 15
+MAX_TRIES_PER_CALL = 4
 SAME_ADDRESS = 4  # a shared network, such as a school, gets this many people's worth a day
 MAX_GUESTS = 10
 BUSY = 'The free questions are busy right now. Try again in a minute, or sign in and connect your own AI service.'
@@ -244,11 +245,15 @@ class Trial:
             return
         pictures = any(isinstance(m['content'], dict) and m['content'].get('images') for m in messages)
         guest.calls += 1
+        tries = 0
         for url, model, key in self._next_slots(pictures):
+            if tries >= MAX_TRIES_PER_CALL:
+                break
             self._today()
             if self.calls >= self.daily:
                 break
             self.calls += 1
+            tries += 1
             config = {'provider': 'compatible', 'endpoint': url, 'model': model}
             source = self.provider(config, key, transport=PublicOnlyTransport()).stream(messages, system=system).__aiter__()
             said = []
@@ -258,7 +263,8 @@ class Trial:
                 async for chunk in source:
                     said.append(chunk)
                     yield chunk
-            except (ProviderError, asyncio.TimeoutError, StopAsyncIteration):
+            except (ProviderError, asyncio.TimeoutError, StopAsyncIteration) as exc:
+                print(f'[trial] slot failed model={model} err={type(exc).__name__}: {str(exc)[:140]}', flush=True)
                 if said:
                     break  # part of an answer is already on its way, so another model cannot take over
                 continue
