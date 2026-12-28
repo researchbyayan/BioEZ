@@ -72,3 +72,10 @@ contextBridge.exposeInMainWorld('bioez', {
     return () => ipcRenderer.removeListener('bioez:event', listener);
   }
 });
+// Publik's Report a Bug page (frontend/src/publik-report.js).
+contextBridge.exposeInMainWorld('publikReportBridge', {
+  info: ipcRenderer.sendSync('publik-report:info'),
+  send: report => ipcRenderer.invoke('publik-report:send', report),
+  keep: draft => ipcRenderer.send('publik-report:draft', draft),
+  onOpen: open => { ipcRenderer.on('publik-report:open', () => open()); ipcRenderer.send('publik-report:ready'); },
+});

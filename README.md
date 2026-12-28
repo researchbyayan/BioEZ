@@ -97,6 +97,34 @@ Translate this DNA into protein: ATGGCCAAATTTGGGTAA
 
 Type `/` while writing a question, then **click** a command in the menu to activate it. Commands include comparison, step-by-step work, practice and calculations.
 
+## Integrations
+
+BioEZ checks what it can against real tools and databases, instead of trusting the AI's memory.
+
+| Integration | What it does in BioEZ | How it connects |
+| :--- | :--- | :--- |
+| **AI services** | Write the answers | Native adapters for OpenAI, Anthropic, Google Gemini and any OpenAI-compatible API, including OpenRouter, NVIDIA, GitHub Models and Publik. Ollama runs locally in the desktop app. |
+| **OpenRouter sign-in** | Connects a model with no key to copy | OAuth with PKCE |
+| **UniProt** | Protein facts and accessions | REST API |
+| **Protein Data Bank** | 3D protein structures, drawn with 3Dmol.js | RCSB data and file APIs |
+| **NCBI** | GenBank DNA and RNA records, by accession number | E-utilities |
+| **Crossref** | Turns cited papers into DOI links | REST API |
+| **Biopython** | Translation, GC content and other sequence results | Runs inside BioEZ |
+| **pint and molmass** | Unit conversions and molar masses | Run inside BioEZ |
+| **Hugging Face** | Hosts the 3D anatomy models | Downloaded when needed. The desktop app verifies each file with SHA-256. |
+| **Neon** | Google and email sign-in, and the online backup | Neon Auth and Postgres. API keys are encrypted with AES-256-GCM. |
+| **Publik** | Sign-in with AI included, and bug reports | Publik API. Sign-in needs a build with Publik set up. |
+
+### How an answer is made
+
+1. The app sends your question to its own FastAPI backend. On the desktop this runs on your computer. On the web, each signed-in browser gets its own temporary copy on the server.
+2. The backend adds your study level and answer style, then streams from your chosen model. If you set up an image reader, it describes any pictures first.
+3. The model replies with structured JSON blocks, such as text, a diagram, a sequence or a protein, instead of a finished page.
+4. Each block is checked. Sequences are recalculated with Biopython, records are looked up in the databases above, and diagrams must match one BioEZ has.
+5. If a block fails, BioEZ sends the problem back to the model for a limited number of repairs. Anything still broken is left out.
+
+If a model is busy or gone, BioEZ moves on to the next one that works. For the code, start with [`providers.py`](backend/bioez/providers.py), [`app.py`](backend/bioez/app.py), [`bio_tools.py`](backend/bioez/bio_tools.py) and [`web/`](web).
+
 ## Your data
 
 Chats, study data, attached images and preferences are saved on your device. When you are signed in, BioEZ also backs up your chats, study data, profile, AI service and API keys to its online service on Neon, so they follow your account to another computer. Your selected AI provider receives the question and relevant context. Images go to the configured chat model or image reader. Looking up genes, proteins and references sends the search term to the matching public database.

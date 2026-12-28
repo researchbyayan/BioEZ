@@ -74,7 +74,7 @@ async def stream_with_fallback(config, key, provider_factory, messages, system, 
         except Exception as exc:
             await stream.aclose()
             # A model that is gone, refused, rate-limited, rejected, or temporarily unavailable moves on to the next backup.
-            # Never cycle past an invalid API key (401) — the key itself needs replacing.
+            # Never cycle past an invalid API key (401): the key itself needs replacing.
             msg = str(exc)
             if index + 1 < len(models) and not re.search(r'rejected the api key|invalid or expired|\b401\b', msg, re.I) and re.search(r'not found|no longer|access denied|rate limit|quota|rejected this request|temporarily unavailable|timed out|no new data|busy|stalled|\b(?:400|403|404|408|410|429|502|503|504)\b', msg, re.I):
                 last_error = exc

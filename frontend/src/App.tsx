@@ -21,6 +21,7 @@ const ProgressPage=lazy(()=>import('./ProgressPage'));
 const HomeStart=lazy(()=>import('./HomeStart'));
 const GuideMePanel=lazy(()=>import('./TutorBar').then(module=>({default:module.GuideMePanel})));
 import {answerText} from './answer';
+import {BugButton,visitedPage} from './BugButton';
 import {LEVELS,saveLevel,storedLevel,type Level} from './levels';
 import {LevelChooser} from './LevelChooser';
 import {SignIn} from './SignIn';
@@ -364,6 +365,7 @@ export default function App(){
   // Repaint after big view changes so the transparent window drops stale pixels (ghosted
   // welcome text). Two frames later, once React and the compositor have committed the change.
   const showingWelcome=messages.length===0;
+  useEffect(()=>{visitedPage(signIn?'Sign In':settings?'Model & API':diagrams?'Diagram Library':studyOpen?'Study':showingWelcome?'Home':'Chat');},[signIn,settings,diagrams,studyOpen,showingWelcome]);
   useEffect(()=>{let second=0;const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>void window.bioez.windowAction('repaint').catch(()=>{}));});return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);};},[showingWelcome,cid,settings,levelOpen,appearance,studyOpen]);
   useEffect(()=>{document.documentElement.style.setProperty('--glass-opacity',String(glass/100));document.documentElement.style.setProperty('--glass-blur',`${Math.round(8+(glass-50)*0.48)}px`);localStorage.setItem('bioez-glass',String(glass));},[glass]);
   useEffect(()=>{const key=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.shiftKey&&event.key.toLowerCase()==='o'){event.preventDefault();newChat();}if(event.key==='Escape'){setChatMenu(null);setAppearance(false);}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearchOpen(true);}if((event.metaKey||event.ctrlKey)&&event.key==='/'){event.preventDefault();setHelp(value=>!value);}if((event.metaKey||event.ctrlKey)&&(event.key==='='||event.key==='+')){event.preventDefault();void window.bioez.zoom?.('in');}if((event.metaKey||event.ctrlKey)&&event.key==='-'){event.preventDefault();void window.bioez.zoom?.('out');}if((event.metaKey||event.ctrlKey)&&event.key==='0'){event.preventDefault();void window.bioez.zoom?.('reset');}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[busy]);
@@ -593,6 +595,7 @@ export default function App(){
             <span>{config.config?.model.split('/').pop()||'Choose a model'}</span>
             <i className="fas fa-chevron-down" aria-hidden="true"/>
           </button>
+          <BugButton/>
           {window.bioez?.platform!=='darwin'&&window.bioez?.platform!=='web'&&<div className="window-controls" aria-label="Window controls">
             <button aria-label="Minimize window" title="Minimize" onClick={()=>void window.bioez.windowAction('minimize')}><i className="fas fa-minus" aria-hidden="true"/></button>
             <button aria-label="Maximize or restore window" title="Maximize or restore" onClick={()=>void window.bioez.windowAction(nativeFullscreen?'toggle-fullscreen':'toggle-maximize')}><i className="far fa-square" aria-hidden="true"/></button>

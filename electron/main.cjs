@@ -11,6 +11,7 @@ const { resolveRoute, requestBody } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
 const {windowStyle} = require('./window-style.cjs');
 const publik = require('./publik.cjs');
+const { setupReport } = require('./electron-report.cjs');
 const { writeAtomic } = require('./atomic-write.cjs');
 const {
   OPENROUTER_CALLBACK_HEADERS,
@@ -956,6 +957,13 @@ const handleFatalError = createFatalErrorHandler({
 const handleUnhandledRejection = createUnhandledRejectionHandler();
 process.on('uncaughtException', handleFatalError);
 process.on('unhandledRejection', handleUnhandledRejection);
+// Report a Bug: the page's button, the Help and Dock menus on Mac, and the taskbar menu on Windows.
+if (process.platform === 'win32') app.setAppUserModelId('org.bioez.desktop');
+setupReport({
+  slug: publik.APP_SLUG, app: 'BioEZ', url: `${publik.resolvePublikEnv().origin}/api/report`,
+  // Only someone signed in with Publik has their key sent along, so Publik can answer them.
+  key: () => readAccount()?.method === 'publik' ? publik.readCredential()?.key : null,
+});
 if (allowPublikSelfTest(process.env, app.isPackaged)) {
   // Builder self-test: run Publik provisioning and wallet check and exit immediately
   // without opening windows, starting the backend, or reading saved account or chats.
