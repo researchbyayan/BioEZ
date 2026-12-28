@@ -22,6 +22,7 @@ from bioez.app import create_app
 from bioez.providers import Provider
 from bioez.storage import Credentials
 
+from . import publik
 from .net import PublicOnlyTransport
 from .trial import CONFIG, MAX_GUESTS
 
@@ -55,6 +56,9 @@ class Session:
         self.token = token
         self.directory = Path(tempfile.mkdtemp(prefix='bioez-web-'))
         self.secret, self.subject = secrets.token_hex(32), str(uuid4())
+        if token.startswith('pk_'):  # tells the backend this is a Publik account, whose key never goes into the backup
+            self.subject = 'publik-' + hashlib.sha256(token.encode()).hexdigest()[:32]
+        self.counter = publik.Counter()
         self.app = create_app(self.directory, self.secret, MemoryKeys(), provider_factory)
         self.first_store = self.app.state.store  # from before the account's own one opens
         self.used, self.active, self.profile, self.backing_up = time.monotonic(), 0, None, False
@@ -66,6 +70,15 @@ class Session:
         await self.start_backup()
         if not self.backing_up:
             (await self.client.post('/history/session', json={'subject': self.subject, 'token': ''})).raise_for_status()
+        await self.match_service()
+
+    async def match_service(self):
+        """Someone signed in with Publik uses Publik's AI; their chosen Publik model is kept."""
+        if not self.token.startswith('pk_'):
+            return
+        now = (await self.client.get('/config')).json().get('config') or {}
+        model = now['model'] if now.get('endpoint') == publik.AI_URL else publik.MODEL
+        (await self.client.put('/config', json={'provider': 'compatible', 'endpoint': publik.AI_URL, 'model': model, 'api_key': self.token})).raise_for_status()
 
     async def start_backup(self):
         if self.backing_up or (self.profile or {}).get('consent_version', '') < BACKUP_POLICY:

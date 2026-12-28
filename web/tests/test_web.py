@@ -7,12 +7,13 @@ import pytest
 
 from bioez import cloud_history
 from bioez.providers import ProviderError
-from web import accounts, sessions as sessions_module
+from web import accounts, publik, sessions as sessions_module
 from web.net import PublicOnlyTransport, is_public
+from web.seal import Seal
 from web.server import create_web_app
 from web.sessions import Sessions, web_provider
 from web.trial import Trial, read_settings
-from web.tests.fakes import PASSWORD, Backup, FakeProvider, fake_auth, serve
+from web.tests.fakes import PASSWORD, Backup, FakeProvider, FakePublik, fake_auth, serve
 
 PROFILE = {'name': 'Ana', 'birth_year': 2000, 'country': 'Canada', 'level': 'undergraduate', 'consent_version': '2026-12-23', 'consent_at': '2026-12-27T00:00:00Z', 'updates_opt_in': False}
 CONFIG = {'provider': 'openai', 'model': 'pretend-model', 'endpoint': ''}
@@ -20,8 +21,11 @@ CONFIG = {'provider': 'openai', 'model': 'pretend-model', 'endpoint': ''}
 
 @pytest.fixture
 def web(monkeypatch, tmp_path):
-    backup = Backup()
-    cloud, auth = serve(backup.app), serve(fake_auth())
+    people = FakePublik()
+    backup = Backup(people)
+    cloud, auth, frames = serve(backup.app), serve(fake_auth()), serve(people.app)
+    monkeypatch.setattr(publik, 'ORIGIN', frames.address)
+    monkeypatch.setenv('PUBLIK_APP_TOKEN', 'pat_pretend')
     monkeypatch.setattr(cloud_history, 'ENDPOINT', cloud.address + '/')
     monkeypatch.setattr(accounts, 'AUTH_URL', auth.address)
     (tmp_path / 'web.html').write_text('<title>BioEZ</title>')
@@ -30,12 +34,12 @@ def web(monkeypatch, tmp_path):
 
     class Web:
         def __init__(self):
-            self.backup, self.start = backup, self.start_server
+            self.backup, self.people, self.start = backup, people, self.start_server
             self.clients = []
             self.start_server()
 
         def start_server(self):
-            self.app = create_web_app('http://127.0.0.1/bioez', tmp_path, Sessions(FakeProvider))
+            self.app = create_web_app('http://127.0.0.1/bioez', tmp_path, Sessions(FakeProvider), seal=Seal('pretend ' * 5))
             self.server = serve(self.app)
 
         def restart(self):
@@ -56,7 +60,7 @@ def web(monkeypatch, tmp_path):
     yield made
     for client in made.clients:
         client.close()
-    for server in (made.server, cloud, auth):
+    for server in (made.server, cloud, auth, frames):
         server.finish()
 
 
@@ -501,3 +505,71 @@ def test_openrouter_key_and_nvidia_keys_are_all_used(tmp_path):
         ('https://openrouter.ai/api/v1', 'z-ai/glm-5.3:free', shared),
     ]
     assert trial.image_slots == [('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it:free', shared)]
+
+
+def publik_browser(web, profile=True):
+    client = web.browser()
+    url = client.post('publik/start').json()['url']
+    assert '/embed/claim/' in url
+    assert client.post('publik/finish').json()['code'] == 'CANCELLED'  # not signed in on Publik's page yet
+    httpx.post(url.replace('/embed/claim/', '/claim/'))
+    assert client.post('publik/finish').json() == {'ok': True}
+    if profile:
+        assert client.put('profile', json=PROFILE).json() == {'ok': True}
+    return client
+
+
+def test_publik_sign_in_answers_without_a_key(web):
+    client = publik_browser(web)
+    account = client.get('account').json()
+    assert account['method'] == 'publik' and account['account_key'].startswith('publik-') and account['profile_complete']
+    config = client.get('backend/config').json()
+    assert config['ready'] and config['config']['endpoint'] == publik.AI_URL and config['config']['model'] == publik.MODEL
+    assert ask(client)
+    assert FakeProvider.keys_seen[-1] in web.people.people
+    status = client.get('publik/status').json()
+    assert (status['choice'], status['used_percent'], status['plan']) == ('publik', 25, 'Starter')
+    assert '/embed/plan/' in client.post('publik/plan').json()['url']
+    assert [event['event'] for event in web.people.events] == ['app_opened']
+
+
+def test_publik_key_never_reaches_the_browser_or_the_backup(web):
+    client = publik_browser(web)
+    ask(client)
+    client.get('backend/config')
+    keys = list(web.people.people)
+    seen = json.dumps([dict(client.cookies), client.get('account').json(), client.get('backend/config').json(), client.post('publik/use').json(), client.get('publik/status').json()])
+    web.server.finish()
+    assert keys and not any(key in seen for key in keys)
+    assert not any(key in json.dumps(web.backup.accounts) for key in keys)
+    web.start_server()
+
+
+def test_publik_sign_in_survives_a_restart_and_ends_on_sign_out(web):
+    client = publik_browser(web)
+    assert client.put('backend/config', json={'provider': 'compatible', 'endpoint': publik.AI_URL, 'model': 'publik-smart'}).status_code == 200
+    ask(client)
+    web.restart()
+    assert client.get('account').json()['method'] == 'publik'
+    assert client.get('backend/config').json()['config']['model'] == 'publik-smart'
+    assert len(client.get('backend/conversations').json()) == 1
+    assert client.post('sign-out').json() == {'ok': True}
+    assert client.get('account').json()['method'] is None
+
+
+def test_a_changed_or_borrowed_publik_cookie_is_refused(web):
+    client, other = publik_browser(web), web.browser()
+    sealed = client.cookies['bioez_publik_session']
+    for name, value in (('bioez_publik_session', sealed[:-6] + 'AAAAAA'), ('bioez_session', 'pk_guessed'), ('bioez_publik', sealed)):
+        other.cookies.clear()
+        other.cookies.set(name, value)
+        assert other.get('account').json()['method'] is None, name
+        assert other.post('publik/finish').json()['ok'] is False, name
+
+
+def test_google_or_email_replaces_a_publik_sign_in(web):
+    client = publik_browser(web)
+    assert client.post('sign-in', json={'email': 'a@example.com', 'password': PASSWORD, 'mode': 'login'}).json() == {'ok': True}
+    assert client.get('account').json()['method'] == 'email'
+    assert client.get('publik/status').json()['choice'] == 'own_key'
+    assert client.post('publik/use').status_code == 400

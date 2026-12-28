@@ -81,7 +81,7 @@ Choose **Quick answer** or **Explain** for the amount of detail you need. Your s
 Open **Settings → Model & API**. What you see depends on how you signed in:
 
 - **Google or email:** sign in to OpenRouter, connect your own key for Google Gemini, OpenAI, Anthropic, NVIDIA, GitHub Models or an OpenAI-compatible endpoint, or use a local Ollama model.
-- **Publik:** answers use your Publik plan, with no API key. This needs a build with Publik set up.
+- **Publik:** answers use your Publik plan, with no API key.
 
 Google and email accounts also work in ChemEZ. Model availability, image support, pricing and quotas depend on the provider.
 
@@ -113,7 +113,7 @@ BioEZ checks what it can against real tools and databases, instead of trusting t
 | **pint and molmass** | Unit conversions and molar masses | Run inside BioEZ |
 | **Hugging Face** | Hosts the 3D anatomy models | Downloaded when needed. The desktop app verifies each file with SHA-256. |
 | **Neon** | Google and email sign-in, and the online backup | Neon Auth and Postgres. API keys are encrypted with AES-256-GCM. |
-| **Publik** | Sign-in with AI included, and bug reports | Publik API. Sign-in needs a build with Publik set up. |
+| **Publik** | Sign-in with AI included, and bug reports | Publik API |
 
 ### How an answer is made
 

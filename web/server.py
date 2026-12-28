@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from bioez import cloud_history
 
-from . import accounts
+from . import accounts, publik
 from .sessions import Busy, Sessions, SignedOut
 from .trial import Trial
 
@@ -67,7 +67,7 @@ def decode(value) -> dict:
         return {}
 
 
-def create_web_app(public_url: str, files: Path, sessions: Sessions | None = None, auth_client=None, google_ready=True, trial: Trial | None = None) -> FastAPI:
+def create_web_app(public_url: str, files: Path, sessions: Sessions | None = None, auth_client=None, google_ready=True, trial: Trial | None = None, seal=None) -> FastAPI:
     if not cloud_history.ENDPOINT:
         raise RuntimeError('BIOEZ_CLOUD_HISTORY_URL is required: the web version keeps chats in the online backup only.')
     public_url = public_url.rstrip('/')
@@ -76,6 +76,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
     sessions = sessions or Sessions()
     auth = auth_client or accounts.new_client()
     limiter = Limiter(12, 300)
+    publik_ready = bool(seal and publik.app_token().startswith('pat_'))
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -95,7 +96,14 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         for name in names:
             response.delete_cookie(name, path=BASE, secure=secure, httponly=True, samesite='lax')
 
+    def publik_of(request):
+        """The Publik sign-in of this browser, which only this server can read."""
+        return seal.open('session', request.cookies.get('bioez_publik_session')) if publik_ready else {}
+
     def token_of(request):
+        publik_key = publik_of(request).get('key')
+        if publik_key:
+            return publik_key
         token = request.cookies.get('bioez_session', '')
         return token if re.fullmatch(r'bzd_[A-Za-z0-9_-]{20,100}', token) else ''
 
@@ -104,7 +112,10 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         if not token:
             raise HTTPException(401, 'Sign in to continue.')
         try:
-            return await sessions.get(token)
+            session = await sessions.get(token)
+            if token.startswith('pk_'):
+                session.counter.count(sessions.http, publik_of(request))
+            return session
         except SignedOut:
             raise HTTPException(401, 'Your session expired. Sign in again.') from None
         except Busy:
@@ -128,6 +139,8 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         """Give this browser its own token, as a new computer would get."""
         token = await sessions.register(identity['token'])
         keep(response, 'bioez_session', token)
+        if identity['had_publik']:
+            forget(response, 'bioez_publik_session')
         keep(response, 'bioez_who', encode({k: identity[k] for k in ('method', 'name', 'email', 'key')}))
         return token
 
@@ -155,10 +168,10 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
 
     def signed_out_account(request, **more):
         if not trial:
-            return JSONResponse({'method': None, 'google_ready': google_ready, **more})
+            return JSONResponse({'method': None, 'google_ready': google_ready, 'publik_ready': publik_ready, **more})
         guest = trial.guest(request.cookies.get('bioez_trial'))
         started = sessions.name('guest:' + guest.name) in sessions.open_sessions
-        response = JSONResponse({'method': None, 'google_ready': google_ready, 'trial': {'left': trial.left(guest), 'started': started}, **more})
+        response = JSONResponse({'method': None, 'google_ready': google_ready, 'publik_ready': publik_ready, 'trial': {'left': trial.left(guest), 'started': started}, **more})
         keep(response, 'bioez_trial', trial.cookie(guest))
         return response
 
@@ -172,10 +185,11 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
             if exc.status_code != 401:
                 raise
             response = signed_out_account(request, expired=True)
-            forget(response, 'bioez_session', 'bioez_who')
+            forget(response, 'bioez_session', 'bioez_publik_session', 'bioez_who')
             return response
         who, profile = decode(request.cookies.get('bioez_who')), session.profile
-        return {'method': 'google' if who.get('method') == 'google' else 'email', 'account_key': who.get('key', ''), 'google_ready': google_ready,
+        method = 'publik' if session.token.startswith('pk_') else 'google' if who.get('method') == 'google' else 'email'
+        return {'method': method, 'account_key': who.get('key', ''), 'google_ready': google_ready, 'publik_ready': publik_ready,
                 'profile_complete': bool(profile), 'name': (profile or {}).get('name') or who.get('name'), 'email': who.get('email')}
 
     @app.post(API + 'sign-in')
@@ -185,7 +199,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         try:
             identity = await accounts.email_sign_in(auth, details.get('email'), details.get('password'), details.get('mode') == 'signup')
             response = JSONResponse({'ok': True})
-            await signed_in(response, identity)
+            await signed_in(response, {**identity, 'had_publik': 'bioez_publik_session' in request.cookies})
             return response
         except accounts.SignInError as exc:
             return {'ok': False, 'message': str(exc), 'code': exc.code}
@@ -227,13 +241,86 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         try:
             if not challenge or not neon_auth_session_verifier:
                 raise accounts.SignInError('Google sign-in did not finish. Try again.')
-            await signed_in(response, await accounts.finish_google(auth, neon_auth_session_verifier, challenge, origin))
+            identity = await accounts.finish_google(auth, neon_auth_session_verifier, challenge, origin)
+            await signed_in(response, {**identity, 'had_publik': 'bioez_publik_session' in request.cookies})
         except accounts.SignInError as exc:
             response = home(str(exc))
         except httpx.HTTPError:
             response = home(TRY_AGAIN)
         forget(response, 'bioez_google')
         return response
+
+    @app.post(API + 'publik/start')
+    async def publik_start(request: Request):
+        """The address of Publik's own sign-in frame. The key it belongs to stays encrypted in a cookie."""
+        if not publik_ready:
+            return {'ok': False, 'message': 'Publik sign-in is not set up here yet. Use Google or your email address instead.'}
+        limiter.check(visitor(request))
+        try:
+            pending = seal.open('publik', request.cookies.get('bioez_publik'))
+            found = await publik.wallet(sessions.http, pending['key']) if pending else None
+            if not found:
+                pending = await publik.install(sessions.http)
+                found = await publik.wallet(sessions.http, pending['key'])
+            claimed = bool(found) and found['claim_state'] == 'claimed'
+            url = None if claimed or not found else publik.frame_url(found)
+            if not claimed and not url:
+                raise publik.PublikError(publik.UNREACHABLE)
+        except (publik.PublikError, httpx.HTTPError):
+            return {'ok': False, 'message': publik.UNREACHABLE}
+        response = JSONResponse({'ok': True, 'url': url})
+        keep(response, 'bioez_publik', seal.close('publik', pending), seconds=3600)
+        return response
+
+    @app.post(API + 'publik/finish')
+    async def publik_finish(request: Request):
+        pending = seal.open('publik', request.cookies.get('bioez_publik')) if publik_ready else {}
+        try:
+            found = await publik.wallet(sessions.http, pending['key']) if pending else None
+        except (publik.PublikError, httpx.HTTPError):
+            return {'ok': False, 'message': publik.UNREACHABLE}
+        if not found or found['claim_state'] != 'claimed':
+            return {'ok': False, 'code': 'CANCELLED', 'message': 'Publik sign-in did not finish. Try again.'}
+        response = JSONResponse({'ok': True})
+        forget(response, 'bioez_publik', 'bioez_session')
+        keep(response, 'bioez_publik_session', seal.close('session', pending))
+        keep(response, 'bioez_who', encode({'method': 'publik', 'name': publik.handle_of(found), 'email': None, 'key': publik.subject(found, pending['key'])}))
+        return response
+
+    async def publik_session(request):
+        session = await session_of(request)
+        if not session.token.startswith('pk_'):
+            raise HTTPException(400, 'Sign in with Publik first.')
+        return session
+
+    @app.get(API + 'publik/status')
+    async def publik_status(request: Request):
+        session = await session_of(request)
+        mine = session.token.startswith('pk_')
+        status = {'base_url': publik.AI_URL, 'choice': 'publik' if mine else 'own_key', 'signed_in': mine, 'used_percent': None, 'plan': None}
+        if mine:
+            try:
+                status.update(publik.usage(await publik.wallet(sessions.http, session.token) or {}))
+            except (publik.PublikError, httpx.HTTPError):
+                pass
+        return status
+
+    @app.post(API + 'publik/plan')
+    async def publik_plan(request: Request):
+        session = await publik_session(request)
+        try:
+            url = publik.frame_url(await publik.wallet(sessions.http, session.token) or {}, plans=True)
+        except (publik.PublikError, httpx.HTTPError):
+            url = None
+        if not url:
+            raise HTTPException(503, publik.UNREACHABLE)
+        return {'url': url}
+
+    @app.post(API + 'publik/use')
+    async def publik_use(request: Request):
+        session = await publik_session(request)
+        await session.match_service()
+        return (await session.client.get('/config')).json()
 
     @app.post(API + 'sign-out')
     async def sign_out(request: Request):
@@ -251,7 +338,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
             except httpx.HTTPError:
                 pass
         response = JSONResponse({'ok': True})
-        forget(response, 'bioez_session', 'bioez_who')
+        forget(response, 'bioez_session', 'bioez_publik_session', 'bioez_who')
         return response
 
     @app.get(API + 'profile')
@@ -278,6 +365,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
             return {'ok': False, 'message': 'Your profile could not be saved. Try again in a minute.'}
         session.profile = current.json()
         await session.start_backup()
+        await session.match_service()
         return {'ok': True}
 
     @app.post(API + 'delete-chats')
@@ -309,7 +397,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
             return JSONResponse({'ok': False, 'message': 'Your account data could not be deleted. Try again.'})
         await sessions.drop(session.token)
         response = JSONResponse({'ok': True})
-        forget(response, 'bioez_session', 'bioez_who')
+        forget(response, 'bioez_session', 'bioez_publik_session', 'bioez_who')
         return response
 
     @app.get(API + 'openrouter')
@@ -441,8 +529,12 @@ def main():
     port = int(os.environ.get('PORT', '10000'))
     public_url = os.environ.get('BIOEZ_WEB_URL') or f'http://127.0.0.1:{port}{BASE}'
     files = Path(os.environ.get('BIOEZ_WEB_FILES') or Path(__file__).resolve().parents[1] / 'dist-web')
+    secret, seal = os.environ.get('BIOEZ_WEB_SECRET', ''), None
+    if secret:  # Publik sign-in needs it; without it the button is not shown
+        from .seal import Seal
+        seal = Seal(secret)
     # One process: sessions are kept in memory. No access log: addresses can contain search words.
-    uvicorn.run(create_web_app(public_url, files, google_ready=os.environ.get('BIOEZ_WEB_GOOGLE') == '1', trial=Trial.from_environment()), host=os.environ.get('HOST', '0.0.0.0'), port=port, log_level='warning', access_log=False, timeout_graceful_shutdown=25)
+    uvicorn.run(create_web_app(public_url, files, google_ready=os.environ.get('BIOEZ_WEB_GOOGLE') == '1', trial=Trial.from_environment(), seal=seal), host=os.environ.get('HOST', '0.0.0.0'), port=port, log_level='warning', access_log=False, timeout_graceful_shutdown=25)
 
 
 if __name__ == '__main__':

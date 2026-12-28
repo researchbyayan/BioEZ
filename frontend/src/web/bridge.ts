@@ -2,6 +2,7 @@
 import protocol from '../../../electron/protocol.cjs';
 import manifest from '../../../shared/hf-assets-manifest.json';
 import {MAX_IMAGE_BYTES,MAX_IMAGE_EDGE,imageDimensions} from '../../../shared/image-input.mjs';
+import {closePublik,showPublik} from './publikFrame';
 import type {Bridge,ChatEvent,ConfigState,ImageAttachment,ModelDownloadStatus,ModelLoadResult} from '../types';
 
 const API=import.meta.env.BASE_URL+'api/';
@@ -152,17 +153,28 @@ export function createWebBridge():Bridge{
   const back=new URLSearchParams(location.search);
   let problem=back.get('signin')?.slice(0,200)||'';
   if(back.size)history.replaceState(null,'',location.pathname);
+  let attempt=0;
   return {
     platform:'web',
     account:async()=>{const value=await account();return value;},
     signIn:async(method,credentials)=>{
       if(method==='google'){location.assign(API+'google');return new Promise(()=>{});}
-      if(method!=='email')return {ok:false,message:'Publik sign-in is available in the BioEZ desktop app.'};
-      const result=await post('sign-in',credentials);
+      const mine=++attempt;
+      if(method==='publik'){
+        const started=await post('publik/start');
+        if(!started.ok)return started;
+        if(mine!==attempt)return {ok:false,code:'CANCELLED',message:'Sign-in was cancelled.'};
+        if(started.url)await showPublik(started.url);
+      }
+      const result=await post(method==='publik'?'publik/finish':'sign-in',credentials);
       if(!result.ok)return result;
       signedIn=true;loaded.clear();
       return {ok:true,config:await request('getConfig')};
     },
+    cancelSignIn:async()=>{attempt++;closePublik();},
+    publikStatus:async()=>(await call('GET','publik/status')).json(),
+    publikUse:()=>post('publik/use'),
+    publikPlan:async()=>{await showPublik((await post('publik/plan')).url);return {choice:'publik'};},
     resetPassword:email=>post('reset-password',{email}),
     sendVerificationEmail:email=>post('verify-email',{email}),
     signOut:async()=>{const result=await post('sign-out');signedIn=false;return result;},

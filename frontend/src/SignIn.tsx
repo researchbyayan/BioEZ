@@ -21,7 +21,7 @@ function PublikLogo(){
   </svg>;
 }
 
-export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initialError=''}:{googleReady:boolean;onDone:(config?:ConfigState)=>void;onClose?:()=>void;onSignOut?:()=>void;onOpenLegal?:(kind:'terms'|'privacy')=>void;initialError?:string}){
+export function SignIn({googleReady,publikReady,onDone,onClose,onSignOut,onOpenLegal,initialError=''}:{googleReady:boolean;publikReady:boolean;onDone:(config?:ConfigState)=>void;onClose?:()=>void;onSignOut?:()=>void;onOpenLegal?:(kind:'terms'|'privacy')=>void;initialError?:string}){
   const [busy,setBusy]=useState<'login'|'signup'|'reset'|'verify'|'google'|'publik'|null>(null);
   const [mode,setMode]=useState<'login'|'signup'>('login');
   const [email,setEmail]=useState('');
@@ -110,7 +110,7 @@ export function SignIn({googleReady,onDone,onClose,onSignOut,onOpenLegal,initial
   return <Dialog title="Sign In to BioEZ" onClose={onClose||(()=>{})} dismissible={!!onClose} className="level-dialog sign-in-dialog">
     <p className="level-intro">{mode==='login'?'Sign in or create an account to get started.':'Create your free BioEZ account.'}</p>
     <div className="level-options sign-in-options">
-      {window.bioez?.platform!=='web'&&<button type="button" className="level-option" disabled={!!busy} aria-describedby="publik-blurb" onClick={()=>void choose('publik')}>
+      {publikReady&&<button type="button" className="level-option" disabled={!!busy} aria-describedby="publik-blurb" onClick={()=>void choose('publik')}>
         <i aria-hidden="true"><PublikLogo/></i>
         <span className="level-name">{busy==='publik'?'Signing in…':'Sign In with Publik'}</span>
         <span className="level-blurb" id="publik-blurb">Use Publik’s AI. No API key needed.</span>

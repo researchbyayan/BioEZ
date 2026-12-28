@@ -17,15 +17,15 @@ from uuid import NAMESPACE_URL, uuid5
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 PASSWORD = 'practice-password'
 
 
 class Backup:
     """The parts of cloud/history that BioEZ uses, kept in memory."""
-    def __init__(self):
-        self.devices, self.accounts, self.down = {}, {}, False
+    def __init__(self, publik=None):
+        self.devices, self.accounts, self.down, self.publik = {}, {}, False, publik
         self.app = app = FastAPI()
 
         def space(owner):
@@ -35,7 +35,7 @@ class Backup:
         async def who(request: Request, call_next):
             token = request.headers.get('authorization', '')[7:]
             request.state.fresh = token.count('.') == 2
-            owner = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=='))['sub'] if request.state.fresh else self.devices.get(token)
+            owner = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=='))['sub'] if request.state.fresh else self.devices.get(token) or (self.publik and self.publik.people.get(token))
             if self.down:
                 return JSONResponse({}, 503)
             if not owner:
@@ -121,6 +121,49 @@ class Backup:
             return Response(status_code=204)
 
 
+class FakePublik:
+    """Publik's installs, wallet, sign-in frame and usage counting. Pressing the frame's button signs in as a new person."""
+    def __init__(self):
+        self.people, self.keys, self.installs, self.events = {}, {}, [], []
+        self.app = app = FastAPI()
+
+        @app.post('/api/v1/installs')
+        async def install(request: Request):
+            value = await request.json()
+            if value['app_token'] != 'pat_pretend' or value['os'] != 'web':
+                return JSONResponse({'error': {'type': 'invalid_app_token'}}, 401)
+            key, code = 'pk_' + secrets.token_hex(8), secrets.token_hex(6)
+            self.keys[code] = key
+            self.installs.append(value)
+            return JSONResponse({'key': key}, 201)
+
+        @app.get('/api/v1/wallet')
+        async def wallet(request: Request):
+            key = request.headers.get('authorization', '')[7:]
+            code = next((code for code, held in self.keys.items() if held == key), None)
+            if not code:
+                return JSONResponse({'error': {'type': 'install_revoked'}}, 401)
+            here = str(request.base_url).rstrip('/')
+            if key not in self.people:
+                return {'claim_state': 'unclaimed', 'embed_url': f'{here}/embed/claim/{code}'}
+            return {'claim_state': 'claimed', 'account': {'handle': 'person-' + code}, 'balance_micros': 1234567, 'used_percent': 25, 'plan': {'kind': 'plan', 'label': 'Starter'}, 'plan_embed_url': f'{here}/embed/plan/{code}'}
+
+        @app.post('/api/v1/telemetry')
+        async def telemetry(request: Request):
+            self.events.append(await request.json())
+            return {}
+
+        @app.get('/embed/{kind}/{code}')
+        async def frame(kind: str, code: str):
+            return HTMLResponse(f"""<!doctype html><title>Pretend Publik</title><h1>Pretend Publik {kind}</h1><button id="go">Continue</button>
+<script>document.getElementById('go').onclick=async()=>{{await fetch('/claim/{code}',{{method:'POST'}});parent.postMessage({{source:'publik',type:'done',signed_in:true}},'*')}}</script>""")
+
+        @app.post('/claim/{code}')
+        async def claim(code: str):
+            self.people[self.keys[code]] = 'publik:person-' + code
+            return {}
+
+
 def fake_auth():
     app = FastAPI()
 
@@ -197,10 +240,15 @@ def serve(app, port=0):
 
 
 if __name__ == '__main__':
-    backup, auth = Backup(), serve(fake_auth())
+    people = FakePublik()
+    backup, auth = Backup(people), serve(fake_auth())
     os.environ['BIOEZ_CLOUD_HISTORY_URL'] = serve(backup.app).address
     os.environ['BIOEZ_NEON_AUTH_BASE_URL'] = auth.address
+    os.environ['PUBLIK_APP_TOKEN'] = 'pat_pretend'
+    from web import publik
+    from web.seal import Seal
     from web.server import create_web_app
+    publik.ORIGIN = serve(people.app).address
     from web.sessions import Sessions
     port = int(os.environ.get('PORT', '4310'))
     page = f'http://127.0.0.1:{port}/bioez'
@@ -211,4 +259,4 @@ if __name__ == '__main__':
             super().__init__(config, key)
 
     trial = Trial({'TRIAL_API_KEY': 'pretend', 'TRIAL_CHAT_MODELS': 'pretend/chat:free', 'TRIAL_IMAGE_MODELS': 'pretend/eyes:free', 'TRIAL_USES': os.environ.get('TRIAL_USES')}, FreeModel) if os.environ.get('TRIAL_USES') else None
-    uvicorn.run(create_web_app(page, Path(__file__).resolve().parents[2] / 'dist-web', Sessions(FakeProvider), trial=trial), host='127.0.0.1', port=port, log_level='warning')
+    uvicorn.run(create_web_app(page, Path(__file__).resolve().parents[2] / 'dist-web', Sessions(FakeProvider), trial=trial, seal=Seal('practice ' * 5)), host='127.0.0.1', port=port, log_level='warning')

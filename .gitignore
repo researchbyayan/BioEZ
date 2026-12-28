@@ -27,4 +27,3 @@ release-benzene/
 
 # Built browser-extension side panel (npm run build:extension)
 extension/panel/
-/publik-app-token.txt

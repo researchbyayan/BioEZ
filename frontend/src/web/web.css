@@ -20,3 +20,8 @@ html.web{background:#0b0910}
   html.web .home-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
   html.web .home-start{padding-inline:16px}
 }
+/* Publik's own sign-in and plans, in a frame */
+.publik-frame{position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 24px));height:min(720px,calc(100dvh - 24px));max-width:none;max-height:none;padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff}
+.publik-frame::backdrop{background:#0a0a148c}
+.publik-frame iframe{display:block;width:100%;height:100%;border:0}
+.publik-frame button{position:absolute;top:8px;right:10px;width:32px;height:32px;padding:0;border:0;border-radius:16px;background:#0000000f;color:#111;font:400 22px/32px system-ui,sans-serif;cursor:pointer}

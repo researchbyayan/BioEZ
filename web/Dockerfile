@@ -2,7 +2,7 @@
 FROM python:3.11-slim-bookworm AS python
 WORKDIR /app
 COPY backend/requirements-runtime.txt backend/constraints-runtime.txt backend/
-RUN pip install --no-cache-dir -r backend/requirements-runtime.txt -c backend/constraints-runtime.txt
+RUN pip install --no-cache-dir -r backend/requirements-runtime.txt cryptography==51.0.1 -c backend/constraints-runtime.txt
 
 FROM python AS screens
 COPY --from=node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
@@ -21,6 +21,7 @@ RUN useradd --system --create-home bioez
 COPY backend/bioez backend/bioez
 COPY shared shared
 COPY web/*.py web/
+COPY package.json publik-app-token.txt ./
 COPY --from=screens /app/dist-web dist-web
 ENV PYTHONPATH=/app/backend:/app PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER bioez
