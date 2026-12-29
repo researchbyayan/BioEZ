@@ -9,6 +9,12 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { resolveRoute, requestBody } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
+const {
+  createTrialClient,
+  resolveTrialUrl,
+  isTrialShimConfig,
+  TRIAL_EXHAUSTED_MESSAGE,
+} = require('./trial-client.cjs');
 const publik = require('./publik.cjs');
 const { setupReport, openReport } = require('./electron-report.cjs');
 const { writeAtomic } = require('./atomic-write.cjs');
@@ -47,6 +53,35 @@ const dev = !app.isPackaged && process.env.BIOEZ_DEV === '1';
 const CLOUD_HISTORY_ENDPOINT = resolveCloudHistoryEndpoint(process.env, app.isPackaged);
 process.env.BIOEZ_CLOUD_HISTORY_URL = CLOUD_HISTORY_ENDPOINT;
 const isSkipGateActive = () => allowSkipSignIn(process.env, app.isPackaged) && !allowPublikSelfTest(process.env, app.isPackaged);
+const TRIAL_BASE_URL = resolveTrialUrl(process.env, app.isPackaged);
+const trialClient = createTrialClient({
+  stateFile: path.join(app.getPath('userData'), 'trial-state.json'),
+  baseUrl: TRIAL_BASE_URL,
+});
+function isTrialEnabled() {
+  if (!TRIAL_BASE_URL) return false;
+  if (allowTestSignInOverride(process.env, app.isPackaged)) return false;
+  if (allowSkipSignIn(process.env, app.isPackaged)) return false;
+  return true;
+}
+function getAccountSnapshot() {
+  const saved = readAccount();
+  const method = saved?.method;
+  const expired = (method === 'google' || method === 'email') && !(googleIdentity?.expires > Date.now()) && sessionExpired;
+  const activeMethod = resolveActiveAccountMethod({ savedAccount: saved, googleIdentity, openAccount, skipGate: isSkipGateActive() });
+  return { saved, method, expired, activeMethod };
+}
+function isGuestTrialActive() {
+  if (!isTrialEnabled()) return false;
+  const { activeMethod, expired } = getAccountSnapshot();
+  return !activeMethod && !expired;
+}
+function stripTrialShimConfig(state) {
+  if (state && isTrialShimConfig(state.config)) {
+    return { ...state, config: null, has_key: false, ready: false };
+  }
+  return state;
+}
 async function launchBackend() {
   const executable = app.isPackaged
     ? path.join(process.resourcesPath, 'backend', process.platform === 'win32' ? 'bioez-backend.exe' : 'bioez-backend')
@@ -192,9 +227,23 @@ function isAccountSessionExpired() {
   if (saved.method === 'publik' && !isSkipGateActive()) return !isKnownPublikSubject(openAccount?.subject);
   return false;
 }
+const TRIAL_DISALLOWED_COMMANDS = new Set([
+  'saveConfig', 'saveVisionConfig', 'deleteKey', 'deleteCredentials', 'deleteVisionConfig',
+  'testConnection', 'testVisionConnection', 'loadModels',
+  'tutorStart', 'tutorReply', 'tutorAction', 'generateFlashcards', 'generateQuiz',
+]);
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
   await accountReady;
+  if (isGuestTrialActive()) {
+    if (command === 'getConfig') {
+      return { config: { provider: 'compatible', endpoint: '', model: 'Free Trial' }, has_key: true, ready: true, image_support: 'supported', warning: '' };
+    }
+    if (command === 'suggestQuestion') return { question: '' };
+    if (TRIAL_DISALLOWED_COMMANDS.has(command)) {
+      throw new Error('Sign in to connect your own AI service.');
+    }
+  }
   const [method, route] = resolveRoute(command,payload);
   const expired = isAccountSessionExpired();
   if (expired) {
@@ -205,7 +254,8 @@ ipcMain.handle('bioez:request', async (event, command, payload) => {
     if (STUDY_WRITE_COMMANDS.has(command)) throw new Error('Your session expired. Sign in again to save study progress.');
   }
   const body = requestBody(command, payload);
-  return (await callBackend(method, route, body)).json();
+  const data = await (await callBackend(method, route, body)).json();
+  return command === 'getConfig' ? stripTrialShimConfig(data) : data;
 });
 ipcMain.handle('bioez:chat', async (event,payload) => {
   trusted(event);
@@ -221,10 +271,32 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
   if (payload?.response_style !== undefined && !['balanced','concise'].includes(payload.response_style)) throw new Error('Invalid answer style.');
   if (payload?.level !== undefined && !['school','undergraduate','graduate'].includes(payload.level)) throw new Error('Invalid learner level.');
   if (!payload || typeof payload.text !== 'string' || (!payload.text.trim() && !payload.images?.length) || payload.text.length > 12000 || !Array.isArray(payload.images) || payload.images.length > 4 || payload.images.some(image=>!image||image.mime!=='image/png'||typeof image.data!=='string'||image.data.length>8_000_000)) throw new Error('Enter a question or attach up to four supported images.');
+  const inTrial = isGuestTrialActive();
+  if (inTrial && trialClient.left() <= 0) {
+    throw new Error(TRIAL_EXHAUSTED_MESSAGE);
+  }
   activeRequest = new AbortController();
   const send = value => { if (window && !window.isDestroyed()) window.webContents.send('bioez:event',value); };
   let hadError = false;
+  let restoreConfig = null;
+  let configuredShim = false;
   try {
+    if (inTrial) {
+      trialClient.markStarted();
+      trialClient.takeLastError();
+      const prevState = await (await callBackend('GET', '/config')).json().catch(() => null);
+      if (prevState?.config && !isTrialShimConfig(prevState.config)) {
+        restoreConfig = prevState.config;
+      }
+      const shim = await trialClient.ensureServer();
+      await callBackend('PUT', '/config', {
+        provider: 'compatible',
+        endpoint: shim.baseUrl,
+        model: 'Free Trial',
+        api_key: shim.apiKey,
+      });
+      configuredShim = true;
+    }
     const response = await callBackend('POST','/chat',payload,activeRequest.signal);
     let buffer = '';
     const decoder = new TextDecoder();
@@ -237,6 +309,14 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
         if (line.trim()) {
           const parsed = JSON.parse(line);
           if (parsed?.type === 'error') hadError = true;
+          if (inTrial && parsed?.type === 'block' && parsed.block?.type === 'error') {
+            const trialError = trialClient.takeLastError();
+            if (trialError) {
+              parsed.block = { ...parsed.block, text: trialError };
+            } else if (/insufficient balance/i.test(parsed.block.text || '')) {
+              parsed.block = { ...parsed.block, text: TRIAL_EXHAUSTED_MESSAGE };
+            }
+          }
           send(parsed);
         }
       }
@@ -246,6 +326,19 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
     if (error.name !== 'AbortError') send({type:'error',message:error.message});
   } finally {
     const aborted = !!activeRequest?.signal?.aborted;
+    if (configuredShim) {
+      await callBackend('DELETE', '/credentials').catch(() => {});
+      const nextConfig = restoreConfig
+        ? {
+            provider: restoreConfig.provider,
+            model: restoreConfig.model,
+            endpoint: restoreConfig.endpoint ?? '',
+            auth_mode: restoreConfig.auth_mode ?? 'api_key',
+            fallbacks: Array.isArray(restoreConfig.fallbacks) ? restoreConfig.fallbacks : [],
+          }
+        : { provider: 'gemini', endpoint: '', model: 'gemini-3.5-flash-lite' };
+      await callBackend('PUT', '/config', nextConfig).catch(() => {});
+    }
     activeRequest = null;
     send({type:'finished'});
     // A finished answer while BioEZ is in the background gets a system notification.
@@ -589,8 +682,13 @@ const publikUI={
 async function matchServiceToSignIn(method) {
   const {config}=await (await callBackend('GET','/config')).json();
   let onPublik=false;try{onPublik=new URL(config.endpoint).hostname.endsWith('publikhq.com');}catch{}
+  const onTrialShim=isTrialShimConfig(config);
   if(method!=='publik'){
-    if(onPublik){publik.setChoice('own_key');await callBackend('DELETE','/credentials');}
+    if(onPublik||onTrialShim){
+      if(onPublik)publik.setChoice('own_key');
+      await callBackend('DELETE','/credentials');
+      if(onTrialShim)await callBackend('PUT','/config',{provider:'gemini',endpoint:'',model:'gemini-3.5-flash-lite'});
+    }
     return;
   }
   publik.setChoice('publik');
@@ -777,11 +875,9 @@ ipcMain.handle('bioez:account', async (event) => {
   await accountReady;
   // Smoke suites use a throwaway profile and skip sign-in, as they skip the publik gate.
   if(allowSkipSignIn(process.env,app.isPackaged)&&!allowTestSignInOverride(process.env,app.isPackaged))return {method:'test',google_ready:GOOGLE_READY,publik_ready:publik.hasAppToken(),profile_complete:true};
-  const saved=readAccount();
-  const method=saved?.method;
+  const {expired,activeMethod}=getAccountSnapshot();
   const profile=readProfile();
-  const expired=(method==='google'||method==='email')&&!(googleIdentity?.expires>Date.now())&&sessionExpired;
-  const activeMethod=resolveActiveAccountMethod({savedAccount:saved,googleIdentity,openAccount,skipGate:isSkipGateActive()});
+  const trial=!activeMethod&&!expired&&isTrialEnabled()?{left:trialClient.left(),started:trialClient.started()}:undefined;
   return {
     method:activeMethod,
     account_key:activeMethod?accountKey():'',
@@ -791,6 +887,7 @@ ipcMain.handle('bioez:account', async (event) => {
     name:profile?.name||googleIdentity?.name,
     email:googleIdentity?.email,
     ...(expired?{expired:true}:{}),
+    ...(trial?{trial}:{}),
   };
 });
 ipcMain.handle('bioez:sign-out', async (event) => {
@@ -941,12 +1038,13 @@ ipcMain.handle('bioez:sign-in', async (event, method, credentials) => {
   }
   await writeAccount({method,subject,...(key_hash?{key_hash}:{})});
   scheduleRenewal();
-  return {ok:true,config:await (await callBackend('GET','/config')).json()};
+  return {ok:true,config:stripTrialShimConfig(await (await callBackend('GET','/config')).json())};
 });
 const handleFatalError = createFatalErrorHandler({
   onCleanup: () => {
     stopping = true;
     activeRequest?.abort();
+    trialClient.dispose();
     dictation.dispose();
     modelLoader.dispose();
     try { child?.kill(); } catch {}
@@ -1027,5 +1125,5 @@ else {
     app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0){createWindow();loadApp();}});
   }).catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
   app.on('window-all-closed',() => app.quit());
-  app.on('before-quit',() => {stopping=true;activeRequest?.abort();dictation.dispose();modelLoader.dispose();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
+  app.on('before-quit',() => {stopping=true;activeRequest?.abort();trialClient.dispose();dictation.dispose();modelLoader.dispose();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
 }

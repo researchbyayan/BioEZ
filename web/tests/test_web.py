@@ -396,8 +396,8 @@ def test_used_questions_survive_a_restart_and_cannot_be_edited(free):
     assert left(client) == 1
     free.free()
     assert left(client) == 1
-    name, _, sign = client.cookies['bioez_trial'].split('.')
-    forged = httpx.Client(base_url=client.base_url, headers={'x-bioez': '1'}, cookies={'bioez_trial': f'{name}.0.{sign}'})
+    name, _, day, sign = client.cookies['bioez_trial'].split('.')
+    forged = httpx.Client(base_url=client.base_url, headers={'x-bioez': '1'}, cookies={'bioez_trial': f'{name}.0.{day}.{sign}'})
     forged.get('account')
     assert free.trial.guests[name].used == 1
     forged.close()
@@ -699,3 +699,130 @@ async def test_gzip_middleware_directly_skips_ndjson_and_sse_while_compressing_j
         assert r_json.status_code == 200
         assert r_json.headers.get('content-encoding') == 'gzip'
         assert r_json.json()['payload'].startswith('bioez compressible payload')
+
+
+def test_trial_daily_utc_rollover_cookie_and_legacy_reset(monkeypatch):
+    import web.trial as trial_mod
+    current_day = ['2026-12-28']
+    monkeypatch.setattr(trial_mod.time, 'strftime', lambda fmt, _t=None: current_day[0])
+
+    trial = Trial({**TRIAL, 'TRIAL_USES': '5'}, TrialAnswers)
+    guest = trial.guest('')
+    assert guest.day == '2026-12-28' and trial.left(guest) == 5
+
+    # Exhaust all 5 daily questions on day 1.
+    for _ in range(5):
+        trial.begin(guest)
+        guest.answer = 'ok'
+        trial.finish(guest, 'from:1.2.3.4')
+    assert trial.left(guest) == 0
+    assert 'come back tomorrow' in trial.refusal(guest, 'from:1.2.3.4')
+    assert '\u2014' not in trial.refusal(guest, 'from:1.2.3.4')
+    day1_cookie = trial.cookie(guest)
+    parts = day1_cookie.split('.')
+    assert len(parts) == 4 and parts[1] == '5' and parts[2] == '2026-12-28'
+
+    # Same day on a fresh Trial instance still keeps 0 left.
+    same_day_trial = Trial({**TRIAL, 'TRIAL_USES': '5'}, TrialAnswers)
+    assert same_day_trial.left(same_day_trial.guest(day1_cookie)) == 0
+
+    # Roll over to the next UTC calendar day: in-memory guest resets from 0 -> 5!
+    current_day[0] = '2026-12-29'
+    assert trial.left(guest) == 5 and guest.day == '2026-12-29' and guest.used == 0
+    assert trial.refusal(guest, 'from:1.2.3.4') == ''
+
+    # Fresh Trial instance given yesterday's exhausted 4-part cookie also resets from 0 -> 5!
+    next_day_trial = Trial({**TRIAL, 'TRIAL_USES': '5'}, TrialAnswers)
+    restored = next_day_trial.guest(day1_cookie)
+    assert restored.name == guest.name and restored.day == '2026-12-29' and next_day_trial.left(restored) == 5
+
+    # Legacy 3-part cookie preserves guest name and resets daily count to 5.
+    legacy_name = '0123456789abcdef0123456789abcdef'
+    legacy_payload = f'{legacy_name}.5'
+    legacy_cookie = legacy_payload + '.' + next_day_trial._sign(legacy_payload)
+    migrated = next_day_trial.guest(legacy_cookie)
+    assert migrated.name == legacy_name and migrated.day == '2026-12-29' and next_day_trial.left(migrated) == 5
+    assert len(next_day_trial.cookie(migrated).split('.')) == 4
+
+
+def test_desktop_trial_endpoints_disabled_without_trial(web):
+    client = web.browser()
+    assert client.get('trial/status').json() == {'available': False}
+    assert client.post('trial/complete', json={'messages': [{'role': 'user', 'content': 'Hi'}]}).status_code == 404
+
+
+def test_desktop_trial_status_and_complete_endpoints(free):
+    # With trial configured (TRIAL_USES=2 in `free` fixture).
+    client = free.browser()
+    st = client.get('trial/status').json()
+    assert st['available'] is True and st['left'] == 2 and st['uses'] == 2
+    assert len(st['token'].split('.')) == 4 and len(st['day']) == 10
+    assert 'very-secret' not in json.dumps(st)
+    token = st['token']
+
+    # Stream 1st completion and verify NDJSON deltas + done metadata + decremented left.
+    TrialAnswers.asked.clear()
+    with client.stream(
+        'POST',
+        'trial/complete',
+        headers={'x-trial-token': token, 'Accept-Encoding': 'gzip'},
+        json={'messages': [{'role': 'user', 'content': 'How does the heart work?'}], 'system': 'You are BioEZ.'},
+    ) as resp:
+        assert resp.status_code == 200
+        assert resp.headers.get('content-type', '').startswith('application/x-ndjson')
+        assert 'gzip' not in (resp.headers.get('content-encoding') or '').lower()
+        assert 'no-transform' in resp.headers.get('cache-control', '')
+        lines = [json.loads(line) for line in resp.iter_lines() if line.strip()]
+    assert any('delta' in line and 'heart' in line['delta'] for line in lines)
+    assert lines[-1]['done'] is True and lines[-1]['left'] == 1 and lines[-1]['day'] == st['day']
+    assert 'very-secret' not in json.dumps(lines)
+    token = lines[-1]['token']
+
+    # Provider failure emits error line and MUST NOT decrement left.
+    TrialAnswers.broken = {'a/big:free', 'b/backup:free'}
+    with client.stream(
+        'POST',
+        'trial/complete',
+        headers={'x-trial-token': token},
+        json={'messages': [{'role': 'user', 'content': 'Try failing'}], 'system': 'You are BioEZ.'},
+    ) as resp:
+        assert resp.status_code == 200
+        err_lines = [json.loads(line) for line in resp.iter_lines() if line.strip()]
+    assert 'error' in err_lines[-1] and err_lines[-1]['left'] == 1
+    assert 'very-secret' not in json.dumps(err_lines)
+    TrialAnswers.broken = set()
+
+    # 2nd completion with OpenAI-style multimodal image_url payload routes to image slot and decrements to 0.
+    TrialAnswers.asked.clear()
+    multimodal = {
+        'messages': [{
+            'role': 'user',
+            'content': [
+                {'type': 'text', 'text': 'What organelle is this?'},
+                {'type': 'image_url', 'image_url': {'url': f'data:image/png;base64,{PICTURE}'}},
+            ],
+        }],
+        'system': 'You are BioEZ.',
+    }
+    with client.stream('POST', 'trial/complete', headers={'x-trial-token': token}, json=multimodal) as resp:
+        assert resp.status_code == 200
+        img_lines = [json.loads(line) for line in resp.iter_lines() if line.strip()]
+    assert img_lines[-1]['done'] is True and img_lines[-1]['left'] == 0
+    assert {model for model, _ in TrialAnswers.asked} == {'d/eyes:free'}
+    token = img_lines[-1]['token']
+
+    # 3rd completion is refused with HTTP 402 + daily reset message + left: 0.
+    exhausted = client.post(
+        'trial/complete',
+        headers={'x-trial-token': token},
+        json={'messages': [{'role': 'user', 'content': 'One more?'}], 'system': None},
+    )
+    assert exhausted.status_code == 402
+    body = exhausted.json()
+    assert body['left'] == 0 and body['day'] == st['day'] and 'come back tomorrow' in body['detail']
+    assert 'very-secret' not in exhausted.text
+
+    # Validation: empty messages or remote non-data image_url rejected with 400.
+    assert client.post('trial/complete', headers={'x-trial-token': token}, json={'messages': []}).status_code == 400
+    bad_img = {'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': 'https://evil.example/a.png'}}]}]}
+    assert client.post('trial/complete', headers={'x-trial-token': token}, json=bad_img).status_code == 400

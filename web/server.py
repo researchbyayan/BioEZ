@@ -16,15 +16,15 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from bioez import cloud_history
-from bioez.providers import close_shared_client
+from bioez.providers import ProviderError, close_shared_client
 
 from . import accounts, publik
 from .sessions import Busy, Sessions, SignedOut
-from .trial import Trial
+from .trial import BUSY, Trial
 
 BASE = '/bioez'
 API = BASE + '/api/'
@@ -37,6 +37,72 @@ MAX_BODY = 24 * 1024 * 1024
 COOKIE_DAYS = 90
 OPENROUTER = 'https://openrouter.ai/api/v1'
 TRY_AGAIN = 'BioEZ could not reach your account. Try again in a minute.'
+_DATA_IMAGE_URL = re.compile(r'^data:(image/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$')
+
+
+def _normalize_trial_messages(raw_messages, system):
+    """Validate and convert OpenAI-style multimodal messages into Provider.stream format."""
+    if not isinstance(raw_messages, list) or not 1 <= len(raw_messages) <= 32:
+        raise HTTPException(400, 'That request could not be read.')
+    if system is not None and (not isinstance(system, str) or len(system) > 200_000):
+        raise HTTPException(400, 'That request could not be read.')
+    sys_parts = [system] if system else []
+    normalized = []
+    for item in raw_messages:
+        if not isinstance(item, dict):
+            raise HTTPException(400, 'That request could not be read.')
+        role = item.get('role')
+        if role not in ('system', 'user', 'assistant'):
+            raise HTTPException(400, 'That request could not be read.')
+        content = item.get('content')
+        if role == 'system':
+            if isinstance(content, str) and content:
+                sys_parts.append(content)
+            elif isinstance(content, list):
+                sys_parts.extend(str(p.get('text') or '') for p in content if isinstance(p, dict) and p.get('type') == 'text' and p.get('text'))
+            continue
+        if isinstance(content, str):
+            normalized.append({'role': role, 'content': content})
+        elif isinstance(content, dict):
+            text = str(content.get('text') or '')
+            raw_images = content.get('images') or []
+            if not isinstance(raw_images, list) or len(raw_images) > 8:
+                raise HTTPException(400, 'Too many images attached.')
+            images = []
+            for img in raw_images:
+                if not isinstance(img, dict):
+                    raise HTTPException(400, 'That request could not be read.')
+                mime = str(img.get('mime') or '').strip().lower()
+                data = re.sub(r'\s+', '', str(img.get('data') or ''))
+                if not mime.startswith('image/') or not data or not re.fullmatch(r'[A-Za-z0-9+/=]+', data):
+                    raise HTTPException(400, 'Unsupported image attachment.')
+                images.append({'mime': mime, 'data': data})
+            normalized.append({'role': role, 'content': {'text': text, 'images': images} if images else text})
+        elif isinstance(content, list):
+            texts, images = [], []
+            for part in content:
+                if not isinstance(part, dict):
+                    raise HTTPException(400, 'That request could not be read.')
+                ptype = part.get('type')
+                if ptype == 'text':
+                    texts.append(str(part.get('text') or ''))
+                elif ptype == 'image_url':
+                    if len(images) >= 8:
+                        raise HTTPException(400, 'Too many images attached.')
+                    img_obj = part.get('image_url')
+                    url = img_obj.get('url') if isinstance(img_obj, dict) else img_obj if isinstance(img_obj, str) else ''
+                    match = _DATA_IMAGE_URL.fullmatch(url.strip()) if isinstance(url, str) else None
+                    if not match:
+                        raise HTTPException(400, 'Unsupported image attachment.')
+                    images.append({'mime': match.group(1).lower(), 'data': re.sub(r'\s+', '', match.group(2))})
+            text = '\n'.join(t for t in texts if t)
+            normalized.append({'role': role, 'content': {'text': text, 'images': images} if images else text})
+        else:
+            raise HTTPException(400, 'That request could not be read.')
+    if not normalized:
+        raise HTTPException(400, 'That request could not be read.')
+    merged_system = '\n\n'.join(p for p in sys_parts if p) if sys_parts else None
+    return normalized, merged_system
 
 
 class Limiter:
@@ -166,7 +232,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         response.headers['X-Frame-Options'] = 'DENY'
         if secure:
             response.headers['Strict-Transport-Security'] = 'max-age=31536000'
-        if request.url.path.startswith(API):
+        if request.url.path.startswith(API) and 'no-store' not in response.headers.get('Cache-Control', ''):
             response.headers['Cache-Control'] = 'no-store'
         return response
 
@@ -436,6 +502,57 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         response = RedirectResponse(public_url + '/?' + urlencode({'openrouter': outcome}), 303)
         forget(response, 'bioez_openrouter')
         return response
+
+    @app.get(API + 'trial/status')
+    async def trial_status(request: Request):
+        if not trial:
+            return {'available': False}
+        guest = trial.guest(request.headers.get('x-trial-token'))
+        return {'available': True, 'left': trial.left(guest), 'uses': trial.uses, 'day': guest.day, 'token': trial.cookie(guest)}
+
+    @app.post(API + 'trial/complete')
+    async def trial_complete(request: Request):
+        if not trial:
+            raise HTTPException(404, 'Not found.')
+        length = request.headers.get('content-length', '')
+        if length.isdigit() and int(length) > MAX_BODY:
+            raise HTTPException(413, 'These images are too large to send together. Attach fewer, or smaller ones.')
+        details = await body_of(request)
+        messages, system = _normalize_trial_messages(details.get('messages'), details.get('system'))
+        guest = trial.guest(request.headers.get('x-trial-token'))
+        if guest.asking:
+            raise HTTPException(409, 'An answer is already being generated.')
+        address = visitor(request)
+        refusal = trial.refusal(guest, address)
+        if refusal:
+            return JSONResponse(
+                {'detail': refusal, 'left': trial.left(guest), 'day': guest.day, 'token': trial.cookie(guest)},
+                status_code=402,
+            )
+        trial.begin(guest)
+
+        async def generate():
+            try:
+                async for chunk in trial.stream(guest, messages, system):
+                    yield json.dumps({'delta': chunk}) + '\n'
+            except ProviderError as exc:
+                trial.finish(guest, '')
+                yield json.dumps({'error': str(exc), 'left': trial.left(guest), 'day': guest.day, 'token': trial.cookie(guest)}) + '\n'
+            except Exception:
+                trial.finish(guest, '')
+                yield json.dumps({'error': BUSY, 'left': trial.left(guest), 'day': guest.day, 'token': trial.cookie(guest)}) + '\n'
+            else:
+                trial.finish(guest, address)
+                yield json.dumps({'done': True, 'left': trial.left(guest), 'day': guest.day, 'token': trial.cookie(guest)}) + '\n'
+            finally:
+                if guest.asking:
+                    trial.finish(guest, '')
+
+        return StreamingResponse(
+            generate(),
+            media_type='application/x-ndjson',
+            headers={'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no'},
+        )
 
     @app.api_route(API + '{rest:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
     async def unknown(rest: str):
