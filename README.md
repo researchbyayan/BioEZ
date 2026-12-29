@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/listing-hero.png" alt="BioEZ showing a 3D human heart with its parts listed beside it" width="100%">
+<picture><source media="(min-width: 1px)" srcset="docs/images/listing-hero.png"><img src="docs/images/publik-listing.png" alt="BioEZ showing a 3D human heart with its parts listed beside it" width="100%"></picture>
 
 <h1>BioEZ</h1>
 
