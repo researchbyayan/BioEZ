@@ -710,7 +710,6 @@ export default function App(){
   const [trialLeft,setTrialLeft]=useState<number|null>(null);
   const trialLeftRef=useRef<number|null>(null);trialLeftRef.current=trialLeft;
   const googleReadyRef=useRef(false);googleReadyRef.current=googleReady;
-  const [completedAnswers,setCompletedAnswers]=useState(0);
   const [serverWaking,setServerWaking]=useState(false);
   const TRIAL_OVER='You have used today’s free questions. Sign in and connect your own AI service, or come back tomorrow.';
   const openModel=useCallback(()=>{
@@ -792,10 +791,8 @@ export default function App(){
       else if(event.type==='finished'){
         const showing=viewingRun(),completedId=run.current?.cid??null;
         const alreadyCommitted=!!(run.current?.receivedBlock&&run.current?.receivedDone);
-        const hadAnswer=!!run.current?.messages.some(m=>m.role==='assistant'&&Array.isArray(m.content)&&m.content.some(b=>b.type!=='error'));
         draftStreamStore.clear();
         run.current=null;setRunCid(null);
-        if(hadAnswer)setCompletedAnswers(count=>count+1);
         if(!submissionStarted.current&&submission.current&&activity.current===runActivity.current){const draft=submission.current;composerBox.current?.restoreInput(draft.text);setImages(current=>current.length?current:draft.images);setMessages(items=>items.filter(message=>!message.id.startsWith('pending-')));}
         submission.current=null;
         setBusy(false);setStatus('');
@@ -1021,6 +1018,7 @@ export default function App(){
             <button className="window-close" aria-label="Close window" title="Close" onClick={()=>void window.bioez.windowAction('close')}><i className="fas fa-times" aria-hidden="true"/></button>
           </div>}
         </header>
+        <DesktopPromo show={onWeb&&!signIn&&!aboutYouOpen&&!settings&&!appearance&&!accountOpen&&!levelOpen}/>
         <div ref={scroll} className="conversation-scroll">
           {showingWelcome?<section className="welcome">
             <div className="hero-mark"><Logo/></div>
@@ -1178,7 +1176,6 @@ export default function App(){
       {help&&<Dialog title="Keyboard Shortcuts" onClose={()=>setHelp(false)}><dl className="shortcut-list">{[['Search All Chats','⌘ / Ctrl + K'],['New Conversation','⌘ / Ctrl + Shift + O'],['Keyboard Shortcuts','⌘ / Ctrl + /'],['Send Question','Enter'],['New Line','Shift + Enter'],['Edit Last Question','↑ in an empty composer'],['Close a Dialog or Menu','Esc']].map(([action,key])=><div key={action}><dt>{action}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl><p className="muted">Paste or drop PNG, JPEG and WebP images into the composer.</p></Dialog>}
       {preview&&<Dialog title="Image Preview" className="image-dialog" onClose={()=>setPreview(null)}><div className="image-viewer"><img style={{width:`${zoom}%`}} src={preview.dataUrl||`data:${preview.mime};base64,${preview.data}`} alt="Attached image"/></div><label className="zoom-control">Zoom <input type="range" aria-label="Image zoom" min="50" max="200" step="10" value={zoom} onChange={event=>setZoom(Number(event.target.value))}/><span>{zoom}%</span></label></Dialog>}
       {onWeb&&serverWaking&&<div className="toast server-waking" role="status"><i className="fas fa-circle-notch fa-spin" aria-hidden="true"/><span>Waking up the server…</span></div>}
-      <DesktopPromo show={onWeb&&completedAnswers>=1&&!signIn&&!aboutYouOpen&&!settings&&!appearance&&!accountOpen}/>
       {toast&&<div className="toast" role="status"><span>{toast.text}</span>{toast.undo&&<button onClick={()=>{toast.undo?.();setToast(null);}}>Undo</button>}<button aria-label="Dismiss notification" onClick={()=>setToast(null)}><i className="fas fa-times" aria-hidden="true"/></button></div>}
     </div>
   </>;

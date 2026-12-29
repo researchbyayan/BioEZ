@@ -1093,9 +1093,9 @@ main .composer-area:has(.slash-menu) { z-index:20; }
 .bug-button{ display:inline-flex; flex:none; -webkit-app-region:no-drag; }
 :root .app-shell .topbar .bug-button{ order:3; }
 
-/* Subtle web-only prompt to download the desktop app. */
+/* Subtle web-only prompt to download the desktop app, centered inside main below the top bar. */
 .desktop-promo{
-  position:fixed; right:18px; bottom:18px; z-index:60;
+  position:absolute; top:82px; left:0; right:0; margin-inline:auto; width:fit-content; max-width:calc(100% - 32px); z-index:9;
   display:inline-flex; align-items:center; gap:9px;
   padding:8px 10px 8px 13px; border-radius:999px;
   background:rgba(24,18,29,.88); border:1px solid #c49aef33;
@@ -1103,6 +1103,8 @@ main .composer-area:has(.slash-menu) { z-index:20; }
   backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   font-size:12px; color:#e2d8ea; animation:rise .32s var(--ease-out) both;
 }
+main:has(.welcome):has(.desktop-promo) .welcome{ padding-top:64px; }
+main:has(.desktop-promo) .messages{ padding-top:70px; }
 .desktop-promo-icon{ color:#c49aef; font-size:11px; flex-shrink:0; }
 .desktop-promo-text{ white-space:nowrap; }
 .desktop-promo-link{
