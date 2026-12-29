@@ -4,6 +4,7 @@
 function watchBackdrop(window, send) {
   let closed = false;
   let sent = false;
+  const contents = window?.webContents;
   const onLoad = () => {
     if (closed || sent) return;
     if (window?.isDestroyed?.()) return;
@@ -12,11 +13,12 @@ function watchBackdrop(window, send) {
   };
   const onClosed = () => {
     closed = true;
-    window?.webContents?.off?.('did-finish-load', onLoad);
-    window?.off?.('closed', onClosed);
+    try {
+      if (contents && !contents.isDestroyed?.()) contents.off?.('did-finish-load', onLoad);
+    } catch {}
   };
-  window?.webContents?.on?.('did-finish-load', onLoad);
-  window?.on?.('closed', onClosed);
+  contents?.on?.('did-finish-load', onLoad);
+  window?.once?.('closed', onClosed);
 }
 
 module.exports = { watchBackdrop };

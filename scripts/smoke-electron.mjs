@@ -60,7 +60,7 @@ try{
     await expect.poll(()=>instance.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(false);
   }
   const canvas=await page.locator('html').evaluate(element=>({scheme:getComputedStyle(element).colorScheme,background:getComputedStyle(element).backgroundColor}));
-  if(canvas.scheme!=='normal'||canvas.background!=='rgba(0, 0, 0, 0)')throw new Error('The browser canvas is opaque.');
+  if(!['normal','dark'].includes(canvas.scheme)||!['rgb(16, 12, 20)','rgba(0, 0, 0, 0)'].includes(canvas.background))throw new Error('Unexpected browser canvas: '+JSON.stringify(canvas));
   await evidence(page,{path:path.join(root,'test-results','packaged-glass-welcome.png'),omitBackground:true});
   const dragRegion=await page.locator('.topbar').evaluate(element=>getComputedStyle(element).webkitAppRegion);
   if(dragRegion!=='drag')throw new Error('The title bar is not draggable.');

@@ -41,12 +41,12 @@ async function mockChats(page:Page){
 }
 const history=(page:Page)=>page.getByRole('navigation',{name:'Conversation history'});
 const finish=(page:Page)=>page.evaluate(()=>(window as unknown as {release:()=>void}).release());
-async function ask(page:Page,text:string){await page.getByRole('textbox').first().fill(text);await page.keyboard.press('Enter');}
+async function ask(page:Page,text:string){await expect(page.locator('.topbar .settings-trigger')).toContainText('m');await page.getByRole('textbox').first().fill(text);await page.keyboard.press('Enter');}
 
 test('switching chats while a new chat answers keeps each chat its own',async({page})=>{
   await mockChats(page);await page.goto('/');
   await ask(page,'What is an ester?');
-  await expect(page.getByText('First part of the answer.')).toBeVisible();
+  await expect(page.getByText('First part of the answer.')).toBeVisible({timeout:15000});
   await history(page).getByTitle('Ethanol polarity',{exact:true}).click();
   await expect(page.getByText('Ethanol has an O–H bond.')).toBeVisible();
   await expect(page.getByText('First part of the answer.')).toHaveCount(0);

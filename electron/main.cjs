@@ -607,6 +607,7 @@ function createWindow() {
     window.show();
   };
   const revealTimer = setTimeout(reveal, 1500);
+  revealTimer.unref?.();
   window.once('ready-to-show', reveal);
   windowStateController = attachWindowState(window, stateFile, screen);
   windowStateController.initZoom(saved.zoom);
@@ -1047,6 +1048,7 @@ const handleFatalError = createFatalErrorHandler({
     trialClient.dispose();
     dictation.dispose();
     modelLoader.dispose();
+    try { captureBridge.stop(); } catch {}
     try { child?.kill(); } catch {}
     try { if (appTray) { appTray.destroy(); appTray = null; } } catch {}
   },
@@ -1057,7 +1059,7 @@ const handleUnhandledRejection = createUnhandledRejectionHandler();
 process.on('uncaughtException', handleFatalError);
 process.on('unhandledRejection', handleUnhandledRejection);
 // Report a Bug: the page's button, the Help and Dock menus on Mac, and the taskbar menu on Windows.
-if (process.platform === 'win32') app.setAppUserModelId('org.bioez.desktop');
+if (process.platform === 'win32' && typeof app.setAppUserModelId === 'function') app.setAppUserModelId('org.bioez.desktop');
 setupReport({
   slug: publik.APP_SLUG, app: 'BioEZ', url: `${publik.resolvePublikEnv().origin}/api/report`,
   // Only someone signed in with Publik has their key sent along, so Publik can answer them.
@@ -1121,9 +1123,9 @@ else {
       onReport: openReport,
       onQuit: () => app.quit(),
     });
-    backendReady.catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
+    backendReady.catch(error=>{if(!stopping){dialog.showErrorBox('BioEZ could not start',error.message);app.quit();}});
     app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0){createWindow();loadApp();}});
   }).catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});
   app.on('window-all-closed',() => app.quit());
-  app.on('before-quit',() => {stopping=true;activeRequest?.abort();trialClient.dispose();dictation.dispose();modelLoader.dispose();child?.kill();if(appTray){appTray.destroy();appTray=null;}});
+  app.on('before-quit',() => {stopping=true;activeRequest?.abort();trialClient.dispose();dictation.dispose();modelLoader.dispose();try{captureBridge.stop();}catch{}child?.kill();if(appTray){appTray.destroy();appTray=null;}});
 }

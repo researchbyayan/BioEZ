@@ -46,3 +46,23 @@ test('watchBackdrop emits dark once without spawning osascript/sips and stops af
   assert.deepEqual(sent, ['dark']);
   assert.equal(spawnCalls, 0);
 });
+
+test('watchBackdrop does not touch destroyed BrowserWindow.webContents on closed', () => {
+  const window = new EventEmitter();
+  const contents = new EventEmitter();
+  let destroyed = false;
+  contents.isDestroyed = () => destroyed;
+  Object.defineProperty(window, 'webContents', {
+    get() {
+      if (destroyed) throw new TypeError('Object has been destroyed');
+      return contents;
+    },
+  });
+  window.isDestroyed = () => destroyed;
+  const { watchBackdrop } = require('./backdrop.cjs');
+  const sent = [];
+  watchBackdrop(window, value => sent.push(value));
+  destroyed = true;
+  assert.doesNotThrow(() => window.emit('closed'));
+  assert.deepEqual(sent, []);
+});
