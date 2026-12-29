@@ -78,7 +78,7 @@ function attachWindowState(win, file, screen) {
   };
 }
 
-function createAppTray({ Tray, Menu, nativeImage, root, onShow, onNewChat, onQuit }) {
+function createAppTray({ Tray, Menu, nativeImage, root, onShow, onNewChat, onReport, onQuit }) {
   try {
     const candidates = [
       path.join(root, 'build', 'icon.png'),
@@ -100,6 +100,7 @@ function createAppTray({ Tray, Menu, nativeImage, root, onShow, onNewChat, onQui
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Show BioEZ', click: onShow },
       { label: 'New conversation', click: onNewChat },
+      ...(onReport ? [{ label: 'Report a Bug', click: onReport }] : []),
       { type: 'separator' },
       { label: 'Quit BioEZ', click: onQuit },
     ]));

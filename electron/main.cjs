@@ -10,7 +10,7 @@ const fs = require('node:fs/promises');
 const { resolveRoute, requestBody } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
 const publik = require('./publik.cjs');
-const { setupReport } = require('./electron-report.cjs');
+const { setupReport, openReport } = require('./electron-report.cjs');
 const { writeAtomic } = require('./atomic-write.cjs');
 const {
   OPENROUTER_CALLBACK_HEADERS,
@@ -1020,6 +1020,7 @@ else {
       Tray, Menu, nativeImage, root,
       onShow: () => focusApp('show'),
       onNewChat: () => focusApp('new-chat'),
+      onReport: openReport,
       onQuit: () => app.quit(),
     });
     backendReady.catch(error=>{dialog.showErrorBox('BioEZ could not start',error.message);app.quit();});

@@ -1089,11 +1089,9 @@ main .composer-area:has(.slash-menu) { z-index:20; }
 :root .app-shell .trial-note button{ display:inline!important; min-height:0!important; padding:0!important; margin:0!important; background:none!important; border:0!important; box-shadow:none!important; color:#d3adff!important; font:inherit; font-weight:600; cursor:pointer; }
 :root .app-shell .trial-note button:hover{ text-decoration:underline; }
 
-/* Report a Bug: last in the top bar, and before the close button of the sign-in window */
+/* Report a Bug: last in the top bar */
 .bug-button{ display:inline-flex; flex:none; -webkit-app-region:no-drag; }
 :root .app-shell .topbar .bug-button{ order:3; }
-.sign-in-dialog .bug-button{ position:absolute; top:15px; right:15px; }
-.sign-in-dialog .bug-button.beside-close{ right:52px; }
 
 /* Subtle web-only prompt to download the desktop app. */
 .desktop-promo{
