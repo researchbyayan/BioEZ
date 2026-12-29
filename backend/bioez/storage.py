@@ -32,8 +32,10 @@ class Store:
             if 'follow_ups' not in {row[1] for row in self.db.execute('PRAGMA table_info(messages)')}:
                 self.db.execute('ALTER TABLE messages ADD COLUMN follow_ups TEXT')
             self.db.execute('CREATE TABLE IF NOT EXISTS message_search (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, text TEXT NOT NULL)')
+            self.db.execute('CREATE INDEX IF NOT EXISTS message_search_conversation ON message_search(conversation_id)')
             for mid,cid,content in self.db.execute('SELECT id,conversation_id,content FROM messages WHERE id NOT IN (SELECT id FROM message_search)'):
                 self.db.execute('INSERT INTO message_search VALUES (?,?,?)',(mid,cid,self.searchable(json.loads(content))))
+            self._has_fts = self._init_fts()
         from .tutor import ensure_tutor_schema
         from .study import ensure_study_schema
         from .mastery import ensure_mastery_schema
@@ -95,20 +97,84 @@ class Store:
         return bool(row and row[0])
     def questions(self, cid):
         return self.db.execute('SELECT COUNT(*) FROM messages WHERE conversation_id=? AND role=?', (cid,'user')).fetchone()[0]
+    def _init_fts(self) -> bool:
+        """Create and auto-backfill the FTS5 trigram index on message_search."""
+        try:
+            existed = self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages_fts'").fetchone() is not None
+            self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(text, content='message_search', content_rowid='rowid', tokenize='trigram')")
+            self.db.execute('''
+                CREATE TRIGGER IF NOT EXISTS message_search_ai AFTER INSERT ON message_search BEGIN
+                    INSERT INTO messages_fts(rowid, text) VALUES (new.rowid, new.text);
+                END
+            ''')
+            self.db.execute('''
+                CREATE TRIGGER IF NOT EXISTS message_search_ad AFTER DELETE ON message_search BEGIN
+                    INSERT INTO messages_fts(messages_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
+                END
+            ''')
+            self.db.execute('''
+                CREATE TRIGGER IF NOT EXISTS message_search_au AFTER UPDATE ON message_search BEGIN
+                    INSERT INTO messages_fts(messages_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
+                    INSERT INTO messages_fts(rowid, text) VALUES (new.rowid, new.text);
+                END
+            ''')
+            if not existed:
+                self.db.execute("INSERT INTO messages_fts(messages_fts) VALUES('rebuild')")
+            return True
+        except sqlite3.Error:
+            return False
+
     def search(self, query):
-        needle=query.casefold()
-        results=[]
+        needle = query.casefold()
+        snippets = {}
+        used_fts = False
+        if self._has_fts and len(needle) >= 3 and query.lower() == needle:
+            try:
+                escaped = query.replace('"', '""')
+                for cid, text in self.db.execute(
+                    'SELECT ms.conversation_id, ms.text FROM messages_fts f JOIN message_search ms ON ms.rowid = f.rowid WHERE messages_fts MATCH ? ORDER BY ms.rowid',
+                    (f'"{escaped}"',),
+                ):
+                    if cid in snippets:
+                        continue
+                    position = text.casefold().find(needle)
+                    if position >= 0:
+                        start = max(0, position - 55)
+                        snippets[cid] = ('…' if start else '') + text[start:start + 180] + ('…' if len(text) > start + 180 else '')
+                used_fts = True
+            except sqlite3.Error:
+                snippets.clear()
+        if used_fts and query.isascii() and len(snippets) <= 500:
+            if snippets:
+                marks = ','.join('?' for _ in snippets)
+                rows = self.db.execute(
+                    f'SELECT id,title,updated,pinned,archived FROM conversations WHERE id IN ({marks}) OR instr(lower(title), ?)>0 ORDER BY pinned DESC,updated DESC LIMIT 50',
+                    (*snippets.keys(), needle),
+                )
+            else:
+                rows = self.db.execute(
+                    'SELECT id,title,updated,pinned,archived FROM conversations WHERE instr(lower(title), ?)>0 ORDER BY pinned DESC,updated DESC LIMIT 50',
+                    (needle,),
+                )
+            return [
+                dict(id=r[0], title=r[1], updated=r[2], pinned=bool(r[3]), archived=bool(r[4]), snippet=snippets.get(r[0]) or r[1])
+                for r in rows
+            ]
+        results = []
         for chat in self.conversations():
-            snippet=None
-            for (text,) in self.db.execute('SELECT text FROM message_search WHERE conversation_id=?',(chat['id'],)):
-                position=text.casefold().find(needle)
-                if position>=0:
-                    start=max(0,position-55)
-                    snippet=('…' if start else '')+text[start:start+180]+('…' if len(text)>start+180 else '')
-                    break
+            if used_fts:
+                snippet = snippets.get(chat['id'])
+            else:
+                snippet = None
+                for (text,) in self.db.execute('SELECT text FROM message_search WHERE conversation_id=?', (chat['id'],)):
+                    position = text.casefold().find(needle)
+                    if position >= 0:
+                        start = max(0, position - 55)
+                        snippet = ('…' if start else '') + text[start:start + 180] + ('…' if len(text) > start + 180 else '')
+                        break
             if needle in chat['title'].casefold() or snippet is not None:
-                results.append({**chat,'snippet':snippet or chat['title']})
-            if len(results)>=50:
+                results.append({**chat, 'snippet': snippet or chat['title']})
+            if len(results) >= 50:
                 break
         return results
     def rewind_to(self, cid, message_id):
@@ -126,12 +192,14 @@ class Store:
             self.db.execute('DELETE FROM message_search WHERE conversation_id=?', (cid,))
             self.db.execute('DELETE FROM messages WHERE conversation_id=?', (cid,))
             self.db.execute('DELETE FROM conversations WHERE id=?', (cid,))
+            if self._has_fts:
+                try:
+                    # Merge tombstones so PRAGMA secure_delete=ON zeroes deleted text in FTS segments without VACUUM.
+                    self.db.execute("INSERT INTO messages_fts(messages_fts) VALUES('optimize')")
+                except sqlite3.Error:
+                    pass
         try:
             self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-        except sqlite3.Error:
-            pass
-        try:
-            self.db.execute('VACUUM')
         except sqlite3.Error:
             pass
 
@@ -160,7 +228,7 @@ def move_history(source, target):
     """
     if source.config(CLAIMED_SLOT):
         return
-    tables = [row[0] for row in source.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='settings'")]
+    tables = [row[0] for row in source.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='settings' AND name!='messages_fts' AND name NOT LIKE 'messages_fts_%'")]
     known = {row[0] for row in target.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     tables = [table for table in tables if table in known]
     with target.db:

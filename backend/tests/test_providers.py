@@ -314,3 +314,36 @@ async def test_nvidia_trial_throttle_respects_retry_after_without_switching_mode
         with pytest.raises(ProviderError,match='rate limit'):_=[x async for x in adapter.stream([])]
     assert len(calls)==expected_calls
     assert len({r.content for r in calls})==1
+
+
+async def test_shared_client_pool_and_ollama_tags_cache(monkeypatch):
+    import bioez.providers as providers
+    providers.clear_ollama_cache()
+    c1 = providers._get_shared_client()
+    c2 = providers._get_shared_client()
+    assert c1 is c2 and not c1.is_closed
+    await providers.close_shared_client()
+    assert c1.is_closed
+
+    tag_calls = 0
+    def handler(request):
+        nonlocal tag_calls
+        if request.url.path == '/api/tags':
+            tag_calls += 1
+            return httpx.Response(200, json={'models': [{'name': 'llama3:latest'}]})
+        return httpx.Response(200, text='data: {"choices":[{"delta":{"content":"ok"}}]}\n\n')
+
+    pooled = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(providers, '_get_shared_client', lambda: pooled)
+    try:
+        adapter = Provider({'provider': 'ollama', 'model': 'llama3:latest'}, '')
+        # Two consecutive streams hit the 30s Ollama /api/tags cache (only 1 GET /api/tags).
+        assert ''.join([x async for x in adapter.stream([])]) == 'ok'
+        assert ''.join([x async for x in adapter.stream([])]) == 'ok'
+        assert tag_calls == 1
+        # Explicit model discovery refreshes the cache.
+        assert await adapter.models() == [{'id': 'llama3:latest', 'label': 'llama3:latest'}]
+        assert tag_calls == 2
+    finally:
+        providers.clear_ollama_cache()
+        await pooled.aclose()

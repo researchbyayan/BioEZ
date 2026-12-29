@@ -1,0 +1,18 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "bioez-native"
+version = "0.1.0"
+description = "Clean-room MIT Rust implementation of SantaLucia DNA thermodynamics and Turner 2004 / Zuker RNA MFE folding"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+
+[project.urls]
+Repository = "https://github.com/researchbyayan/BioEZ"
+
+[tool.maturin]
+features = ["python"]
+module-name = "bioez_native"
+strip = true

@@ -9,7 +9,6 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { resolveRoute, requestBody } = require('./protocol.cjs');
 const { watchBackdrop } = require('./backdrop.cjs');
-const {windowStyle} = require('./window-style.cjs');
 const publik = require('./publik.cjs');
 const { setupReport } = require('./electron-report.cjs');
 const { writeAtomic } = require('./atomic-write.cjs');
@@ -28,13 +27,13 @@ const {
   sendToWindow,
   safeExternalLink,
   parseCallbackUrl,
-  waitForBackendHealth,
+  waitForBackendReady,
   restoreAccountSession,
   fetchWithBackendTimeout,
   createFatalErrorHandler,
   createUnhandledRejectionHandler,
 } = require('./main-helpers.cjs');
-let window, child, baseURL, activeRequest, backendReady, stopping = false;
+let window, child, baseURL, activeRequest, backendReady, accountReady = Promise.resolve(), stopping = false;
 let pageLoaded = false, updaterStarted = false, publikVerified = false, publikLocked = false;
 let recentRestarts = [];
 const token = randomBytes(32).toString('hex');
@@ -48,80 +47,62 @@ const dev = !app.isPackaged && process.env.BIOEZ_DEV === '1';
 const CLOUD_HISTORY_ENDPOINT = resolveCloudHistoryEndpoint(process.env, app.isPackaged);
 process.env.BIOEZ_CLOUD_HISTORY_URL = CLOUD_HISTORY_ENDPOINT;
 const isSkipGateActive = () => allowSkipSignIn(process.env, app.isPackaged) && !allowPublikSelfTest(process.env, app.isPackaged);
-function launchBackend() {
-  return new Promise((resolve, reject) => {
-    const executable = app.isPackaged
-      ? path.join(process.resourcesPath, 'backend', process.platform === 'win32' ? 'bioez-backend.exe' : 'bioez-backend')
-      : process.env.BIOEZ_PYTHON || path.join(root,'.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-    const service = child = spawn(executable, app.isPackaged ? [] : [path.join(root,'backend','run.py')], {
-      env: buildBackendEnv(process.env, {
-        isPackaged: app.isPackaged,
-        token,
-        dataDir: app.getPath('userData'),
-        cloudHistoryEndpoint: CLOUD_HISTORY_ENDPOINT,
-      }),
-      stdio:['ignore','pipe','pipe'], windowsHide:true
-    });
-    let ready = false;
-    const timeout = setTimeout(() => { service.kill(); reject(new Error('The biology backend did not start within 60 seconds.')); },60000);
-    let output = '';
-    service.stdout.on('data', chunk => {
-      if (service !== child) return;
-      output += chunk.toString();
-      let newline;
-      while ((newline = output.indexOf('\n')) !== -1) {
-        const line = output.slice(0,newline); output = output.slice(newline+1);
-        try {
-          const data = JSON.parse(line);
-          if (data.ready && Number.isInteger(data.port) && data.port > 0 && data.port < 65536) {
-            const url = `http://127.0.0.1:${data.port}`;
-            baseURL = url; ready = true; clearTimeout(timeout); resolve({ service, url });
-          }
-        } catch { /* Non-protocol output is ignored. */ }
-      }
-    });
-    // Backend diagnostics go to stderr; do not forward user data to logs.
-    service.stderr.on('data', () => {});
-    service.on('error', error => {clearTimeout(timeout); reject(error);});
-    service.on('exit', () => {
-      clearTimeout(timeout);
-      if (!ready) reject(new Error('The biology backend exited during startup. Run npm run setup.'));
-      else if (!stopping && service === child) {
-        activeRequest?.abort();
-        baseURL = undefined;
-        recentRestarts = recentRestarts.filter(time=>Date.now()-time<60000);
-        if (recentRestarts.length < 2) {
-          recentRestarts.push(Date.now());
-          backendReady = startBackend().then(() => restoreAccountSession(openAccount, {
-            openHistory: (subject, cloudToken) => openHistory(subject, cloudToken, fetchBackend),
-            startBackup: () => startBackup(fetchBackend),
-          }));
-          backendReady
-            .then(()=>sendToWindow(window,'bioez:event',{type:'error',message:'The local biology service restarted after a failure. Your saved chats are safe. Retry the question; session-only API keys may need reconnecting.'}))
-            .catch(()=>sendToWindow(window,'bioez:event',{type:'error',message:'The local biology service could not restart. Reopen BioEZ to reconnect; your saved chats are safe.'}));
-        } else {
-          backendReady = Promise.reject(new Error('The biology service stopped repeatedly. Reopen BioEZ to reconnect.'));
-          backendReady.catch(()=>{});
-          sendToWindow(window,'bioez:event',{type:'error',message:'The biology service stopped repeatedly. Reopen BioEZ to reconnect; your saved chats are safe.'});
-        }
-      }
-    });
+async function launchBackend() {
+  const executable = app.isPackaged
+    ? path.join(process.resourcesPath, 'backend', process.platform === 'win32' ? 'bioez-backend.exe' : 'bioez-backend')
+    : process.env.BIOEZ_PYTHON || path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  const service = child = spawn(executable, app.isPackaged ? [] : [path.join(root, 'backend', 'run.py')], {
+    env: buildBackendEnv(process.env, {
+      isPackaged: app.isPackaged,
+      token,
+      dataDir: app.getPath('userData'),
+      cloudHistoryEndpoint: CLOUD_HISTORY_ENDPOINT,
+    }),
+    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });
-}
-async function startBackend() {
-  const { service, url } = await launchBackend();
-  await waitForBackendHealth({
-    baseURL: url,
-    token,
-    isStale: () => child !== service,
+  let ready = false;
+  // Backend diagnostics go to stderr; do not forward user data to logs.
+  service.stderr.on('data', () => {});
+  service.on('exit', () => {
+    if (!ready || stopping || service !== child) return;
+    activeRequest?.abort();
+    baseURL = undefined;
+    recentRestarts = recentRestarts.filter(time => Date.now() - time < 60000);
+    if (recentRestarts.length < 2) {
+      recentRestarts.push(Date.now());
+      backendReady = startBackend().then(() => restoreAccountSession(openAccount, {
+        openHistory: (subject, cloudToken) => openHistory(subject, cloudToken, fetchBackend),
+        startBackup: () => startBackup(fetchBackend),
+      }));
+      backendReady
+        .then(() => sendToWindow(window, 'bioez:event', { type: 'error', message: 'The local biology service restarted after a failure. Your saved chats are safe. Retry the question; session-only API keys may need reconnecting.' }))
+        .catch(() => sendToWindow(window, 'bioez:event', { type: 'error', message: 'The local biology service could not restart. Reopen BioEZ to reconnect; your saved chats are safe.' }));
+    } else {
+      backendReady = Promise.reject(new Error('The biology service stopped repeatedly. Reopen BioEZ to reconnect.'));
+      backendReady.catch(() => {});
+      sendToWindow(window, 'bioez:event', { type: 'error', message: 'The biology service stopped repeatedly. Reopen BioEZ to reconnect; your saved chats are safe.' });
+    }
+  });
+  const result = await waitForBackendReady({
+    stdout: service.stdout,
+    service,
+    timeoutMs: 60_000,
+    isCurrent: () => service === child,
     onTimeout: () => {
       if (child === service) {
         child = null;
         baseURL = undefined;
       }
-      try { service.kill(); } catch {}
     },
   });
+  baseURL = result.url;
+  ready = true;
+  return result;
+}
+async function startBackend() {
+  // run.py calls sock.listen(128) before emitting {"ready":true,"port":...} on stdout,
+  // so the kernel socket accepts requests immediately without 100ms /health polling.
+  await launchBackend();
 }
 function fetchBackend(method, route, body, signal) {
   return fetchWithBackendTimeout({ url: baseURL + route, method, token, body, signal });
@@ -167,6 +148,7 @@ async function answerForExtension({id,image,page,instruction,followUp}) {
       if(event.type==='start'&&event.conversation_id)captureChats.set(id,event.conversation_id);
       else if(event.type==='status')state.message=event.message||state.message;
       else if(event.type==='draft'&&event.text)state.draft=event.text;
+      else if(event.type==='draft_delta'&&event.delta)state.draft+=event.delta;
       else if(event.type==='block'&&event.block){state.blocks=[...state.blocks,event.block];state.draft='';}
       else if(event.type==='done'&&event.follow_ups)state.follow_ups=event.follow_ups.slice(0,3);
       else if(event.type==='error')throw new Error(event.message||'BioEZ could not answer.');
@@ -212,6 +194,7 @@ function isAccountSessionExpired() {
 }
 ipcMain.handle('bioez:request', async (event, command, payload) => {
   trusted(event);
+  await accountReady;
   const [method, route] = resolveRoute(command,payload);
   const expired = isAccountSessionExpired();
   if (expired) {
@@ -226,6 +209,7 @@ ipcMain.handle('bioez:request', async (event, command, payload) => {
 });
 ipcMain.handle('bioez:chat', async (event,payload) => {
   trusted(event);
+  await accountReady;
   if (activeRequest) throw new Error('An answer is already in progress.');
   const keptCommands = ['versus','stepbystep','practice','calc'];
   const legacyCommands = ['synthesis','nomenclature','lab','spectra'];
@@ -279,7 +263,9 @@ ipcMain.handle('bioez:chat', async (event,payload) => {
 // Links the app may open in the user's browser: email, and https on these sites only.
 const LINK_HOSTS = ['github.com','linkedin.com','www.linkedin.com','scholar.google.com','openrouter.ai','build.nvidia.com','aistudio.google.com','platform.openai.com','console.anthropic.com'];
 const releaseInfo=require('./release-info.cjs').createReleaseInfo({app,root});
+const { getDeviceInfo } = require('./device-info.cjs');
 ipcMain.handle('bioez:app-info',event=>{trusted(event);return releaseInfo.appInfo();});
+ipcMain.handle('bioez:device-info',event=>{trusted(event);return getDeviceInfo();});
 ipcMain.handle('bioez:credits',event=>{trusted(event);return releaseInfo.credits();});
 ipcMain.handle('bioez:license',(event,id)=>{trusted(event);return releaseInfo.license(id);});
 ipcMain.handle('bioez:credit-source',async(event,id)=>{trusted(event);return shell.openExternal(await releaseInfo.source(id));});
@@ -365,6 +351,7 @@ ipcMain.handle('bioez:publik-plan', async (event) => {
 // The publik card in Model & API: usage as a percentage only (never money), and the user's choice.
 ipcMain.handle('bioez:publik-status', async (event) => {
   trusted(event);
+  await accountReady;
   const c=publik.readCredential();
   const status={base_url:c?.base_url||publik.DEFAULT_BASE_URL,choice:c?.choice??null,signed_in:false,used_percent:null,plan:null};
   if(!c?.key)return status;
@@ -502,17 +489,32 @@ ipcMain.handle('bioez:cancel-model', (event, id) => {
 });
 function createWindow() {
   pageLoaded = false;
-  const area=screen.getPrimaryDisplay().workAreaSize;
-  const stateFile=path.join(app.getPath('userData'),'window-state.json');
-  const saved=readWindowState(stateFile,screen.getAllDisplays(),area);
-  // Select native acrylic only on supported Windows builds; older builds need alpha.
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const stateFile = path.join(app.getPath('userData'), 'window-state.json');
+  const saved = readWindowState(stateFile, screen.getAllDisplays(), area);
+  // Keep the main window strictly opaque with a theme-matched dark surface so macOS
+  // WindowServer and Windows DWM never blend a full-window transparent layer every frame.
   window = new BrowserWindow({
-    ...(saved.x!==undefined&&saved.y!==undefined?{x:saved.x,y:saved.y}:{}),
-    width:saved.width,height:saved.height,minWidth:840,minHeight:620,
-    frame:process.platform==='darwin',...(process.platform==='darwin'?{titleBarStyle:'hidden',trafficLightPosition:{x:20,y:20}}:{}),
-    backgroundColor:'#00000000',...windowStyle(),title:'BioEZ',
-    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}
+    ...(saved.x !== undefined && saved.y !== undefined ? { x: saved.x, y: saved.y } : {}),
+    width: saved.width, height: saved.height, minWidth: 840, minHeight: 620,
+    show: false,
+    transparent: false,
+    frame: process.platform === 'darwin',
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 20, y: 20 }, zoomToPageWidth: false } : {}),
+    backgroundColor: '#100c14',
+    title: 'BioEZ',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  let shown = false;
+  const reveal = () => {
+    if (shown || !window || window.isDestroyed()) return;
+    shown = true;
+    clearTimeout(revealTimer);
+    if (saved.maximized) window.maximize();
+    window.show();
+  };
+  const revealTimer = setTimeout(reveal, 1500);
+  window.once('ready-to-show', reveal);
   windowStateController = attachWindowState(window, stateFile, screen);
   windowStateController.initZoom(saved.zoom);
   window.webContents.on('did-start-loading', () => { pageLoaded = false; });
@@ -524,24 +526,21 @@ function createWindow() {
       updater.start();
     }
   });
-  window.on('closed', () => { pageLoaded = false; });
-  if (saved.maximized) window.maximize();
-  if (process.platform === 'darwin') window.setVibrancy(nativeTheme.prefersReducedTransparency ? null : 'hud');
-  window.setBackgroundColor('#00000000');
-  window.webContents.setWindowOpenHandler(() => ({action:'deny'}));
+  window.on('closed', () => { clearTimeout(revealTimer); pageLoaded = false; });
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   watchBackdrop(window, value => { sendToWindow(window, 'bioez:backdrop', value); });
-  let lastRendererRecovery=0;
-  window.webContents.on('render-process-gone',(_event,details)=>{
-    if(stopping||details.reason==='clean-exit')return;
+  let lastRendererRecovery = 0;
+  window.webContents.on('render-process-gone', (_event, details) => {
+    if (stopping || details.reason === 'clean-exit') return;
     activeRequest?.abort();
-    if(Date.now()-lastRendererRecovery>60000){
-      lastRendererRecovery=Date.now();
-      setTimeout(()=>{if(window&&!window.isDestroyed())window.reload();},300);
-    }else{
-      dialog.showErrorBox('The chat view stopped','Your saved chats are safe. Reopen BioEZ to reload the chat view.');
+    if (Date.now() - lastRendererRecovery > 60000) {
+      lastRendererRecovery = Date.now();
+      setTimeout(() => { if (window && !window.isDestroyed()) window.reload(); }, 300);
+    } else {
+      dialog.showErrorBox('The chat view stopped', 'Your saved chats are safe. Reopen BioEZ to reload the chat view.');
     }
   });
-  window.webContents.on('will-navigate',(event,url) => {if (url !== window.webContents.getURL()) event.preventDefault();});
+  window.webContents.on('will-navigate', (event, url) => { if (url !== window.webContents.getURL()) event.preventDefault(); });
 }
 function loadApp() {
   if (!window || window.isDestroyed()) return;
@@ -713,6 +712,7 @@ async function pullProfileFromCloud(){
 }
 ipcMain.handle('bioez:profile-get', async (event) => {
   trusted(event);
+  await accountReady;
   return readProfile() || await pullProfileFromCloud();
 });
 ipcMain.handle('bioez:profile-save', async (event, raw) => {
@@ -774,6 +774,7 @@ async function clearSession(){
 }
 ipcMain.handle('bioez:account', async (event) => {
   trusted(event);
+  await accountReady;
   // Smoke suites use a throwaway profile and skip sign-in, as they skip the publik gate.
   if(allowSkipSignIn(process.env,app.isPackaged)&&!allowTestSignInOverride(process.env,app.isPackaged))return {method:'test',google_ready:GOOGLE_READY,publik_ready:publik.hasAppToken(),profile_complete:true};
   const saved=readAccount();
@@ -973,12 +974,13 @@ else {
   app.on('second-instance',() => {if(window&&!window.isDestroyed()){window.restore();window.focus();}});
   app.whenReady().then(() => {
     nativeTheme.themeSource='dark';
-    // Paint the lightweight shell while Python warms up; IPC waits for health.
+    // Paint the lightweight shell immediately while Python, auth, and cloud sync warm up asynchronously.
     backendReady=startBackend();
     createWindow();
+    loadApp();
     // Test harnesses (smoke suites with an isolated temp profile) skip the gate; normal installs never do.
     // Returning publik users always open their own history (never the shared store), even without an app token;
-    // everyone else meets the sign-in screen or restores their safeStorage session.
+    // everyone else meets the sign-in screen or restores their safeStorage session asynchronously behind the painted shell.
     const savedAccount=readAccount();
     const savedMethod=savedAccount?.method;
     const skipGate=isSkipGateActive();
@@ -1011,7 +1013,7 @@ else {
         }catch{googleIdentity=undefined;sessionExpired=true;}
       })();
     }
-    gate.then(()=>{if(window&&!window.isDestroyed())loadApp();}).catch(()=>{});
+    accountReady=gate.then(()=>{}).catch(()=>{});
     // The browser extension is not released yet, so installed copies do not listen for it.
     if(!app.isPackaged)captureBridge.start();
     appTray = createAppTray({

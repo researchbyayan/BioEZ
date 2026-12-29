@@ -1,47 +1,47 @@
 {
   "first_use_ms": {
-    "units": 766.4291099990805,
-    "formula": 15.53843399960897,
-    "balance": 2.3118549997889204
+    "units": 10.235214002022985,
+    "formula": 238.2820030034054,
+    "balance": 1.4562200012733229
   },
   "warm": {
     "units": {
-      "median_ms": 0.3024754996658885,
-      "max_ms": 1.739158999043866
+      "median_ms": 0.022335501853376627,
+      "max_ms": 1.065585995092988
     },
     "formula": {
-      "median_ms": 0.16552499982935842,
-      "max_ms": 5.477573000462144
+      "median_ms": 0.147868999192724,
+      "max_ms": 75.44529699953273
     },
     "balance": {
-      "median_ms": 0.9459789998800261,
-      "max_ms": 18.172178000895656
+      "median_ms": 0.9059540025191382,
+      "max_ms": 165.15482300019357
     },
     "unrelated": {
-      "median_ms": 0.003946500328311231,
-      "max_ms": 0.029402001018752344
+      "median_ms": 0.007621500117238611,
+      "max_ms": 0.013680000847671181
     }
   },
   "packages": {
     "pint": {
       "version": "0.25.3",
-      "installed_bytes": 2790466
+      "installed_bytes": 2789489
     },
     "molmass": {
       "version": "2026.1.8",
-      "installed_bytes": 597157
+      "installed_bytes": 597079
     },
     "flexcache": {
       "version": "0.3",
-      "installed_bytes": 96599
+      "installed_bytes": 96624
     },
     "flexparser": {
       "version": "0.4",
-      "installed_bytes": 259960
+      "installed_bytes": 259968
     },
     "platformdirs": {
       "version": "4.14.3",
-      "installed_bytes": 367493
+      "installed_bytes": 367479
     }
   },
   "backend_eagerly_imports_tools": "False False",
@@ -49,12 +49,5 @@
     "Development machine timings, not installer or clean-machine results.",
     "No pre-change warmed baseline; cold import timings are filesystem-cache sensitive.",
     "First use is off the async event loop; subsequent unit registry reuse is cached."
-  ],
-  "spectra_chunks": [
-    {
-      "name": "SpectralMarkdown-BfRCOYf6.js",
-      "bytes": 3015,
-      "gzip_bytes": 1485
-    }
   ]
 }

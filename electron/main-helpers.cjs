@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const readline = require('node:readline');
 const { types } = require('node:util');
 
 // Longest plain backend call is POST /config/test on NVIDIA:
@@ -174,6 +175,58 @@ function parseCallbackUrl(rawUrl) {
   }
 }
 
+function waitForBackendReady({
+  stdout,
+  service,
+  timeoutMs = 60_000,
+  isCurrent = () => true,
+  onTimeout,
+}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const rl = readline.createInterface({ input: stdout, crlfDelay: Infinity });
+    const cleanup = drain => {
+      clearTimeout(timeout);
+      rl.removeAllListeners();
+      rl.close();
+      service.off?.('error', onError);
+      service.off?.('exit', onExit);
+      // Keep draining stdout after readiness so later child logs can never stall on a full pipe.
+      if (drain) stdout.resume?.();
+    };
+    const finish = (err, value) => {
+      if (settled) return;
+      settled = true;
+      cleanup(!err);
+      if (err) reject(err);
+      else resolve(value);
+    };
+    const onError = error => finish(error);
+    const onExit = () => finish(new Error('The biology backend exited during startup. Run npm run setup.'));
+    const timeout = setTimeout(() => {
+      onTimeout?.();
+      try { service.kill?.(); } catch {}
+      finish(new Error('The biology backend did not start within 60 seconds.'));
+    }, timeoutMs);
+    rl.on('line', line => {
+      if (!isCurrent()) {
+        finish(new Error('The biology service restarted during startup.'));
+        return;
+      }
+      try {
+        const data = JSON.parse(line);
+        if (data && data.ready && Number.isInteger(data.port) && data.port > 0 && data.port < 65536) {
+          finish(null, { service, port: data.port, url: `http://127.0.0.1:${data.port}` });
+        }
+      } catch {
+        /* Non-protocol output is ignored. */
+      }
+    });
+    service.once('error', onError);
+    service.once('exit', onExit);
+  });
+}
+
 async function waitForBackendHealth({
   baseURL,
   token,
@@ -316,6 +369,7 @@ module.exports = {
   sendToWindow,
   safeExternalLink,
   parseCallbackUrl,
+  waitForBackendReady,
   waitForBackendHealth,
   restoreAccountSession,
   fetchWithBackendTimeout,

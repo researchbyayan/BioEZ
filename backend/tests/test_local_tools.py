@@ -37,3 +37,23 @@ def test_only_explicit_calculations_are_intercepted():
 def test_offline_element_reference():
     result=answer('atomic properties of oxygen')
     assert 'Oxygen (O)' in result and '| Atomic number | 8 |' in result
+
+
+def test_common_units_use_fast_path_without_loading_pint(monkeypatch):
+    import bioez.local_tools as lt
+    def fail_pint():
+        raise AssertionError('Common unit conversion should not load pint')
+    monkeypatch.setattr(lt, '_units', fail_pint)
+    assert convert(250, 'mg', 'g') == pytest.approx(0.25)
+    assert convert(500, 'uL', 'mL') == pytest.approx(0.5)
+    assert convert(10, 'mM', 'uM') == pytest.approx(10000.0)
+    assert convert(2, 'mg/mL', 'g/L') == pytest.approx(2.0)
+    assert convert(1, 'kcal', 'kJ') == pytest.approx(4.184)
+    assert convert(1, 'atm', 'kPa') == pytest.approx(101.325)
+    assert convert(37, '°C', 'K') == pytest.approx(310.15)
+    assert convert(98.6, 'degF', 'degC') == pytest.approx(37.0)
+    assert convert(100, 'kDa', 'Da') == pytest.approx(100000.0)
+    with pytest.raises(ValueError):
+        convert(3, 'meter', 'second')
+    with pytest.raises(ValueError):
+        convert(25, 'degC', 'g')

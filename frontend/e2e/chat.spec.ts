@@ -54,9 +54,9 @@ async function mockDesktop(page:import('@playwright/test').Page){
 test('glass canvas, aligned glyphs, drafts and chat management',async({page})=>{
   test.setTimeout(60000); // This flow includes reload, settings, rename, pin and export.
   await mockDesktop(page);await page.goto('/');
-  await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme)).toBe('normal');
-  await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-  await expect.poll(()=>page.locator('.ambient').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0.85)');
+  await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme)).toBe('dark');
+  await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(16, 12, 20)');
+  await expect.poll(()=>page.locator('.ambient').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(16, 12, 20)');
   await page.locator('.composer-area').hover(); // Reveal proximity-driven controls before interacting with them.
   for(const name of ['Chat tools','Collapse sidebar','Minimize window']){
     const button=page.getByRole('button',{name,exact:true});
@@ -66,7 +66,8 @@ test('glass canvas, aligned glyphs, drafts and chat management',async({page})=>{
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
   await page.getByLabel('Background opacity').fill('60');
-  await expect.poll(()=>page.locator('.ambient').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0.6)');
+  await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--glass-opacity').trim())).toBe('0.6');
+  await expect.poll(()=>page.locator('.ambient').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(16, 12, 20)');
   await page.keyboard.press('Escape');
   const input=page.getByRole('textbox',{name:'Biology question'});
   await input.fill('Draft question');await page.reload();await expect(input).toHaveValue('Draft question');
@@ -205,8 +206,12 @@ for(const variant of ['default','reduced-motion','reduced-transparency']){
     const media=await page.context().newCDPSession(page);
     await media.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:variant==='reduced-motion'?'reduce':'no-preference'},{name:'prefers-reduced-transparency',value:variant==='reduced-transparency'?'reduce':'no-preference'}]});
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    // Vitrio glass rims on the composer and sidebar are on by default in every appearance.
-    await expect(page.locator('.lqg-lens')).toHaveCount(1);
+    // Static ambient lighting and CSS specular rims replace vitrio's 60fps SVG lenses.
+    await expect(page.locator('.lqg-lens')).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-glass','on');
+    await expect(page.locator('.glass-scene')).toHaveCount(1);
+    if(variant==='reduced-transparency')await expect(page.locator('.glass-scene')).toBeHidden();
+    else await expect(page.locator('.glass-scene')).toBeVisible();
     await expect(page.getByRole('heading',{name:/Biology, clearer/})).toBeVisible();
     await page.screenshot({path:`test-results/welcome-${variant}.png`,fullPage:true,omitBackground:true});
     if(variant==='default'){await page.setViewportSize({width:1040,height:740});await page.setViewportSize({width:1320,height:900});}
@@ -435,16 +440,21 @@ test('glass effects switch on and off from Settings',async({page})=>{
   await mockDesktop(page);await page.goto('/');
   const media=await page.context().newCDPSession(page);
   await media.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-transparency',value:'reduce'}]});
-  await expect(page.locator('.lqg-lens')).toHaveCount(1);
+  await expect(page.locator('.lqg-lens')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-glass','on');
+  await expect(page.locator('.glass-scene')).toHaveCount(1);
+  await expect(page.locator('.glass-scene')).toBeHidden();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Appearance',exact:true}).click();
   const toggle=page.getByRole('switch',{name:'Glass effects'});
   await expect(toggle).toHaveAttribute('aria-checked','true');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked','false');
-  await expect(page.locator('.lqg-lens')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-glass','off');
+  await expect(page.locator('.glass-scene')).toHaveCount(0);
   await toggle.click();
-  await expect(page.locator('.lqg-lens')).toHaveCount(1);
+  await expect(page.locator('html')).toHaveAttribute('data-glass','on');
+  await expect(page.locator('.glass-scene')).toHaveCount(1);
 });
 
 test('the likeliest follow-up is suggested in the composer and Tab accepts it',async({page})=>{

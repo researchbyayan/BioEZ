@@ -579,6 +579,7 @@ def test_bio_tools_falls_back_to_cli_when_python_primer3_absent(tmp_path, monkey
     monkeypatch.setattr(cli_tools, 'TOOL_TIMEOUT_S', 20.0)
     tool_dir = _make_fake_primer3_scripts(tmp_path / 'fallback', mode='normal')
     monkeypatch.delenv('BIOEZ_PRIMER3_DIR', raising=False)
+    monkeypatch.setitem(sys.modules, 'bioez_native', None)
     monkeypatch.setitem(sys.modules, 'primer3', None)
     monkeypatch.setattr(cli_tools, 'ensure_primer3_binaries', lambda **kw: (tool_dir / 'oligotm', tool_dir / 'ntthal'))
 

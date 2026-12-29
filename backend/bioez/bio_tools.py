@@ -4,6 +4,9 @@ Every result is calculated here from the model's input or fetched from a public 
 so the numbers a learner sees come from Biopython, ViennaRNA, primer3 or NCBI/UniProt/RCSB,
 not from the model. Heavy or optional libraries load only when a block needs them.
 """
+import collections
+import difflib
+from functools import lru_cache
 import io
 import math
 import os
@@ -100,13 +103,23 @@ def sequence_result(kind, text):
 
 
 def rna_fold_result(text):
+    sequence = clean_sequence(text, 'rna')
+    if len(sequence) > 1000:
+        raise ValueError('RNA folding is limited to 1,000 nucleotides.')
+    try:
+        import bioez_native
+    except ImportError:
+        bioez_native = None
+    if bioez_native is not None:
+        structure, energy, pairs = bioez_native.fold_rna(sequence)
+        points = bioez_native.rna_layout_coords(structure)
+        svg = _rna_svg_from_points(sequence, structure, points)
+        return {'sequence': sequence, 'structure': structure, 'mfe': round(energy, 2), 'pairs': pairs, 'svg': svg,
+                'source': 'Minimum free energy structure predicted locally with BioEZ Native (Turner 2004 / Zuker MFE, 37 °C). A prediction, not a measured structure.'}
     try:
         import RNA
     except ImportError as exc:
         raise ValueError('RNA folding (ViennaRNA) is not installed in this build of BioEZ.') from exc
-    sequence = clean_sequence(text, 'rna')
-    if len(sequence) > 1000:
-        raise ValueError('RNA folding is limited to 1,000 nucleotides.')
     structure, energy = RNA.fold(sequence)
     svg = _rna_svg(sequence, structure, RNA)
     pairs = structure.count('(')
@@ -127,30 +140,36 @@ def _point_to_segment_dist(px, py, x1, y1, x2, y2):
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
-def _rna_svg(sequence, structure, RNA):
-    """Transparent, dark-theme drawing of the fold from ViennaRNA's own layout coordinates."""
+def _dot_bracket_pairs(structure):
+    stack, pairs = [], []
+    for i, ch in enumerate(structure):
+        if ch == '(':
+            stack.append(i)
+        elif ch == ')' and stack:
+            pairs.append((stack.pop(), i))
+    pairs.sort()
+    return pairs
+
+
+def _rna_svg_from_points(sequence, structure, points):
+    """Transparent, dark-theme RNA secondary-structure SVG from 2D nucleotide coordinates."""
     from xml.sax.saxutils import escape
-    layout = RNA.get_xy_coordinates(structure)
-    points = [(layout.get(i).X, layout.get(i).Y) for i in range(len(sequence))]
     xs, ys = [p[0] for p in points], [p[1] for p in points]
     pad = 28
     scale = 2.6
     width, height = (max(xs) - min(xs)) * scale + 2 * pad, (max(ys) - min(ys)) * scale + 2 * pad
     at = lambda i: ((points[i][0] - min(xs)) * scale + pad, (points[i][1] - min(ys)) * scale + pad)
     coords = [at(i) for i in range(len(sequence))]
-    table = RNA.ptable(structure)
     colour = {frozenset('GC'): '#b765f5', frozenset('AU'): '#7dd3fc', frozenset('GU'): '#fbbf24'}
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.1f} {height:.1f}" width="{width:.0f}" height="{height:.0f}">']
     parts.append('<polyline fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round" points="%s"/>' % (MUTED, ' '.join('%.1f,%.1f' % c for c in coords)))
     segments = [(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]) for i in range(len(coords) - 1)]
-    for i in range(len(sequence)):
-        j = table[i + 1] - 1
-        if j > i:
-            (x1, y1), (x2, y2) = coords[i], coords[j]
-            segments.append((x1, y1, x2, y2))
-            pair = frozenset(sequence[i] + sequence[j])
-            dash = ' stroke-dasharray="3 3"' if pair == frozenset('GU') else ''
-            parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{colour.get(pair, MUTED)}" stroke-width="3.2" stroke-linecap="round"{dash}/>')
+    for i, j in _dot_bracket_pairs(structure):
+        (x1, y1), (x2, y2) = coords[i], coords[j]
+        segments.append((x1, y1, x2, y2))
+        pair = frozenset(sequence[i] + sequence[j])
+        dash = ' stroke-dasharray="3 3"' if pair == frozenset('GU') else ''
+        parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{colour.get(pair, MUTED)}" stroke-width="3.2" stroke-linecap="round"{dash}/>')
     for i, base in enumerate(sequence):
         x, y = coords[i]
         parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8.5" fill="#1d1427" stroke="{MUTED}" stroke-width="1"/>')
@@ -177,6 +196,13 @@ def _rna_svg(sequence, structure, RNA):
         parts.append(f'<text x="{best_pos[0]:.1f}" y="{best_pos[1] + 4:.1f}" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="{MUTED}">{label}</text>')
     parts.append('</svg>')
     return ''.join(parts)
+
+
+def _rna_svg(sequence, structure, RNA):
+    """Transparent, dark-theme drawing of the fold from ViennaRNA's own layout coordinates."""
+    layout = RNA.get_xy_coordinates(structure)
+    points = [(layout.get(i).X, layout.get(i).Y) for i in range(len(sequence))]
+    return _rna_svg_from_points(sequence, structure, points)
 
 
 def _features_from_genbank(accession):
@@ -361,6 +387,15 @@ def primers_result(primers):
     if os.environ.get('BIOEZ_PRIMER3_DIR', '').strip():
         return cli_tools.primers_via_cli(primers)
     try:
+        import bioez_native
+    except ImportError:
+        bioez_native = None
+    if bioez_native is not None:
+        try:
+            return bioez_native.analyze_primers(cleaned)
+        except Exception as exc:
+            raise ValueError('Primer analysis tool failed.') from exc
+    try:
         import primer3
     except ImportError:
         return cli_tools.primers_via_cli(primers)
@@ -440,6 +475,7 @@ async def protein_structure(pdb):
         return {'pdb': pdb, 'data': response.text}
 
 
+@lru_cache(maxsize=1)
 def diagram_catalog():
     """Built-in explorable diagrams, shared with the frontend (shared/diagrams.json)."""
     import json
@@ -451,29 +487,215 @@ def diagram_catalog():
     return []
 
 
+def _entry_index(entry):
+    exact_map = {}
+    part_names = []
+    words = {}
+    for p in entry.get('parts', []):
+        sid = _slug(p['id'])
+        ns = (sid, sid.removeprefix('part-'), _slug(p['label']))
+        part_names.append((p, ns))
+        for n in ns:
+            exact_map.setdefault(n, p)
+            for w in (n, n.removeprefix('part-').split('-')[0]):
+                if len(w) > 3:
+                    words[w] = p
+    words_by_first = collections.defaultdict(list)
+    for w, p in words.items():
+        words_by_first[w[0]].append((w, len(w), p))
+    return exact_map, part_names, words_by_first, words
+
+
+@lru_cache(maxsize=1)
+def _diagram_index():
+    """Precomputed exact, substring-trigram, and fuzzy-gram lookup indexes over visible diagrams."""
+    visible = tuple(sorted((d for d in diagram_catalog() if not d.get('hidden')), key=lambda d: d['kind'] != 'model'))
+    by_id = {}
+    per_id = {}
+    global_exact = collections.defaultdict(list)
+    sub_trigram = collections.defaultdict(set)
+    fuzzy_words = []
+    fuzzy_trigram = collections.defaultdict(set)
+    fuzzy_bigram = collections.defaultdict(set)
+    for d_idx, entry in enumerate(visible):
+        eid = entry['id']
+        by_id[eid] = entry
+        exact_map, part_names, words_by_first, words = _entry_index(entry)
+        per_id[eid] = (exact_map, part_names, words_by_first)
+        for key, part in exact_map.items():
+            hits = global_exact[key]
+            if len(hits) < 2:
+                hits.append((eid, entry, part))
+        seen_sub = set()
+        for _, ns in part_names:
+            for n in ns:
+                for i in range(len(n) - 2):
+                    tri = n[i:i + 3]
+                    if tri not in seen_sub:
+                        seen_sub.add(tri)
+                        sub_trigram[tri].add(d_idx)
+        wlist = list(words.items())
+        fuzzy_words.append((entry, wlist))
+        for w_idx, (w, _) in enumerate(wlist):
+            ch = w[0]
+            wlen = len(w)
+            for i in range(wlen - 2):
+                fuzzy_trigram[(ch, w[i:i + 3])].add((d_idx, w_idx))
+            # Bigram index is only queried for short inputs (len < 7), where cutoff 0.6 caps candidate length at 14.
+            if wlen <= 14:
+                for i in range(wlen - 1):
+                    fuzzy_bigram[(ch, w[i:i + 2])].add((d_idx, w_idx))
+    return visible, by_id, per_id, global_exact, sub_trigram, fuzzy_words, fuzzy_trigram, fuzzy_bigram
+
+
+def _fuzzy_in_items(exact, items):
+    if not exact or not items:
+        return None
+    la = len(exact)
+    min_lb = (3 * la + 6) // 7
+    max_lb = (7 * la) // 3
+    matcher = difflib.SequenceMatcher()
+    matcher.set_seq2(exact)
+    best_r = 0.6
+    best_p = None
+    for w, lb, p in items:
+        if lb < min_lb or lb > max_lb:
+            continue
+        matcher.set_seq1(w)
+        if matcher.quick_ratio() >= best_r:
+            r = matcher.ratio()
+            if r >= best_r and (best_p is None or r > best_r):
+                best_r = r
+                best_p = p
+    return best_p
+
+
 def _find_part(entry, focus, fuzzy=True):
     exact = _slug(focus)
-    parts = entry.get('parts', [])
-    names = lambda p: (_slug(p['id']), _slug(p['id']).removeprefix('part-'), _slug(p['label']))
-    part = None
+    if not exact:
+        return None
+    no_side = re.sub(r'^(left|right)-', '', exact)
+    index = _diagram_index()
+    indexed = index[2].get(entry.get('id'))
+    if indexed is not None and entry is index[1].get(entry.get('id')):
+        exact_map, part_names, words_by_first = indexed
+    else:
+        exact_map, part_names, words_by_first, _ = _entry_index(entry)
     # Exact name first, then without "left/right" (paired bones may be one part), then a partial match.
-    for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
-        part = part or next((p for p in parts if wanted in names(p)), None)
-    for wanted in (exact, re.sub(r'^(left|right)-', '', exact)):
-        part = part or next((p for p in parts if any(wanted in n for n in names(p))), None)
+    part = exact_map.get(exact) or (exact_map.get(no_side) if no_side != exact else None)
+    if part is None:
+        wanted_list = (exact,) if no_side == exact else (exact, no_side)
+        for wanted in wanted_list:
+            part = next((p for p, ns in part_names if any(wanted in n for n in ns)), None)
+            if part is not None:
+                break
     if part is None and fuzzy:  # a close misspelling ("timpanum" for tympanic membrane, "stapies")
-        import difflib
-        # Compare with each part's full name and its first word only, so "timpanum" finds the tympanic membrane
-        # rather than a part that merely mentions the tympanum (tensor tympani).
-        words = {w: p for p in parts for n in names(p) for w in (n, n.removeprefix('part-').split('-')[0]) if len(w) > 3}
-        close = [w for w in difflib.get_close_matches(exact, list(words), n=3, cutoff=0.6) if w[0] == exact[0]]
-        part = words[close[0]] if close else None
+        part = _fuzzy_in_items(exact, words_by_first.get(exact[0]))
     return part
 
 
+def _find_part_in_others(skip_id, focus):
+    """Search all visible diagrams other than skip_id, 3D models first: exact/partial before fuzzy."""
+    exact = _slug(focus)
+    if not exact:
+        return None
+    no_side = re.sub(r'^(left|right)-', '', exact)
+    wanted_list = (exact,) if no_side == exact else (exact, no_side)
+    visible, _, per_id, global_exact, sub_trigram, fuzzy_words, fuzzy_trigram, fuzzy_bigram = _diagram_index()
+
+    # Pass 1: exact or substring match in model-first diagram order (matches legacy fuzzy=False pass).
+    cand_ids = set()
+    for wanted in wanted_list:
+        for eid, _, _ in global_exact.get(wanted, ()):
+            if eid != skip_id:
+                cand_ids.add(eid)
+    sub_diag_indices = None
+    for wanted in wanted_list:
+        if len(wanted) >= 3:
+            sets = [sub_trigram.get(wanted[i:i + 3]) for i in range(len(wanted) - 2)]
+            if all(sets):
+                sets.sort(key=len)
+                common = set(sets[0])
+                for s in sets[1:]:
+                    common &= s
+                    if not common:
+                        break
+                if common:
+                    sub_diag_indices = common if sub_diag_indices is None else (sub_diag_indices | common)
+        else:
+            sub_diag_indices = set(range(len(visible)))
+            break
+    if cand_ids or sub_diag_indices:
+        indices = sorted(sub_diag_indices) if sub_diag_indices else []
+        if cand_ids:
+            idx_set = set(indices)
+            for idx, d in enumerate(visible):
+                if d['id'] in cand_ids and idx not in idx_set:
+                    indices.append(idx)
+            indices.sort()
+        for d_idx in indices:
+            d = visible[d_idx]
+            if d['id'] == skip_id:
+                continue
+            exact_map, part_names, _ = per_id[d['id']]
+            part = exact_map.get(exact) or (exact_map.get(no_side) if no_side != exact else None)
+            if part is None:
+                for wanted in wanted_list:
+                    part = next((p for p, ns in part_names if any(wanted in n for n in ns)), None)
+                    if part is not None:
+                        break
+            if part is not None:
+                return d, part
+
+    # Pass 2: fuzzy match via trigram/bigram inverted index grouped by first character.
+    la = len(exact)
+    min_lb = (3 * la + 6) // 7
+    max_lb = (7 * la) // 3
+    ch = exact[0]
+    counts = collections.Counter()
+    if la >= 7:
+        for i in range(la - 2):
+            for key in fuzzy_trigram.get((ch, exact[i:i + 3]), ()):
+                counts[key] += 1
+        min_hits = max(1, (la - 2) // 6)
+    else:
+        for i in range(la - 1):
+            for key in fuzzy_bigram.get((ch, exact[i:i + 2]), ()):
+                counts[key] += 1
+        min_hits = 1
+    by_diag = collections.defaultdict(list)
+    for (d_idx, w_idx), c in counts.items():
+        if c >= min_hits:
+            by_diag[d_idx].append(w_idx)
+    if not by_diag:
+        return None
+    matcher = difflib.SequenceMatcher()
+    matcher.set_seq2(exact)
+    for d_idx in sorted(by_diag):
+        d, wlist = fuzzy_words[d_idx]
+        if d['id'] == skip_id:
+            continue
+        best_r = 0.6
+        best_p = None
+        for w_idx in by_diag[d_idx]:
+            w, p = wlist[w_idx]
+            lb = len(w)
+            if lb < min_lb or lb > max_lb:
+                continue
+            matcher.set_seq1(w)
+            if matcher.quick_ratio() >= best_r:
+                r = matcher.ratio()
+                if r >= best_r and (best_p is None or r > best_r):
+                    best_r = r
+                    best_p = p
+        if best_p is not None:
+            return d, best_p
+    return None
+
+
 def diagram_result(block):
-    catalog = [d for d in diagram_catalog() if not d.get('hidden')]
-    entry = next((d for d in catalog if d['id'] == block['name'].strip()), None)
+    by_id = _diagram_index()[1]
+    entry = by_id.get(block['name'].strip())
     if entry is None:
         raise ValueError(f'BioEZ has no built-in diagram "{block["name"]}". Use one of the listed diagram names, or answer without it.')
     focus = block.get('focus') or ''
@@ -481,12 +703,9 @@ def diagram_result(block):
     if focus and part is None:
         # The chosen diagram lacks the structure (the coccyx in the skeleton, the eardrum in the eye): use another
         # diagram that has it, a 3D model first and a 2D drawing otherwise.
-        others = sorted((d for d in catalog if d is not entry), key=lambda d: d['kind'] != 'model')
-        for fuzzy in (False, True):  # an exact name anywhere beats a close spelling
-            found = next(((d, p) for d in others if (p := _find_part(d, focus, fuzzy=fuzzy))), None)
-            if found:
-                entry, part = found
-                break
+        found = _find_part_in_others(entry['id'], focus)
+        if found:
+            entry, part = found
     result = {'name': entry['id'], 'title': entry['title'], 'kind': entry['kind'], 'section': entry.get('section', ''), 'group': entry['group'], 'focus': '', 'focus_label': '', 'cut': block.get('cut') or '' if entry.get('sectionable') else ''}
     if part:
         result.update(focus=part['id'], focus_label=part['label'])

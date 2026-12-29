@@ -1,10 +1,12 @@
 from .answer_policy import prose as clean_prose, references, move_references
 import asyncio
+import collections
 import json
 import secrets
 import re
 import os
 import sys
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from typing import Literal
 from pathlib import Path
@@ -14,7 +16,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 from .models import Block, ChatRequest, ProviderConfig, GeminiModelsRequest
 from .storage import Store, Credentials, move_history, move_services
-from .providers import Provider, ProviderError
+from .providers import Provider, ProviderError, close_shared_client
+from .stream_prose import StreamProseExtractor
 from .prompt import build_system
 from .answer_format import decode_answer, readable_fallback, biology_markdown
 from .lazy import lazy, lazy_function
@@ -715,7 +718,31 @@ def context_content(value):
     return value
 
 def create_app(directory: Path, token: str, credentials=None, provider_factory=Provider):
-    app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+    background_tasks: set[asyncio.Task] = set()
+
+    def spawn_background(coro):
+        bg = asyncio.create_task(coro)
+        background_tasks.add(bg)
+        bg.add_done_callback(background_tasks.discard)
+        return bg
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        # Prewarm the biology worker asynchronously after server bind so boot never blocks.
+        spawn_background(asyncio.to_thread(prewarm))
+        try:
+            yield
+        finally:
+            pending = list(background_tasks)
+            for bg in pending:
+                bg.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+            if cloud:
+                await cloud.close()
+            await close_shared_client()
+
+    app = FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
     store, vault = Store(directory), credentials or Credentials(directory)
     # Before anyone signs in. Accounts have their own settings and keys once backup is available.
     base_store, base_vault = store, vault
@@ -764,9 +791,9 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
     catalog = Catalog(Path(directory)/'model-catalog.json')
     app.state.store, app.state.vault, app.state.busy = store, vault, False
     app.state.cloud = None
+    app.state.background_tasks = background_tasks
     key_reads={}
     biology_slots=asyncio.Semaphore(2)
-    prewarm()
 
     async def native_work(operation,payload,timeout=25,wait=5):
         try:
@@ -1194,8 +1221,10 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                         chat_store.db.execute('UPDATE messages SET content=? WHERE id=?',(json.dumps(previous['content']),previous['id']))
                                 chat_store.db.execute('UPDATE messages SET content=? WHERE id=?',(json.dumps(current),user_id))
                         pending_observations.append(keep_observations)
-                    notices=[]
-                    async def collect(msgs):
+                    notices=collections.deque()
+                    deltas=collections.deque()
+                    wake=asyncio.Event()
+                    async def collect(msgs, emit_deltas=False):
                         chunks,size = [],0
                         if command:
                             # Restate the command's contract beside the question itself; small models
@@ -1215,11 +1244,23 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                 saved=chat_settings_store.config(1) or config
                                 chat_settings_store.save_config({**saved,'model':next_model,'fallbacks':[m for m in [saved['model'],*saved.get('fallbacks',[])] if m!=next_model][:4]},1)
                                 notices.append(f'Answered by {next_model.split("/")[-1]}; it is now your model.')
+                            wake.set()
+                        extractor = StreamProseExtractor() if emit_deltas else None
                         async for chunk in autopick.stream_with_fallback(config,key,provider_factory,msgs,answer_system(build_system(),payload.response_style,payload.level)+(('\n'+COMMANDS[command]) if command else ''),switched):
                             size += len(chunk)
                             if size > 200000:
                                 raise ProviderError('The answer exceeded the size limit. Try a narrower question.')
                             chunks.append(chunk)
+                            if extractor is not None:
+                                piece = extractor.feed(chunk)
+                                if piece:
+                                    deltas.append(piece)
+                                    wake.set()
+                        if extractor is not None:
+                            tail = extractor.finish()
+                            if tail:
+                                deltas.append(tail)
+                                wake.set()
                         raw=''.join(chunks)
                         # Opt-in evaluation capture: only synthetic test prompts/answers, never in packaged builds.
                         # Never record config, HTTP headers, or provider credentials.
@@ -1242,13 +1283,30 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                     best=None;raws=[]
                     for attempt in range(1+MAX_REPAIRS):
                         yield event('status',message=f'Checking the drawings carefully (round {attempt} of {MAX_REPAIRS})…' if attempt else 'Generating your answer…')
-                        task = asyncio.create_task(collect(messages))
+                        deltas.clear()
+                        wake.clear()
+                        task = asyncio.create_task(collect(messages, emit_deltas=(attempt == 0)))
                         waited_since = asyncio.get_running_loop().time()
                         next_update = waited_since + 15
                         while not task.done():
-                            await asyncio.wait({task}, timeout=0.25)
+                            wake_waiter = asyncio.create_task(wake.wait())
+                            try:
+                                _, pending = await asyncio.wait({task, wake_waiter}, timeout=0.25, return_when=asyncio.FIRST_COMPLETED)
+                            finally:
+                                if not wake_waiter.done():
+                                    wake_waiter.cancel()
+                                    try:
+                                        await wake_waiter
+                                    except asyncio.CancelledError:
+                                        pass
+                            wake.clear()
                             while notices:
-                                yield event('status',message=notices.pop(0))
+                                yield event('status',message=notices.popleft())
+                            if deltas:
+                                combined = clean_prose(''.join(deltas))
+                                deltas.clear()
+                                if combined:
+                                    yield event('draft_delta',delta=combined)
                             now = asyncio.get_running_loop().time()
                             if now >= next_update and not task.done():
                                 yield event('status',message=f'Waiting for the provider to finish… {int(now-waited_since)} seconds. You can cancel.')
@@ -1257,6 +1315,13 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                                 task.cancel()
                                 return
                         raw = await task
+                        while notices:
+                            yield event('status',message=notices.popleft())
+                        if deltas:
+                            combined = clean_prose(''.join(deltas))
+                            deltas.clear()
+                            if combined:
+                                yield event('draft_delta',delta=combined)
                         yield event('status',message='Validating structures and formatting…')
                         processing = task = asyncio.create_task(native_work('answer', raw, timeout=60, wait=60))
                         while not processing.done():
@@ -1328,34 +1393,37 @@ def create_app(directory: Path, token: str, credentials=None, provider_factory=P
                 for block in blocks:
                     yield event('block',block=block)
                 yield event('done',message_id=mid,response_style=payload.response_style,follow_ups=follow_ups)
-                asked=chat_store.questions(cid)
-                chat=next((c for c in chat_store.conversations() if c['id']==cid),{})
-                old_title=chat.get('title','')
-                asked_texts=[(m['content'].get('text','') if isinstance(m['content'],dict) else str(m['content']))[:160] for m in chat_store.messages(cid) if m['role']=='user']
-                # Until the chat has a real topic name (it still shows the first question, or a generic
-                # name such as "Biology Chat"), try again after every question; then every 5 questions.
-                unnamed=not chat_store.renamed(cid) and (cid in casual_titles or old_title.strip()==(asked_texts[0].strip()[:80] if asked_texts else '') or generic_title(old_title))
-                if decisions() and (asked==1 or unnamed or asked%5==0) and any(block['type']!='error' for block in blocks) and not await request.is_disconnected():
-                    try:
-                        prompt=('Name this biology chat in 2 or 3 words, Title Case, no quotes or punctuation, naming its biology topic (a biology topic or concept). If there is no biology topic yet (a greeting or small talk), reply CASUAL: followed by a 2 or 3 word Title Case name for what was said, such as CASUAL: Friendly Greeting. Cover the whole chat but lean toward the latest questions'
+                title_prompt = None
+                if decisions() and any(block['type']!='error' for block in blocks) and not await request.is_disconnected():
+                    asked=chat_store.questions(cid)
+                    chat=next((c for c in chat_store.conversations() if c['id']==cid),{})
+                    old_title=chat.get('title','')
+                    asked_texts=[(m['content'].get('text','') if isinstance(m['content'],dict) else str(m['content']))[:160] for m in chat_store.messages(cid) if m['role']=='user']
+                    # Until the chat has a real topic name (it still shows the first question, or a generic
+                    # name such as "Biology Chat"), try again after every question; then every 5 questions.
+                    unnamed=not chat_store.renamed(cid) and (cid in casual_titles or old_title.strip()==(asked_texts[0].strip()[:80] if asked_texts else '') or generic_title(old_title))
+                    if asked==1 or unnamed or asked%5==0:
+                        title_prompt=('Name this biology chat in 2 or 3 words, Title Case, no quotes or punctuation, naming its biology topic (a biology topic or concept). If there is no biology topic yet (a greeting or small talk), reply CASUAL: followed by a 2 or 3 word Title Case name for what was said, such as CASUAL: Friendly Greeting. Cover the whole chat but lean toward the latest questions'
                                 +(f'; the current name is "{old_title}", so give a clearly different name that shows where the chat has moved' if asked>1 else '')+'.\n'
                                 +(f'Earlier questions:\n'+'\n'.join(asked_texts[:-5])[-1200:]+'\n' if len(asked_texts)>5 else '')
                                 +'Latest questions:\n'+'\n'.join(asked_texts[-5:]))
-                        task = asyncio.create_task(ask_plain(config,key,prompt))
-                        while not task.done():
-                            await asyncio.wait({task}, timeout=0.25)
-                            if await request.is_disconnected():
-                                task.cancel()
-                                return
-                        reply=((await task) or '').strip()
-                        # A casual name is polished now but replaced once the chat has a biology topic.
-                        casual=bool(re.match(r'casual\s*:',reply,re.I))
-                        title=chat_title(re.sub(r'^casual\s*:\s*','',reply,flags=re.I))
-                        if title and (casual or not generic_title(title)):
-                            chat_store.auto_title(cid,title)
-                            (casual_titles.add if casual else casual_titles.discard)(cid)
-                    except Exception:
-                        pass
+                if acquired:
+                    app.state.busy = False
+                    acquired = False
+                if title_prompt:
+                    async def _run_auto_title(target_store=chat_store, target_cid=cid, target_config=config, target_key=key, prompt_text=title_prompt):
+                        try:
+                            reply=((await ask_plain(target_config,target_key,prompt_text)) or '').strip()
+                            # A casual name is polished now but replaced once the chat has a biology topic.
+                            casual=bool(re.match(r'casual\s*:',reply,re.I))
+                            title=chat_title(re.sub(r'^casual\s*:\s*','',reply,flags=re.I))
+                            if title and (casual or not generic_title(title)):
+                                if target_store.exists(target_cid):
+                                    target_store.auto_title(target_cid,title)
+                                    (casual_titles.add if casual else casual_titles.discard)(target_cid)
+                        except (asyncio.CancelledError, Exception):
+                            pass
+                    spawn_background(_run_auto_title())
             except (ProviderError,ProcessingError) as exc:
                 block = error_block(str(exc))
                 mid = chat_store.add(cid,'assistant',[block],response_style=payload.response_style) if cid is not None else None

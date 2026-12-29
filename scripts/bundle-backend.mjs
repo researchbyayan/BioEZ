@@ -17,6 +17,8 @@ export function pyinstallerArgs(rootDir=root,env=process.env){
   const args=['-m','PyInstaller','--noconfirm','--onedir','--name','bioez-backend','--distpath','backend-dist','--workpath','build/python','--specpath','build','--paths','backend','--collect-data','pint','--hidden-import','uvicorn.logging','--hidden-import','uvicorn.loops.auto','--hidden-import','uvicorn.protocols.http.auto','--hidden-import','uvicorn.protocols.http.h11_impl','--hidden-import','uvicorn.lifespan.on'];
   // Loaded by name through bioez/lazy.py, so PyInstaller cannot see the import.
   args.push('--hidden-import','bioez.biology');
+  // Optional clean-room MIT Rust extension for SantaLucia primers and Turner-2004 RNA folding.
+  args.push('--hidden-import','bioez_native');
   if(env.BIOEZ_CLEAN_BUILD==='1')args.push('--clean');
   for(const dependency of ['fastapi','starlette','uvicorn','httpx','pydantic','biopython','Pillow','numpy','pint','molmass','flexcache','flexparser','platformdirs']) args.push('--recursive-copy-metadata',dependency);
   // The built-in molecule catalog, diagram catalog, and HF asset manifest are read at run time, so they ship beside the bioez package.

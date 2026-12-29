@@ -573,3 +573,129 @@ def test_google_or_email_replaces_a_publik_sign_in(web):
     assert client.get('account').json()['method'] == 'email'
     assert client.get('publik/status').json()['choice'] == 'own_key'
     assert client.post('publik/use').status_code == 400
+
+
+def test_trial_dead_model_cooldown_and_nvapi_fallback_priority():
+    import asyncio
+    seen = []
+
+    class FlakyProvider:
+        def __init__(self, config, key, transport=None):
+            self.config = config
+            self.key = key
+
+        async def stream(self, messages, system=None):
+            model = self.config['model']
+            seen.append(model)
+            if model == 'broken/model-404':
+                raise ProviderError('The model or endpoint was not found (404).')
+            yield 'Cells divide by mitosis.'
+
+    async def collect(coro):
+        return ''.join([c async for c in coro])
+
+    trial = Trial(
+        {
+            'TRIAL_CHAT_1': 'https://integrate.api.nvidia.com/v1|broken/model-404|k1',
+            'TRIAL_CHAT_2': 'https://integrate.api.nvidia.com/v1|working/model|k2',
+            'TRIAL_USES': '5',
+            'TRIAL_DAILY_MAX': '50',
+        },
+        provider=FlakyProvider,
+    )
+    g1 = trial.guest('')
+    trial.begin(g1)
+    assert asyncio.run(collect(trial.stream(g1, [{'role': 'user', 'content': 'Hi'}], 'You are BioEZ.'))) == 'Cells divide by mitosis.'
+    assert seen == ['broken/model-404', 'working/model']
+
+    seen.clear()
+    g2 = trial.guest('')
+    trial.begin(g2)
+    assert asyncio.run(collect(trial.stream(g2, [{'role': 'user', 'content': 'Hi again'}], 'You are BioEZ.'))) == 'Cells divide by mitosis.'
+    assert seen == ['working/model']
+
+    nv_trial = Trial(
+        {
+            'TRIAL_CHAT_1': 'https://integrate.api.nvidia.com/v1|nvidia/nemotron-3-ultra-550b-a55b|nvapi-fake-1',
+            'TRIAL_USES': '5',
+        },
+        provider=FlakyProvider,
+    )
+    ordered = nv_trial._next_slots(pictures=False)
+    assert ordered[0][1] == 'nvidia/nemotron-3.5-lightning-30b-a3b'
+    assert ordered[0][2] == 'nvapi-fake-1'
+
+
+def test_gzip_static_assets_cache_headers_and_unbuffered_ndjson_streaming(web, tmp_path):
+    (tmp_path / 'assets' / 'big.js').write_text('console.log("bioez");\n' * 200)
+    raw_client = httpx.Client(base_url=web.server.address, headers={'Accept-Encoding': 'gzip'})
+    try:
+        asset = raw_client.get('/bioez/assets/big.js')
+        assert asset.status_code == 200
+        assert asset.headers.get('content-encoding') == 'gzip'
+        assert asset.headers.get('cache-control') == 'public, max-age=31536000, immutable'
+        page = raw_client.get('/bioez/')
+        assert page.status_code == 200
+        assert page.headers.get('cache-control') == 'no-cache'
+    finally:
+        raw_client.close()
+
+    client = web.browser('stream@example.com')
+    client.put('backend/config', json={**CONFIG, 'api_key': 'k'}).raise_for_status()
+    with client.stream('POST', 'backend/chat', headers={'Accept-Encoding': 'gzip'}, json={'text': 'Explain the heart', 'images': [], 'conversation_id': None}) as resp:
+        assert resp.status_code == 200
+        assert 'gzip' not in (resp.headers.get('content-encoding') or '').lower()
+        events = [(time.monotonic(), json.loads(line)) for line in resp.iter_lines() if line.strip()]
+    kinds = [e['type'] for _, e in events]
+    assert 'draft_delta' in kinds
+    first_delta = next(t for t, e in events if e['type'] == 'draft_delta')
+    first_block = next(t for t, e in events if e['type'] == 'block')
+    assert first_delta < first_block
+
+
+async def test_gzip_middleware_directly_skips_ndjson_and_sse_while_compressing_json(tmp_path, monkeypatch):
+    from fastapi.responses import JSONResponse, StreamingResponse
+    monkeypatch.setattr(cloud_history, 'ENDPOINT', 'http://backup.invalid/')
+    (tmp_path / 'web.html').write_text('<title>BioEZ</title>')
+    app = create_web_app('http://127.0.0.1/bioez', tmp_path, Sessions(FakeProvider))
+
+    async def ndjson_body():
+        for i in range(40):
+            yield (json.dumps({'i': i, 'text': 'bioez streaming chunk ' * 4}) + '\n').encode()
+
+    async def sse_body():
+        for i in range(40):
+            yield (f'data: {i} ' + ('bioez sse chunk ' * 4) + '\n\n').encode()
+
+    @app.get('/_test/ndjson')
+    async def _ndjson():
+        return StreamingResponse(ndjson_body(), media_type='application/x-ndjson')
+
+    @app.get('/_test/sse')
+    async def _sse():
+        return StreamingResponse(sse_body(), media_type='text/event-stream')
+
+    @app.get('/_test/json')
+    async def _json():
+        return JSONResponse({'payload': 'bioez compressible payload ' * 100})
+
+    # Insert test routes ahead of the catch-all static route so they go through the full FastAPI + GZipMiddleware stack.
+    app.router.routes = app.router.routes[-3:] + app.router.routes[:-3]
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test', headers={'Accept-Encoding': 'gzip'}) as client:
+        r_ndjson = await client.get('/_test/ndjson')
+        assert r_ndjson.status_code == 200
+        assert r_ndjson.headers.get('content-type', '').startswith('application/x-ndjson')
+        assert 'gzip' not in (r_ndjson.headers.get('content-encoding') or '').lower()
+        assert len(r_ndjson.content) > 2048
+
+        r_sse = await client.get('/_test/sse')
+        assert r_sse.status_code == 200
+        assert r_sse.headers.get('content-type', '').startswith('text/event-stream')
+        assert 'gzip' not in (r_sse.headers.get('content-encoding') or '').lower()
+        assert len(r_sse.content) > 2048
+
+        r_json = await client.get('/_test/json')
+        assert r_json.status_code == 200
+        assert r_json.headers.get('content-encoding') == 'gzip'
+        assert r_json.json()['payload'].startswith('bioez compressible payload')

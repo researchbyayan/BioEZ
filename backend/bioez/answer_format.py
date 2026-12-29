@@ -146,17 +146,44 @@ def _keep_best_blocks(pairs):
     return out
 
 
+_DECODED_CTRL_COLLISION = re.compile(r'[\t\x08\x0c\r][A-Za-z]|\n(?:eq|abla|otin|earrow|mid|leq|geq)(?![A-Za-z])')
+_DECODED_MATH_N_COLLISION = re.compile(r'\n(?:u|e|eg|ot|i)(?![A-Za-z])')
+
+
+def _has_latex_ctrl_collision(value):
+    """True when decoded JSON strings contain control chars that could be eaten LaTeX commands."""
+    if isinstance(value, str):
+        if _DECODED_CTRL_COLLISION.search(value):
+            return True
+        if '$' in value and _DECODED_MATH_N_COLLISION.search(value):
+            return True
+        return False
+    if isinstance(value, list):
+        return any(_has_latex_ctrl_collision(item) for item in value)
+    if isinstance(value, dict):
+        return any(_has_latex_ctrl_collision(item) for item in value.values())
+    return False
+
+
 def decode_answer(text):
     """Accept a complete JSON answer, including harmless Markdown/prose wrappers."""
-    text = latex_escapes(text.strip().lstrip('\ufeff'))
+    raw = text.strip().lstrip('\ufeff')
+    text = raw
     end_pos = len(text)
     try:
-        data = json.loads(text, object_pairs_hook=_keep_best_blocks)
+        data = json.loads(raw, object_pairs_hook=_keep_best_blocks)
+        if '\\' in raw and _has_latex_ctrl_collision(data):
+            fixed = latex_escapes(raw)
+            if fixed != raw:
+                text = fixed
+                end_pos = len(text)
+                data = json.loads(fixed, object_pairs_hook=_keep_best_blocks)
     except ValueError:
         # Some endpoints ignore JSON constraints and emit LaTeX with a single
         # backslash (\ce, \mathrm, ...). Repair only string escaping, never
         # missing braces/fields, truncated biology, or model-authored code.
-        text = normalize_json_strings(text)
+        text = normalize_json_strings(raw)
+        end_pos = len(text)
         try:
             data = json.loads(text, object_pairs_hook=_keep_best_blocks)
         except ValueError:

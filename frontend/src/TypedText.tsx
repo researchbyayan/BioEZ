@@ -1,16 +1,43 @@
-import {useEffect,useState} from 'react';
-import {Markdown} from './Blocks';
+import {Suspense,lazy,memo,useEffect,useRef} from 'react';
+import {draftStreamStore,useStreamText,type StreamStore} from './streamStore';
 
-// The answer's words type out while BioEZ chooses and draws its diagram.
-// With Reduce Motion on, the text appears at once.
-const STEP=6,TICK=16;
-export function TypedText({text}:{text:string}){
-  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [shown,setShown]=useState(reduced?text.length:0);
+// Lazy-load Markdown from Blocks so Vite keeps react-markdown, KaTeX, and highlight.js
+// out of the initial entry chunk.
+const LazyMarkdown=lazy(()=>import('./Blocks').then(module=>({default:module.Markdown})));
+
+// Renders live streaming answer text directly from the external streamStore (0 ms token #1,
+// adaptive 33/100/200 ms batching) using block-split memoized Markdown without a 60Hz timer.
+export const TypedText=memo(function TypedText({
+  text,
+  store=draftStreamStore,
+}:{
+  text?:string;
+  store?:StreamStore;
+}){
+  const streamed=useStreamText(store);
+  const content=streamed||text||'';
+  const hasContent=content.length>0;
+  const hostRef=useRef<HTMLDivElement>(null);
+
   useEffect(()=>{
-    if(shown>=text.length)return;
-    const timer=setTimeout(()=>setShown(value=>Math.min(text.length,value+STEP)),TICK);
-    return()=>clearTimeout(timer);
-  },[shown,text]);
-  return <div className="typed-text"><span className="sr-only">{text}</span><div aria-hidden="true"><Markdown text={text.slice(0,shown)}/></div></div>;
-}
+    if(!hasContent)return;
+    const node=hostRef.current;
+    if(!node||typeof IntersectionObserver!=='function')return;
+    const observer=new IntersectionObserver(
+      entries=>{
+        const entry=entries[0];
+        if(entry)store.setVisible(entry.isIntersecting);
+      },
+      {threshold:0},
+    );
+    observer.observe(node);
+    return()=>{observer.disconnect();};
+  },[store,hasContent]);
+
+  if(!hasContent)return null;
+  return <div ref={hostRef} className="typed-text">
+    <Suspense fallback={<div className="markdown"><p>{content}</p></div>}>
+      <LazyMarkdown text={content}/>
+    </Suspense>
+  </div>;
+});

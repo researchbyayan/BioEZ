@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('bioez', {
   getProfile: () => ipcRenderer.invoke('bioez:profile-get'),
   saveProfile: profile => ipcRenderer.invoke('bioez:profile-save', profile),
   appInfo: () => ipcRenderer.invoke('bioez:app-info'),
+  deviceInfo: () => ipcRenderer.invoke('bioez:device-info'),
   credits: () => ipcRenderer.invoke('bioez:credits'),
   license: id => ipcRenderer.invoke('bioez:license',id),
   openCreditSource: id => ipcRenderer.invoke('bioez:credit-source',id),

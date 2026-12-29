@@ -3,6 +3,9 @@ import re
 import json
 import asyncio
 import random
+import time
+import weakref
+from contextlib import AsyncExitStack, asynccontextmanager
 from urllib.parse import urlparse
 import httpx
 from .answer_format import gemini_answer_schema
@@ -10,6 +13,33 @@ from .answer_format import gemini_answer_schema
 FREE_TIER_GEMINI_MODELS = {'gemini-3.5-flash-lite','gemini-3.1-flash-lite'}
 REQUEST_DEADLINE = 180
 NVIDIA_REQUEST_DEADLINE = 270
+OLLAMA_TAGS_TTL = 30.0
+_POOL_LIMITS = httpx.Limits(max_connections=32, max_keepalive_connections=16, keepalive_expiry=60.0)
+_SHARED_CLIENTS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = weakref.WeakKeyDictionary()
+_ollama_tags_cache: tuple[float, list[dict]] | None = None
+
+
+def _get_shared_client() -> httpx.AsyncClient:
+    """Return a per-event-loop pooled AsyncClient for default network transport."""
+    loop = asyncio.get_running_loop()
+    client = _SHARED_CLIENTS.get(loop)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(limits=_POOL_LIMITS)
+        _SHARED_CLIENTS[loop] = client
+    return client
+
+
+async def close_shared_client() -> None:
+    """Close the shared AsyncClient bound to the current event loop, if any."""
+    loop = asyncio.get_running_loop()
+    client = _SHARED_CLIENTS.pop(loop, None)
+    if client is not None and not client.is_closed:
+        await client.aclose()
+
+
+def clear_ollama_cache() -> None:
+    global _ollama_tags_cache
+    _ollama_tags_cache = None
 
 class ProviderError(Exception):
     pass
@@ -137,10 +167,23 @@ class Provider:
             return 'billing'
         return None
 
-    async def local_models(self):
+    @asynccontextmanager
+    async def _http_client(self, timeout):
+        if self.transport is not None:
+            async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
+                yield client
+            return
+        yield _get_shared_client()
+
+    async def local_models(self, use_cache: bool = False):
+        global _ollama_tags_cache
+        if use_cache and self.transport is None and _ollama_tags_cache is not None:
+            cached_at, cached_models = _ollama_tags_cache
+            if time.monotonic() - cached_at < OLLAMA_TAGS_TTL:
+                return [dict(m) for m in cached_models]
         try:
-            async with httpx.AsyncClient(timeout=10,transport=self.transport) as client:
-                response = await client.get('http://127.0.0.1:11434/api/tags')
+            async with self._http_client(10) as client:
+                response = await client.get('http://127.0.0.1:11434/api/tags', timeout=10)
                 response.raise_for_status()
                 models = response.json().get('models',[])
                 result = [{'id':m['name'],'label':m['name']} for m in models if isinstance(m.get('name'),str) and 'cloud' not in m['name'].lower() and not m.get('remote_host') and not m.get('remote_model')]
@@ -148,6 +191,8 @@ class Provider:
             raise ProviderError('Local Ollama is not running. Install Ollama, start it, and download a local text model. No API key or cloud billing is needed.') from exc
         if not result:
             raise ProviderError('No downloaded local models were found in Ollama. Download a text model first; cloud models are excluded.')
+        if self.transport is None:
+            _ollama_tags_cache = (time.monotonic(), [dict(m) for m in result])
         return result
 
     async def gateway_models(self):
@@ -157,13 +202,13 @@ class Provider:
         is_github = urlparse(base).hostname == 'models.github.ai'
         headers = {} if self.config.get('auth_mode')=='none' else {'Authorization':f'Bearer {self.key}'}
         try:
-            async with httpx.AsyncClient(timeout=20,transport=self.transport) as client:
+            async with self._http_client(20) as client:
                 if is_github:
-                    response=await client.get('https://models.github.ai/catalog/models',headers=headers)
+                    response=await client.get('https://models.github.ai/catalog/models',headers=headers,timeout=20)
                     if response.status_code==404:
-                        response=await client.get(base+'/models',headers=headers)
+                        response=await client.get(base+'/models',headers=headers,timeout=20)
                 else:
-                    response=await client.get(base+'/models',headers=headers)
+                    response=await client.get(base+'/models',headers=headers,timeout=20)
                 if response.status_code==404:
                     raise ProviderError('This gateway does not expose /models at this base URL. Check its version path or enter a configured model alias manually.')
                 if response.status_code>=400:
@@ -195,7 +240,7 @@ class Provider:
         if self.config['provider']=='compatible':
             return await self.gateway_models()
         if self.config['provider']=='ollama':
-            return await self.local_models()
+            return await self.local_models(use_cache=False)
         if self.config['provider'] in ('openai','anthropic'):
             return await self.hosted_models()
         if self.config['provider'] != 'gemini':
@@ -203,12 +248,12 @@ class Provider:
         result = []
         token = None
         try:
-            async with httpx.AsyncClient(timeout=30,transport=self.transport) as client:
+            async with self._http_client(30) as client:
                 for _ in range(20):
                     params = {'pageSize':1000}
                     if token:
                         params['pageToken'] = token
-                    response = await client.get('https://generativelanguage.googleapis.com/v1beta/models',headers={'x-goog-api-key':self.key},params=params)
+                    response = await client.get('https://generativelanguage.googleapis.com/v1beta/models',headers={'x-goog-api-key':self.key},params=params,timeout=30)
                     if response.status_code >= 400:
                         raise self.http_error(response.status_code)
                     data = response.json()
@@ -232,8 +277,8 @@ class Provider:
         url = 'https://api.anthropic.com/v1/models?limit=1000' if anthropic else 'https://api.openai.com/v1/models'
         headers = {'x-api-key':self.key,'anthropic-version':'2023-06-01'} if anthropic else {'Authorization':f'Bearer {self.key}'}
         try:
-            async with httpx.AsyncClient(timeout=20,transport=self.transport) as client:
-                response = await client.get(url,headers=headers)
+            async with self._http_client(20) as client:
+                response = await client.get(url,headers=headers,timeout=20)
                 if response.status_code >= 400:
                     raise self.http_error(response.status_code)
                 data = response.json().get('data',[])
@@ -260,9 +305,12 @@ class Provider:
         except TimeoutError as exc:
             raise ProviderError(f'The provider did not finish within {deadline:g} seconds. Cancelled this request. Try a shorter question or another model; no automatic retry was sent.') from exc
 
-    async def open_stream(self, stack, client, url, headers, body):
+    async def open_stream(self, stack, client, url, headers, body, timeout=None):
+        kwargs = {'headers': headers, 'json': body}
+        if timeout is not None:
+            kwargs['timeout'] = timeout
         for attempt in range(3):
-            response=await stack.enter_async_context(client.stream('POST',url,headers=headers,json=body))
+            response=await stack.enter_async_context(client.stream('POST',url,**kwargs))
             retry_after=response.headers.get('retry-after','')
             short_nvidia_throttle=self.is_nvidia() and response.status_code==429 and retry_after.isdecimal() and float(retry_after)<=10
             if (response.status_code not in (502,503) and not short_nvidia_throttle) or attempt==2:
@@ -279,17 +327,20 @@ class Provider:
 
     async def _stream(self, messages, system=None):
         if self.config['provider']=='ollama':
-            installed = await self.local_models()
+            installed = await self.local_models(use_cache=True)
             if self.config['model'] not in {m['id'] for m in installed}:
-                raise ProviderError('Choose an installed local Ollama model from Load available models. Cloud models are excluded.')
+                if self.transport is None:
+                    installed = await self.local_models(use_cache=False)
+                if self.config['model'] not in {m['id'] for m in installed}:
+                    raise ProviderError('Choose an installed local Ollama model from Load available models. Cloud models are excluded.')
         url,headers,body = self.request(messages,system)
+        stream_timeout = httpx.Timeout(180 if self.is_nvidia() else 90,connect=15,write=30,pool=15)
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(180 if self.is_nvidia() else 90,connect=15,write=30,pool=15),transport=self.transport) as client:
+            async with self._http_client(stream_timeout) as client:
                 # A schema rejection may be retried once in JSON mode. Structural and
                 # biology validation still run locally before any diagram is shown.
-                from contextlib import AsyncExitStack
                 async with AsyncExitStack() as stack:
-                    response = await self.open_stream(stack,client,url,headers,body)
+                    response = await self.open_stream(stack,client,url,headers,body,timeout=stream_timeout)
                     if response.status_code >= 400:
                         await response.aread()
                         try:
@@ -299,7 +350,7 @@ class Provider:
                         if response.status_code == 400 and self.config['provider']=='gemini' and category=='schema' and 'generationConfig' in body:
                             await response.aclose()
                             body['generationConfig'] = {'responseMimeType':'application/json','maxOutputTokens':16384}
-                            response = await self.open_stream(stack,client,url,headers,body)
+                            response = await self.open_stream(stack,client,url,headers,body,timeout=stream_timeout)
                             if response.status_code >= 400:
                                 raise self.http_error(response.status_code)
                         elif category=='key':

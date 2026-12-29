@@ -1,0 +1,23 @@
+[package]
+name = "bioez-native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Clean-room MIT implementation of SantaLucia DNA primer thermodynamics and Turner 2004 / Zuker RNA MFE secondary structure prediction for BioEZ."
+
+[lib]
+name = "bioez_native"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+python = ["dep:pyo3"]
+
+[dependencies]
+pyo3 = { version = "0.24", features = ["extension-module", "abi3-py311"], optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -152,3 +152,67 @@ def test_diagram_focus_matches_a_named_part():
     assert not failed and (blocks[0]['name'], blocks[0]['focus']) == ('organ-ear', 'tympanic-membrane')  # switched to a diagram that has it
     blocks, failed = render({'type': 'markdown', 'text': 'x'}, {'type': 'diagram', 'name': 'organ-heart', 'focus': 'unicorn horn'})
     assert not failed and [b['type'] for b in blocks] == ['markdown']  # no diagram has it: left out
+
+
+def test_diagram_catalog_is_cached_and_fuzzy_miss_is_fast():
+    import time
+    assert bio_tools.diagram_catalog() is bio_tools.diagram_catalog()
+    # Close misspellings still resolve across diagrams.
+    ear = bio_tools.diagram_result({'name': 'ls-eye', 'focus': 'timpanum'})
+    assert (ear['name'], ear['focus']) == ('organ-ear', 'tympanic-membrane')
+    stapes = bio_tools.diagram_result({'name': 'ls-eye', 'focus': 'stapies'})
+    assert (stapes['name'], stapes['focus']) == ('organ-ear', 'stapes')
+    # Warm fuzzy misses must stay sub-millisecond (well under old 589 ms full scan).
+    bio_tools.diagram_result({'name': 'organ-heart', 'focus': 'unicorn horn'})
+    started = time.perf_counter()
+    for _ in range(50):
+        missed = bio_tools.diagram_result({'name': 'organ-heart', 'focus': 'unicorn horn'})
+        assert missed.get('unrelated') is True
+    avg_ms = (time.perf_counter() - started) * 1000 / 50
+    assert avg_ms < 5.0, f'diagram_result fuzzy miss regressed to {avg_ms:.2f} ms'
+
+
+def test_bioez_native_fast_path_for_primers_and_rna_without_gpl_or_viennarna(monkeypatch):
+    pytest.importorskip('bioez_native')
+    # Block primer3 and RNA completely so bioez_native alone powers both tools.
+    monkeypatch.delenv('BIOEZ_PRIMER3_DIR', raising=False)
+    monkeypatch.setitem(sys.modules, 'primer3', None)
+    monkeypatch.setitem(sys.modules, 'RNA', None)
+
+    p_res = bio_tools.primers_result([
+        {'name': 'F', 'sequence': 'ATGGTGCATCTGACTCCTGA'},
+        {'name': 'R', 'sequence': 'TTAGTGATACTTGTGGGCCA'},
+    ])
+    assert set(p_res) == {'primers', 'pair', 'source'}
+    assert 'BioEZ Native' in p_res['source'] and '\u2014' not in p_res['source']
+    assert [p['tm'] for p in p_res['primers']] == [58.4, 56.1]
+    assert [p['gc'] for p in p_res['primers']] == [50.0, 45.0]
+    assert p_res['pair']['tm_difference'] == 2.3
+    assert isinstance(p_res['pair']['cross_dimer_dg'], float)
+
+    r_res = bio_tools.rna_fold_result('GGGAAAUCCCAGGGAAACCCU')
+    assert set(r_res) == {'sequence', 'structure', 'mfe', 'pairs', 'svg', 'source'}
+    assert 'BioEZ Native' in r_res['source'] and '\u2014' not in r_res['source']
+    assert r_res['structure'] == '(((....)))((((...))))'
+    assert r_res['mfe'] < 0 and r_res['pairs'] == 7
+    assert ET.fromstring(r_res['svg']).tag.endswith('svg')
+
+
+def test_primers_and_rna_fallback_cleanly_when_bioez_native_unavailable(monkeypatch):
+    monkeypatch.delenv('BIOEZ_PRIMER3_DIR', raising=False)
+    monkeypatch.setitem(sys.modules, 'bioez_native', None)
+
+    if pytest.importorskip('primer3', reason='primer3 fallback check'):
+        p_res = bio_tools.primers_result([
+            {'name': 'F', 'sequence': 'ATGGTGCATCTGACTCCTGA'},
+            {'name': 'R', 'sequence': 'TTAGTGATACTTGTGGGCCA'},
+        ])
+        assert [p['tm'] for p in p_res['primers']] == [58.4, 56.1]
+        assert p_res['pair']['tm_difference'] == 2.3
+        assert 'primer3' in p_res['source']
+
+    if pytest.importorskip('RNA', reason='ViennaRNA fallback check'):
+        r_res = bio_tools.rna_fold_result('GGGAAAUCCCAGGGAAACCCU')
+        assert r_res['structure'] == '(((....)))((((...))))'
+        assert r_res['mfe'] < 0 and r_res['svg'].startswith('<svg')
+        assert 'ViennaRNA' in r_res['source']

@@ -62,34 +62,53 @@ class Session:
         self.app = create_app(self.directory, self.secret, MemoryKeys(), provider_factory)
         self.first_store = self.app.state.store  # from before the account's own one opens
         self.used, self.active, self.profile, self.backing_up = time.monotonic(), 0, None, False
+        self._service_matched = False
+        self._ready_lock = asyncio.Lock()
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url='http://bioez', timeout=None,
                                         headers={'Authorization': 'Bearer ' + self.secret})
 
     async def open(self, profile):
         self.profile = profile
-        await self.start_backup()
+        await self.start_backup(wait=False)
         if not self.backing_up:
             (await self.client.post('/history/session', json={'subject': self.subject, 'token': ''})).raise_for_status()
-        await self.match_service()
+            await self.match_service()
+
+    async def ensure_ready(self):
+        """Wait for initial cloud settings/keys sync once before backend requests, without stalling /api/account."""
+        if not self.backing_up and self._service_matched:
+            return
+        async with self._ready_lock:
+            if self.backing_up and self.cloud and not self.cloud.first_pull.is_set():
+                try:
+                    # Saved keys and the chosen service arrive with the first download; without it the app would ask for a key again.
+                    await asyncio.wait_for(self.cloud.first_pull.wait(), 8)
+                except asyncio.TimeoutError:
+                    pass
+            if not self._service_matched:
+                await self.match_service()
 
     async def match_service(self):
         """Someone signed in with Publik uses Publik's AI; their chosen Publik model is kept."""
         if not self.token.startswith('pk_'):
+            self._service_matched = True
             return
         now = (await self.client.get('/config')).json().get('config') or {}
         model = now['model'] if now.get('endpoint') == publik.AI_URL else publik.MODEL
         (await self.client.put('/config', json={'provider': 'compatible', 'endpoint': publik.AI_URL, 'model': model, 'api_key': self.token})).raise_for_status()
+        self._service_matched = True
 
-    async def start_backup(self):
+    async def start_backup(self, wait: bool = True):
         if self.backing_up or (self.profile or {}).get('consent_version', '') < BACKUP_POLICY:
             return
         (await self.client.post('/history/session', json={'subject': self.subject, 'token': self.token})).raise_for_status()
         self.backing_up = True
-        try:
-            # Saved keys and the chosen service arrive with the first download; without it the app would ask for a key again.
-            await asyncio.wait_for(self.cloud.first_pull.wait(), 8)
-        except asyncio.TimeoutError:
-            pass
+        if wait:
+            try:
+                # Saved keys and the chosen service arrive with the first download; without it the app would ask for a key again.
+                await asyncio.wait_for(self.cloud.first_pull.wait(), 8)
+            except asyncio.TimeoutError:
+                pass
 
     async def stop_backup(self):
         (await self.client.post('/history/session', json={'subject': self.subject, 'token': ''})).raise_for_status()
@@ -118,6 +137,11 @@ class Session:
         return True
 
     async def close(self):
+        bg_tasks = list(getattr(self.app.state, 'background_tasks', ()))
+        for bg in bg_tasks:
+            bg.cancel()
+        if bg_tasks:
+            await asyncio.gather(*bg_tasks, return_exceptions=True)
         if self.cloud:
             await self.cloud.close()
         await self.client.aclose()

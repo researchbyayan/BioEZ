@@ -17,8 +17,10 @@ from urllib.parse import urlencode, urlparse
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from bioez import cloud_history
+from bioez.providers import close_shared_client
 
 from . import accounts, publik
 from .sessions import Busy, Sessions, SignedOut
@@ -85,8 +87,14 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         tidy.cancel()
         await sessions.close()
         await auth.aclose()
+        await close_shared_client()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.add_middleware(
+        GZipMiddleware,
+        minimum_size=1024,
+        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, 'application/x-ndjson', 'text/event-stream'),
+    )
     app.state.sessions = sessions
 
     def keep(response, name, value, days=COOKIE_DAYS, seconds=None):
@@ -319,6 +327,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
     @app.post(API + 'publik/use')
     async def publik_use(request: Request):
         session = await publik_session(request)
+        await session.ensure_ready()
         await session.match_service()
         return (await session.client.get('/config')).json()
 
@@ -364,13 +373,14 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
         except httpx.HTTPError:
             return {'ok': False, 'message': 'Your profile could not be saved. Try again in a minute.'}
         session.profile = current.json()
-        await session.start_backup()
+        await session.start_backup(wait=True)
         await session.match_service()
         return {'ok': True}
 
     @app.post(API + 'delete-chats')
     async def delete_chats(request: Request):
         session = await session_of(request)
+        await session.ensure_ready()
         if session.app.state.busy:
             raise HTTPException(409, 'Finish the current answer first.')
         try:
@@ -488,6 +498,7 @@ def create_web_app(public_url: str, files: Path, sessions: Sessions | None = Non
                     raise
             else:
                 session = await session_of(request)
+                await session.ensure_ready()
         except HTTPException as exc:
             await JSONResponse({'detail': exc.detail}, exc.status_code, {'Cache-Control': 'no-store'})(scope, receive, send)
             return

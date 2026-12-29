@@ -92,3 +92,21 @@ def test_every_nvidia_nemotron_model_answers_without_hidden_reasoning():
     provider = Provider({'provider': 'compatible', 'model': 'nvidia/nemotron-3-ultra-550b-a55b', 'endpoint': 'https://integrate.api.nvidia.com/v1'}, 'NOT-A-REAL-KEY')
     _, _, body = provider.request([{'role': 'user', 'content': 'Hi'}], answer_system(SYSTEM, 'balanced'))
     assert body['chat_template_kwargs'] == {'enable_thinking': False}
+
+
+def test_decode_answer_fast_path_skips_latex_scan_unless_ctrl_collision(monkeypatch):
+    import bioez.answer_format as af
+    called = []
+    orig = af.latex_escapes
+    def spy(text):
+        called.append(True)
+        return orig(text)
+    monkeypatch.setattr(af, 'latex_escapes', spy)
+    clean = json.dumps({'blocks': [{'type': 'markdown', 'text': 'Glucose ($\\ce{C6H12O6}$) and $\\frac{1}{2}$ and $\\times$.\n\nSecond line.'}]})
+    assert af.decode_answer(clean)['blocks'][0]['text'].startswith('Glucose')
+    assert called == []
+    # Single-backslash \times collides with JSON \t -> triggers latex_escapes recovery.
+    dirty = r'{"blocks":[{"type":"markdown","text":"Compute $2 \times 3$ and $\frac{1}{2}$."}]}'
+    decoded = af.decode_answer(dirty)
+    assert called == [True]
+    assert r'\times' in decoded['blocks'][0]['text'] and r'\frac' in decoded['blocks'][0]['text']

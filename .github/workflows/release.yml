@@ -54,6 +54,10 @@ jobs:
         with:
           python-version: '3.11'
           architecture: ${{ matrix.arch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/bioez-native
       - run: node scripts/release-gate.mjs --preflight
       - run: node scripts/check-hf-manifest.mjs
       - run: npm ci

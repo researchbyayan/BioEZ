@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { EventEmitter } = require('node:events');
+const { PassThrough } = require('node:stream');
 const {
   BACKEND_TIMEOUT_MS,
   DEFAULT_CLOUD_HISTORY_URL,
@@ -21,6 +23,7 @@ const {
   sendToWindow,
   safeExternalLink,
   parseCallbackUrl,
+  waitForBackendReady,
   waitForBackendHealth,
   restoreAccountSession,
   fetchWithBackendTimeout,
@@ -52,6 +55,37 @@ test('restoreAccountSession resets backingUp and reopens history before restarti
     startBackup: async () => { called = true; },
   });
   assert.equal(called, false);
+});
+
+test('waitForBackendReady resolves immediately on stdout ready JSON line and rejects on exit or timeout', async () => {
+  const stdout = new PassThrough();
+  const service = new EventEmitter();
+  service.kill = () => {};
+  const pending = waitForBackendReady({ stdout, service, timeoutMs: 2000 });
+  stdout.write('non-json log line\n');
+  stdout.write('{"ready":false,"port":1234}\n');
+  stdout.write('{"ready":true,"port":48123}\n');
+  const result = await pending;
+  assert.equal(result.port, 48123);
+  assert.equal(result.url, 'http://127.0.0.1:48123');
+  assert.equal(result.service, service);
+
+  const exitStdout = new PassThrough();
+  const exitService = new EventEmitter();
+  exitService.kill = () => {};
+  const exitPromise = waitForBackendReady({ stdout: exitStdout, service: exitService, timeoutMs: 2000 });
+  exitService.emit('exit', 1);
+  await assert.rejects(exitPromise, /exited during startup/);
+
+  const timeoutStdout = new PassThrough();
+  const timeoutService = new EventEmitter();
+  let killed = false;
+  timeoutService.kill = () => { killed = true; };
+  await assert.rejects(
+    () => waitForBackendReady({ stdout: timeoutStdout, service: timeoutService, timeoutMs: 15 }),
+    /did not start/
+  );
+  assert.equal(killed, true);
 });
 
 test('waitForBackendHealth kills wedged child via onTimeout when health never succeeds', async () => {

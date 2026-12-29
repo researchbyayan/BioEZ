@@ -4,10 +4,10 @@ import multiprocessing
 import os
 import socket
 from pathlib import Path
-import uvicorn
-from bioez.app import create_app
 
 def main():
+    import uvicorn
+    from bioez.app import create_app
     token = os.environ.get('BIOEZ_TOKEN','')
     directory = os.environ.get('BIOEZ_DATA_DIR','')
     if len(token) < 32 or not directory:

@@ -21,7 +21,7 @@ export interface ImageAttachment {name:string;mime:'image/png';data:string;dataU
 export interface UserContent {command?:string|null;text:string;images:ImageAttachment[]}
 export interface Message {id:string;role:'user'|'assistant';content:string|UserContent|Block[];response_style?:'balanced'|'concise'|'tutor'|'mechanism';follow_ups?:string[];draft?:string}
 export interface Conversation {id:string;title:string;updated:string;pinned?:boolean;archived?:boolean;snippet?:string}
-export interface ChatEvent {type:'start'|'status'|'draft'|'block'|'done'|'error'|'finished';text?:string;conversation_id?:string;user_id?:string;message?:string;block?:Block;message_id?:string;follow_ups?:string[]}
+export interface ChatEvent {type:'start'|'status'|'draft'|'draft_delta'|'block'|'done'|'error'|'finished';text?:string;delta?:string;conversation_id?:string;user_id?:string;message?:string;block?:Block;message_id?:string;follow_ups?:string[]}
 export interface UserProfile{
   name:string;
   birth_year:number;
@@ -55,11 +55,13 @@ export interface ModelDownloadStatus {
   total?:number;
   message?:string;
 }
+export interface DeviceInfo {platform:string;arch:string;osRelease:string;totalMemGB:number;cpuCores:number;locale:string;timezone:string;recommendedLocalModel:string}
 export interface Bridge {
   platform?:string;
   /** Web only: why a sign-in that left the page did not finish. */
   takeSignInProblem?():string;
   appInfo?():Promise<import('./About').AppInformation>;
+  deviceInfo?():Promise<DeviceInfo>;
   credits?():Promise<{entries:import('./About').Credit[]}>;
   license?(id:string):Promise<string>;
   openCreditSource?(id:string):Promise<unknown>;

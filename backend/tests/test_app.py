@@ -106,7 +106,8 @@ async def test_chat_restore_delete_and_no_plaintext_secret(client,tmp_path):
     await configure(client)
     response=await client.post('/chat',json={'text':'Draw ethanol and explain it'})
     events=[json.loads(line) for line in response.text.splitlines()]
-    assert [e['type'] for e in events if e['type']!='status']==['start','block','block','done']
+    assert [e['type'] for e in events if e['type'] not in ('status','draft_delta')]==['start','block','block','done']
+    assert ''.join(e['delta'] for e in events if e['type']=='draft_delta')=='An alcohol.'
     assert any(e.get('message')=='Validating structures and formatting…' for e in events)
     cid=events[0]['conversation_id']
     restored=(await client.get('/conversations/'+cid)).json()
@@ -544,6 +545,8 @@ async def test_chat_gets_a_short_title_unless_renamed(tmp_path,monkeypatch):
         await configure(client)
         lines=[json.loads(l) for l in (await client.post('/chat',json={'text':'What is the pH of water? give a reference'})).text.splitlines()]
         cid=lines[0]['conversation_id']
+        if app.state.background_tasks:
+            await asyncio.gather(*list(app.state.background_tasks))
         assert (await client.get('/conversations')).json()[0]['title']=='Water pH Explained'
         await client.patch(f'/conversations/{cid}',json={'title':'My water notes','pinned':False})
         app.state.store.auto_title(cid,'Something Else')
@@ -568,9 +571,13 @@ async def test_generic_chat_names_are_retried_until_the_chat_has_a_topic(tmp_pat
         await configure(client)
         lines=[json.loads(l) for l in (await client.post('/chat',json={'text':'Hi bro'})).text.splitlines()]
         cid=lines[0]['conversation_id']
+        if app.state.background_tasks:
+            await asyncio.gather(*list(app.state.background_tasks))
         # "Biology Chat" says nothing, so the chat keeps its first question for now.
         assert (await client.get('/conversations')).json()[0]['title']=='Hi bro'
         await client.post('/chat',json={'text':'How does chloroform oxidise in air?','conversation_id':cid})
+        if app.state.background_tasks:
+            await asyncio.gather(*list(app.state.background_tasks))
         assert (await client.get('/conversations')).json()[0]['title']=='Chloroform Oxidation'
 
 
@@ -718,7 +725,7 @@ def test_store_multi_statement_writes_roll_back_on_error(tmp_path):
     assert not store.renamed(cid)
 
 
-def test_store_delete_succeeds_and_wipes_text_when_vacuum_fails(tmp_path):
+def test_store_delete_succeeds_and_wipes_text_without_sync_vacuum(tmp_path):
     import sqlite3
     store=Store(tmp_path)
     cid=store.create('Private chat')
@@ -726,21 +733,119 @@ def test_store_delete_succeeds_and_wipes_text_when_vacuum_fails(tmp_path):
     store.add(cid,'user',{'text':marker,'images':[]})
     real_db=store.db
     vacuum_attempts=[]
-    class FailingVacuumDB:
+    class NoVacuumDB:
         def __enter__(self):return real_db.__enter__()
         def __exit__(self,*args):return real_db.__exit__(*args)
         def execute(self,sql,*args):
             if sql.strip().upper()=='VACUUM':
                 vacuum_attempts.append(sql)
-                raise sqlite3.OperationalError('database or disk is full')
+                raise sqlite3.OperationalError('sync VACUUM should not run on delete')
             return real_db.execute(sql,*args)
         def __getattr__(self,name):return getattr(real_db,name)
-    store.db=FailingVacuumDB()
+    store.db=NoVacuumDB()
     store.delete(cid)
-    assert vacuum_attempts==['VACUUM']
+    assert vacuum_attempts==[]
     assert not store.exists(cid)
     assert store.messages(cid)==[]
     assert marker.encode() not in (tmp_path/'bioez.sqlite3').read_bytes()
+
+
+def test_store_fts5_backfills_existing_db_and_matches_substrings_and_titles(tmp_path):
+    import sqlite3
+    db = sqlite3.connect(tmp_path / 'bioez.sqlite3')
+    db.executescript('''
+        CREATE TABLE settings (id INTEGER PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, named INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created TEXT NOT NULL, response_style TEXT, follow_ups TEXT);
+        CREATE TABLE message_search (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, text TEXT NOT NULL);
+    ''')
+    db.execute('INSERT INTO conversations VALUES (?,?,?,?,?,?)', ('c1', 'Metabolism notes', '2026-01-01T00:00:00+00:00', 0, 0, 0))
+    db.execute('INSERT INTO messages VALUES (?,?,?,?,?,?,?)', ('m1', 'c1', 'assistant', json.dumps([{'type': 'markdown', 'text': 'Phosphoribosylpyrophosphate fuels purine synthesis.'}]), '2026-01-01T00:00:00+00:00', None, None))
+    db.execute('INSERT INTO message_search VALUES (?,?,?)', ('m1', 'c1', 'Phosphoribosylpyrophosphate fuels purine synthesis.'))
+    db.commit()
+    db.close()
+
+    store = Store(tmp_path)
+    assert store._has_fts
+    # Mid-word substring, case-insensitive, title-only, and FTS operator literals all match accurately.
+    assert [r['id'] for r in store.search('ribosylpyro')] == ['c1']
+    assert [r['id'] for r in store.search('Metabolism')] == ['c1']
+    assert store.search('"purine" AND NOT') == []
+    assert store.search('%') == []
+    # Newly added message updates FTS via trigger, and delete removes it cleanly.
+    c2 = store.create('Genetics')
+    store.add(c2, 'assistant', [{'type': 'markdown', 'text': 'CRISPR-Cas9 edits DNA at PAM motifs.'}])
+    assert [r['id'] for r in store.search('CRISPR-Cas9')] == [c2]
+    store.delete(c2)
+    assert store.search('CRISPR-Cas9') == []
+
+
+async def test_auto_title_runs_in_background_without_blocking_chat_or_busy_flag(tmp_path, monkeypatch):
+    monkeypatch.setenv('BIOEZ_MODEL_DECISIONS', '1')
+    title_started = asyncio.Event()
+    release_title = asyncio.Event()
+
+    class SlowTitleProvider:
+        def __init__(self, *args):
+            pass
+
+        async def stream(self, messages, system=None):
+            text = messages[-1]['content']['text'] if isinstance(messages[-1]['content'], dict) else str(messages[-1]['content'])
+            if text.startswith('Name this biology chat'):
+                title_started.set()
+                await release_title.wait()
+                yield 'Cellular Respiration ATP'
+            else:
+                yield json.dumps({'blocks': [{'type': 'markdown', 'text': 'Glycolysis breaks glucose into pyruvate.'}]})
+
+    app = create_app(tmp_path, 't', MemoryVault(), SlowTitleProvider)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test', headers={'Authorization': 'Bearer t'}) as client:
+        await configure(client)
+        # /chat MUST finish immediately even while auto_title is still paused on release_title!
+        response = await asyncio.wait_for(client.post('/chat', json={'text': 'Explain glycolysis briefly'}), timeout=2.0)
+        assert response.status_code == 200
+        assert not app.state.busy
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert events[-1]['type'] == 'done'
+        await asyncio.wait_for(title_started.wait(), timeout=2.0)
+        # Composer is unlocked immediately: a second chat succeeds while auto_title is still running.
+        second = await asyncio.wait_for(client.post('/chat', json={'text': 'What is ATP?'}), timeout=2.0)
+        assert second.status_code == 200
+        release_title.set()
+        if app.state.background_tasks:
+            await asyncio.gather(*list(app.state.background_tasks))
+        titles = {c['title'] for c in (await client.get('/conversations')).json()}
+        assert 'Cellular Respiration ATP' in titles
+
+
+async def test_draft_delta_sanitizes_em_dashes_and_skips_repair_rounds(tmp_path):
+    class EmDashAndRepairProvider:
+        calls = 0
+
+        def __init__(self, *args):
+            pass
+
+        async def stream(self, messages, system=None):
+            type(self).calls += 1
+            if type(self).calls == 1:
+                payload = json.dumps({'blocks': [{'type': 'markdown', 'text': 'Mitochondria \u2014 the powerhouse.'}, {'type': 'molecule'}]})
+                for i in range(0, len(payload), 15):
+                    yield payload[i:i + 15]
+                    await asyncio.sleep(0)
+            else:
+                yield json.dumps({'blocks': [{'type': 'markdown', 'text': 'Repaired final prose.'}]})
+
+    app = create_app(tmp_path, 't', MemoryVault(), EmDashAndRepairProvider)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test', headers={'Authorization': 'Bearer t'}) as client:
+        await configure(client)
+        response = await client.post('/chat', json={'text': 'Explain mitochondria'})
+        events = [json.loads(line) for line in response.text.splitlines()]
+        deltas = [e['delta'] for e in events if e['type'] == 'draft_delta']
+        combined = ''.join(deltas)
+        assert 'Mitochondria' in combined and '\u2014' not in combined
+        assert 'Repaired final prose.' not in combined
+        blocks = [e['block'] for e in events if e['type'] == 'block']
+        assert blocks[0]['text'] == 'Repaired final prose.'
 
 
 async def test_chat_busy_flag_never_sticks_when_response_never_starts(tmp_path):

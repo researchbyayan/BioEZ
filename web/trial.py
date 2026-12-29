@@ -32,7 +32,9 @@ SETTINGS = (
 SECRET_FILE = '/etc/secrets/trial.env'  # where Render puts an uploaded secret file
 CONFIG = {'provider': 'openai', 'model': 'Free Trial', 'api_key': 'trial'}
 CALLS_PER_QUESTION = 2  # the answer, and one repair if its drawing was wrong
-FIRST_WORD_SECONDS = 15
+FIRST_WORD_SECONDS = 8
+DEAD_MODEL_COOLDOWN = 600  # 10 minutes after 400/403/404 model failures
+TIMEOUT_COOLDOWN = 300  # 5 minutes after first-word timeout
 MAX_TRIES_PER_CALL = 4
 SAME_ADDRESS = 4  # a shared network, such as a school, gets this many people's worth a day
 MAX_GUESTS = 10
@@ -124,7 +126,7 @@ def _interleave_by_model(slots):
 
 def _model_perm_error(exc: Exception) -> bool:
     text = str(exc).lower()
-    return 'not found' in text or 'access denied' in text
+    return any(hint in text for hint in ('not found', 'access denied', 'rejected this request', '404', '403', '400'))
 
 
 def _parse_slot(raw: str) -> tuple[str, str, str] | None:
@@ -166,6 +168,7 @@ class Trial:
         self._image_cursor = 0
         self._known_good_chat = []
         self._known_good_image = []
+        self._dead_models: dict[str, float] = {}
         self.provider = provider
         self.secret = hmac.new(self.key.encode(), b'bioez trial cookie', hashlib.sha256).digest()
         self.guests: collections.OrderedDict[str, Guest] = collections.OrderedDict()
@@ -193,6 +196,15 @@ class Trial:
         has_any = bool(settings.get('TRIAL_API_KEY') or settings.get('TRIAL_API_KEYS') or any(settings.get(f'TRIAL_CHAT_{i}') for i in range(1, 31)))
         return cls(settings) if has_any else None
 
+    def _is_cooled_down(self, model: str) -> bool:
+        until = self._dead_models.get(model)
+        if until is None:
+            return False
+        if time.monotonic() >= until:
+            del self._dead_models[model]
+            return False
+        return True
+
     def _next_slots(self, pictures: bool):
         pool = self.image_slots if pictures else self.chat_slots
         if pictures and not pool:
@@ -210,13 +222,18 @@ class Trial:
             self._chat_cursor = (start + 1) % len(pool)
             rotated = pool[start:] + pool[:start]
             nv_keys = list(dict.fromkeys(key for url, _, key in pool if url == NVIDIA_URL and key.startswith('nvapi-')))
-            extra = _interleave_by_model([(NVIDIA_URL, model, key) for model in NVIDIA_CHAT_FALLBACKS for key in nv_keys])
-            seen = set(rotated)
-            rotated = rotated + [slot for slot in extra if slot not in seen]
+            if nv_keys:
+                extra = _interleave_by_model([(NVIDIA_URL, model, key) for model in NVIDIA_CHAT_FALLBACKS for key in nv_keys])
+                extra_set = set(extra)
+                non_nv = [s for s in rotated if not (s[0] == NVIDIA_URL and s[2].startswith('nvapi-'))]
+                nv_rest = [s for s in rotated if s[0] == NVIDIA_URL and s[2].startswith('nvapi-') and s not in extra_set]
+                rotated = non_nv + extra + nv_rest
             good = self._known_good_chat
+        active = [s for s in rotated if not self._is_cooled_down(s[1])]
+        ordered = active or rotated
         if good:
-            return [s for s in rotated if s[1] in good] + [s for s in rotated if s[1] not in good]
-        return rotated
+            return [s for s in ordered if s[1] in good] + [s for s in ordered if s[1] not in good]
+        return ordered
 
     def _sign(self, text):
         return hmac.new(self.secret, text.encode(), hashlib.sha256).hexdigest()[:32]
@@ -316,12 +333,17 @@ class Trial:
             except (ProviderError, asyncio.TimeoutError, StopAsyncIteration) as exc:
                 print(f'[trial] slot failed model={model} err={type(exc).__name__}: {str(exc)[:140]}', flush=True)
                 skip_models.add(model)
+                if isinstance(exc, asyncio.TimeoutError):
+                    self._dead_models[model] = time.monotonic() + TIMEOUT_COOLDOWN
+                elif _model_perm_error(exc):
+                    self._dead_models[model] = time.monotonic() + DEAD_MODEL_COOLDOWN
                 if said:
                     break  # part of an answer is already on its way, so another model cannot take over
                 continue
             finally:
                 await source.aclose()
             guest.answer = ''.join(said)
+            self._dead_models.pop(model, None)
             target = self._known_good_image if pictures else self._known_good_chat
             if model not in target:
                 target.insert(0, model)

@@ -49,6 +49,8 @@ function friendly(error:unknown){
   return text;
 }
 const slotState=(result:ConfigState,vision:boolean):ConfigState=>vision?{...result,config:result.vision_config||null,has_key:!!result.vision_has_key,ready:!!result.vision_has_key,saved_keys:result.vision_saved_keys||{}}:result;
+const modelCache=new Map<string,Choice[]>();
+const modelCacheKey=(vision:boolean,service:Service,endpoint:string,authMode:'api_key'|'none')=>`${vision?'vision':'chat'}:${service}:${hosted[service]||endpoint}:${authMode}`;
 
 function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publikOnly}:{publikOnly:boolean;initial:ConfigState;onClose:()=>void;onSave:(state:ConfigState)=>void;vision?:boolean;onSwitch:(vision:boolean)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
@@ -64,7 +66,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   const [endpoint,setEndpoint]=useState(active==='compatible'?initial.config!.endpoint:'');
   const [authMode,setAuthMode]=useState<'api_key'|'none'>(active==='compatible'?initial.config!.auth_mode||'api_key':'api_key');
   const [model,setModel]=useState(active&&order.includes(active)?initial.config!.model:publikOnly?'publik-balanced':'auto');
-  const [models,setModels]=useState<Choice[]>([]);
+  const [models,setModels]=useState<Choice[]>(()=>{const initService=[active,vision&&rootState.config?serviceOf(rootState.config):null].find((id):id is Service=>!!id&&order.includes(id))||order[0];return modelCache.get(modelCacheKey(vision,initService,active==='compatible'?initial.config!.endpoint:'',active==='compatible'?initial.config!.auth_mode||'api_key':'api_key'))||[];});
   const [freeOnly,setFreeOnly]=useState(true);
   const [manual,setManual]=useState(false);
   const [loading,setLoading]=useState(false);
@@ -101,13 +103,15 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
       const result=await window.bioez.request('loadModels',{credential_slot:vision?'vision':'chat',provider:provider as 'gemini'|'ollama'|'compatible'|'openai'|'anthropic',...(hosted[asked]?{endpoint:hosted[asked]}:asked==='compatible'?{endpoint,auth_mode:authMode}:{}),...(!keyless&&apiKey?{api_key:apiKey}:{})});
       if(run!==discoverRun.current)return;
       const found=asked==='nvidia'?result.models.filter(m=>!/(embed|rerank|guard|reward|safety|qwen-image|stable-diffusion|\/flux)/i.test(m.id)):result.models;
+      const cacheKey=modelCacheKey(vision,asked,endpoint,authMode);
+      if(found.length)modelCache.set(cacheKey,found);
       setModels(found);
       if(connecting.current)return;
       if(!found.length){setManual(true);setStatus({kind:'info',text:'No models were listed. Type the model ID instead.'});return;}
       setManual(false);
       const pool=asked==='gemini'&&freeOnly&&found.some(m=>m.free_tier)?found.filter(m=>m.free_tier):found;
       if(model!=='auto'&&!pool.some(m=>m.id===model))setModel((vision?pool.find(m=>/vision|(?:^|[-/])vl(?:[-/]|$)|qwen3\.5/i.test(m.id))?.id:undefined)||pool.find(m=>m.id===geminiModel)?.id||(!vision?pool.find(m=>m.id==='meta/llama-3.1-8b-instruct')?.id:undefined)||pool[0].id);
-    }catch(e){if(run!==discoverRun.current||connecting.current)return;setManual(true);setStatus({kind:'error',text:friendly(e)});}finally{if(run===discoverRun.current)setLoading(false);}
+    }catch(e){if(run!==discoverRun.current||connecting.current)return;const cached=modelCache.get(modelCacheKey(vision,asked,endpoint,authMode));if(!cached?.length)setManual(true);setStatus({kind:'error',text:friendly(e)});}finally{if(run===discoverRun.current)setLoading(false);}
   }
   // Load models as soon as the service can be asked: saved key or keyless mode. Also after a key is saved.
   useEffect(()=>{if(keyless||savedKey)void discover(undefined,true);},[service,authMode,savedKey]);
@@ -119,10 +123,12 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   function choose(value:Service){
     if(value===service)return;
     discoverRun.current++;
-    setService(value);setKey('');setShowKey(false);setModels([]);setManual(false);setStatus(null);setSuggest(null);setLoading(false);
+    const nextEndpoint=value==='compatible'&&active==='compatible'?initial.config!.endpoint:'';
+    const nextAuthMode=value==='compatible'&&active==='compatible'?initial.config!.auth_mode||'api_key':'api_key';
+    setService(value);setKey('');setShowKey(false);setModels(modelCache.get(modelCacheKey(vision,value,nextEndpoint,nextAuthMode))||[]);setManual(false);setStatus(null);setSuggest(null);setLoading(false);
     setModel(value===active?initial.config!.model:value==='ollama'?'':value==='publik'?'publik-balanced':'auto');
-    setEndpoint(value==='compatible'&&active==='compatible'?initial.config!.endpoint:'');
-    setAuthMode(value==='compatible'&&active==='compatible'?initial.config!.auth_mode||'api_key':'api_key');
+    setEndpoint(nextEndpoint);
+    setAuthMode(nextAuthMode);
   }
   function onKey(value:string){
     // A key that arrives in one go (paste, autofill) is complete; one typed letter by letter is checked once it matches its format, or on blur.
@@ -180,7 +186,7 @@ function ConnectionSettings({initial,onClose,onSave,vision=false,onSwitch,publik
   }
   async function removeKey(){
     setBusy(true);
-    try{const result=await window.bioez.request(vision?'deleteVisionConfig':'deleteKey');setState(slotState(result,vision));onSave(result);setModels([]);setStatus({kind:'info',text:'Saved key removed.'});}
+    try{const result=await window.bioez.request(vision?'deleteVisionConfig':'deleteKey');modelCache.delete(modelCacheKey(vision,service,endpoint,authMode));setState(slotState(result,vision));onSave(result);setModels([]);setStatus({kind:'info',text:'Saved key removed.'});}
     catch(e){setStatus({kind:'error',text:friendly(e)});}finally{setBusy(false);}
   }
   // Arrow keys move between service cards (one tab stop for the group).
